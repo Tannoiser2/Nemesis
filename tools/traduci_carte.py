@@ -739,8 +739,234 @@ def carta_esplorazione(nome, arr, c):
             scrivi(img, (0.08 * W, bb[1], 0.92 * W, bb[3]), prom + '\n' + eff, 18, 9, (240, 240, 240), 'SemiBold', interl=1.1)
     return img
 
+# ---------------------------------------------------------------- Neoflesh
+
+N = D.get('neoflesh', {})
+for k in ('attacchi', 'eventi', 'regina', 'esplorazione', 'abilita'):
+    for c in N.get(k, []):
+        CARTE[c['img']] = dict(c, _neo=k)
+
+EFF_NEO = dict(EFFETTI)
+EFF_NEO.update({
+    'boom': 'Ogni Personaggio nella tua Stanza perde 3 Salute. Rimetti questa Mina strisciante nella riserva.',
+    'muori': 'Muori.', 'pesca_altra': "Pesca e risolvi un'altra carta.",
+    'artiglio2': 'Se sei Ferito gravemente, muori. Se sei Ferito, prendi 1 Ferita grave. Altrimenti prendi 2 Ferite gravi.',
+    'ferita': 'Se sei Ferito gravemente, muori. Altrimenti prendi 1 Ferita grave.',
+    'snatch': 'Perdi 1 Salute e 1 in più per ogni Corpo assorbito. Se hai 2 Ferite gravi o meno, prendi 1 Ferita grave.',
+    'ratatat': 'Perdi 1 Salute e sposta lo Sputafuoco nel Corridoio adiacente con il numero più alto.',
+    'clank': 'Perdi 1 Salute. Scarta 1 carta Azione o perdi altre 2 Salute.',
+    'morso': 'Se sei Ferito gravemente, muori. Altrimenti prendi 1 Ferita grave e 1 Contaminazione.',
+    'mancato': 'Non succede nulla. Rimescola il mazzo degli Attacchi Neoflesh (anche se pescata per una Mina strisciante).',
+})
+TIPO_NOME = {'B': 'Squartatore', 'C': 'Corazzato', 'D': 'Sputafuoco', 'E': 'Mina strisciante', 'Q': 'Cervello madre'}
+
+def neo_attacco(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.12 * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if L['box'][1] > 0.38 * H and L['col'] == 'bianco']
+    if not alte or not corpo:
+        print('  attacco neo?', nome); return None
+    tit = max(alte, key=lambda L: L['h'])
+    if c['e3'] != 'mancato':
+        # righe che uniscono «Otherwise» al testo accanto: si dividono
+        nuove = []
+        for L in corpo:
+            if L['box'][0] < 0.3 * W < L['box'][2] - 0.1 * W:
+                sx, dx = [], []
+                for mid in L['mask_ids']:
+                    ys, xs = np.nonzero(lab == mid)
+                    (sx if xs.max() < 0.3 * W else dx).append((mid, xs.min(), ys.min(), xs.max(), ys.max()))
+                for parte in (sx, dx):
+                    if parte:
+                        bb = [min(q[1] for q in parte), min(q[2] for q in parte), max(q[3] for q in parte), max(q[4] for q in parte)]
+                        nuove.append({'box': bb, 'h': L['h'], 'col': L['col'], 'mask_ids': [q[0] for q in parte]})
+            else:
+                nuove.append(L)
+        corpo = nuove
+    sinistra = [L for L in corpo if L['box'][2] < 0.3 * W]
+    if c['e3'] == 'mancato':
+        etich, icone, testo = [], [], corpo
+    else:
+        piccole = [L for L in sinistra if L['h'] < 20 and L['box'][2] - L['box'][0] > 0.1 * W]
+        etich = [max(piccole, key=lambda L: L['box'][1])] if piccole else []
+        icone = [L for L in sinistra if L not in etich]
+        testo = [L for L in corpo if L not in sinistra]
+    corpo = etich + testo
+    if c['e3'] == 'mancato':
+        righe = ['mancato']
+    elif c['comb']:
+        righe = [c['e1'], c['e3']]
+    elif c['tipo']:
+        righe = [c['e1'], c['e2'], c['e3']]
+    else:
+        righe = [c['e2'], c['e3']]
+    # righe della carta: una per ogni icona a sinistra (le icone vicine sono la stessa riga) più «Altrimenti»
+    anc = []
+    for L in sorted(icone, key=lambda L: L['box'][1]):
+        cy = (L['box'][1] + L['box'][3]) / 2
+        if anc and cy - anc[-1] < 0.07 * H:
+            anc[-1] = (anc[-1] + cy) / 2
+        else:
+            anc.append(cy)
+    for L in etich:
+        anc.append((L['box'][1] + L['box'][3]) / 2)
+    if c['e3'] == 'mancato' or len(anc) != len(righe):
+        gs = gruppi(testo, 0.02 * H)
+    else:
+        gs = [[] for _ in anc]
+        for L in testo:
+            cy = (L['box'][1] + L['box'][3]) / 2
+            k = min(range(len(anc)), key=lambda j: abs(anc[j] - cy))
+            gs[k].append(L)
+        gs = [g for g in gs if g]
+    x0t = (min(L['box'][0] for L in testo) - 6) if testo else 0.3 * W
+    zone = [(x0t, min(L['box'][1] for L in g) - 4, 0.97 * W, max(L['box'][3] for L in g) + 4) for g in gs]
+    zone += [(L['box'][0] - 4, L['box'][1] - 3, L['box'][2] + 4, L['box'][3] + 3) for L in etich]
+    arr = cancella_zone(arr, lab, [tit] + corpo, zone, 110)
+    img = Image.fromarray(arr)
+    tb = tit['box']
+    scrivi(img, (0.12 * W, tb[1] - 6, 0.88 * W, tb[3] + 6), c['nome'], int(tit['h'] * 1.3), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.0)
+    for L in etich:
+        b = L['box']
+        scrivi(img, (0.02 * W, b[1] - 6, 0.3 * W, b[3] + 6), 'Altrimenti', max(15, int(L['h'] * 1.6)), 9, (240, 240, 240), 'SemiBold', interl=1.0)
+    if len(gs) != len(righe):
+        if not testo:
+            return img
+        gs = [testo]; righe = ['\n'.join(EFF_NEO.get(e, '') for e in righe)]
+    for g, e in zip(gs, righe):
+        gb = unisci([L['box'] for L in g])
+        alt = gb[3] - gb[1]
+        xa = 0.06 * W if c['e3'] == 'mancato' else x0t
+        scrivi(img, (xa, gb[1] - max(6, alt * 0.2), 0.96 * W, gb[3] + max(6, alt * 0.2)), EFF_NEO.get(e, e), 24, 9, (242, 242, 242), 'SemiBold', interl=1.1)
+    return img
+
+def mov_neo(c):
+    if not c['mov'] and not c['stanze']:
+        return 'Nessun Intruso si muove.'
+    t = 'Nessun Guizzante si muove in questa fase. '
+    tipi = ' e '.join(TIPO_NOME[x] for x in c['mov'])
+    if c['mov'] == ['Q']:
+        t += 'Tutti gli Intrusi in un Corridoio con il Cervello madre si muovono.'
+    elif c['mov']:
+        t += 'Tutti gli Intrusi nei Corridoi con uno %s si muovono.' % tipi if tipi.startswith(('S',)) else 'Tutti gli Intrusi nei Corridoi con un %s si muovono.' % tipi
+    if c['stanze']:
+        t += ' Poi tutti quelli nelle Stanze si muovono.'
+    return t
+
+def neo_evento(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.2 * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if L['box'][1] > 0.33 * H]
+    if not alte or not corpo:
+        print('  evento neo?', nome); return None
+    tit = unisci([L['box'] for L in alte if L['h'] >= max(x['h'] for x in alte) - 3])
+    th = max(x['h'] for x in alte)
+    gs = gruppi(corpo, 0.03 * H)
+    sez = [('mov', mov_neo(c))]
+    if c['ep']:
+        sez.append(('ep', c['princ']))
+    if c['ec']:
+        sez.append(('ec', c['sec']))
+    if c['fondo']:
+        sez.append(('fondo', c['fondo']))
+    zone = [(0.04 * W, g[0]['box'][1] - 4, 0.96 * W, max(L['box'][3] for L in g) + 4) for g in gs]
+    zone.append((tit[0] - 10, tit[1] - 4, tit[2] + 10, tit[3] + 4))
+    arr = cancella_zone(arr, lab, alte + corpo, zone, 110)
+    img = Image.fromarray(arr)
+    scrivi(img, (0.12 * W, tit[1] - 6, 0.88 * W, tit[3] + 6), c['nome'], int(th * 1.3), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.05)
+    if len(gs) != len(sez):
+        cb = unisci([L['box'] for L in corpo])
+        scrivi(img, (0.07 * W, cb[1], 0.93 * W, cb[3]), '\n'.join(t for _, t in sez), 22, 9, (240, 240, 240), 'Medium')
+        return img
+    for i, (g, (k, t)) in enumerate(zip(gs, sez)):
+        gb = unisci([L['box'] for L in g])
+        sopra = gs[i - 1][-1]['box'][3] if i > 0 else gb[1] - 16
+        sotto = gs[i + 1][0]['box'][1] if i < len(gs) - 1 else min(H - 8, gb[3] + 16)
+        y0 = max(gb[1] - 8, (sopra + gb[1]) / 2 + 5)
+        y1 = min(gb[3] + 8, (gb[3] + sotto) / 2 - 5)
+        if k == 'ec':
+            hh = (y1 - y0) * 0.26
+            scrivi(img, (0.07 * W, y0, 0.93 * W, y0 + hh), 'Se ci sono ancora almeno %d Cultisti vivi:' % c['n'], 22, 9, (244, 196, 70), 'Bold', interl=1.0)
+            scrivi(img, (0.07 * W, y0 + hh, 0.93 * W, y1), t, 22, 9, (240, 240, 240), 'Medium', interl=1.1)
+        else:
+            scrivi(img, (0.07 * W, y0, 0.93 * W, y1), t, 22, 9, (240, 240, 240), 'Medium', interl=1.1)
+    return img
+
+def neo_regina(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    sopra = [L for L in linee if L['box'][3] < 0.16 * H]
+    agg = [L for L in linee if 0.3 * H < L['box'][1] < 0.52 * H]
+    alto = [L for L in linee if 0.55 * H < L['box'][1] < 0.8 * H]
+    basso = [L for L in linee if L['box'][1] >= 0.8 * H and L['box'][2] > 0.35 * W]
+    zone = []
+    for g in (alto, basso):
+        if g:
+            b = unisci([L['box'] for L in g]); zone.append((0.24 * W if g is basso else 0.04 * W, b[1] - 4, 0.98 * W, b[3] + 4))
+    arr = cancella_zone(arr, lab, sopra + agg + alto + basso, zone, 110)
+    img = Image.fromarray(arr)
+    for L, t in ((sopra, 'Scarta'), (agg, 'carte aggiuntive.')):
+        if L:
+            b = unisci([x['box'] for x in L]); cx = (b[0] + b[2]) / 2
+            scrivi(img, (cx - 0.25 * W, b[1] - 6, cx + 0.25 * W, b[3] + 6), t, int(L[0]['h'] * 1.4), 10, (246, 246, 246), 'Medium', interl=1.0)
+    if alto:
+        b = unisci([x['box'] for x in alto])
+        scrivi(img, (0.06 * W, b[1] - 8, 0.94 * W, b[3] + 8), c['testo'], 26, 9, (240, 240, 240), 'SemiBold')
+    if basso:
+        b = unisci([x['box'] for x in basso])
+        scrivi(img, (0.25 * W, b[1] - 8, 0.97 * W, b[3] + 8), c['testo2'], 26, 9, (240, 240, 240), 'SemiBold')
+    return img
+
+def neo_esplorazione(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr, soglia=150, min_comp=2)
+    alte = [L for L in linee if L['box'][3] < 0.2 * H]
+    basse = [L for L in linee if L['box'][1] > 0.62 * H]
+    zone = []
+    if alte:
+        ab = unisci([L['box'] for L in alte]); zone.append((0.05 * W, ab[1] - 3, 0.95 * W, ab[3] + 3))
+    if basse:
+        bb = unisci([L['box'] for L in basse]); zone.append((0.03 * W, bb[1] - 3, 0.88 * W, bb[3] + 3))
+    arr = cancella_zone(arr, lab, alte + basse, zone, 120)
+    img = Image.fromarray(arr)
+    if alte:
+        t = 'Piazza una tessera Stanza «?».' if c['tipo'] == '?' else 'Piazza una Stanza A/B/C secondo la tua Sezione.'
+        scrivi(img, (0.1 * W, ab[1] - 6, 0.9 * W, ab[3] + 6), t, 30, 10, (246, 246, 246), 'SemiBold', interl=1.1)
+    if basse:
+        testo = 'Promemoria: metti 1 segnalino Sicurezza se ti muovi con cautela.'
+        if c.get('cultista'):
+            testo += '\nSe è una Stanza con Computer, mettici 1 Cultista.'
+        testo += "\nEffetto d'ingresso:\n" + c['testo']
+        scrivi(img, (0.06 * W, bb[1] - 2, 0.86 * W, max(bb[3] + 6, 0.9 * H)), testo, 21, 9, (240, 240, 240), 'SemiBold', interl=1.12)
+    return img
+
+def neo_abilita(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr, (0, 0.4 * H, W, H))
+    bianche = [L for L in linee if L['col'] == 'bianco']
+    if not bianche:
+        print('  abilita?', nome); return None
+    tit = max(bianche, key=lambda L: L['h'])
+    corpo = [L for L in linee if L['box'][1] > tit['box'][3]]
+    zone = [(0.02 * W, tit['box'][1] - 6, 0.98 * W, (max(L['box'][3] for L in corpo) if corpo else tit['box'][3]) + 6)]
+    arr = cancella_zone(arr, lab, [tit] + corpo, zone, 150)
+    img = Image.fromarray(arr)
+    tb = tit['box']
+    scrivi(img, (0.04 * W, tb[1] - 4, 0.9 * W, tb[3] + 4), c['nome'], int(tit['h'] * 1.3), 12, (250, 250, 250), 'Bold', allinea='s', maiuscolo=True, interl=1.0)
+    if corpo:
+        cb = unisci([L['box'] for L in corpo])
+        scrivi(img, (0.04 * W, cb[1] - 4, 0.95 * W, cb[3] + 6), c['testo'], int(corpo[0]['h'] * 1.5), 10, (245, 245, 245), 'SemiBold', allinea='s', interl=1.15)
+    return img
+
+def carta_neo(nome, arr, c):
+    return {'attacchi': neo_attacco, 'eventi': neo_evento, 'regina': neo_regina, 'esplorazione': neo_esplorazione,
+            'abilita': neo_abilita}[c['_neo']](nome, arr, c)
+
 RUOTATE = {'supporto_11', 'supporto_12', 'supporto_22'}
 TIPI = [
+    (re.compile(r'^neo_'), carta_neo),
     (re.compile(r'^azioni_|^contr_[a-z_]+_\d+$'), carta_azione),
     (re.compile(r'^oggetto_|^supporto_|^pers_|^contr_[a-z_]+_ogg'), carta_oggetto),
     (re.compile(r'^ferita_\d'), carta_ferita),
@@ -796,6 +1022,18 @@ def stanza(nome, rgba, c):
     out = np.dstack([np.array(img), rgba[..., 3]])
     return Image.fromarray(out, 'RGBA')
 
+def zona_atterraggio(rgba, c):
+    arr = np.ascontiguousarray(rgba[..., :3]).copy()
+    box = (130, 262, 395, 440)
+    sub = arr[box[1]:box[3], box[0]:box[2]].astype(np.int16)
+    m = np.zeros(arr.shape[:2], np.uint8)
+    m[box[1]:box[3], box[0]:box[2]] = (sub.max(axis=2) < 110).astype(np.uint8) * 255
+    arr = cancella(arr, m, 7, 2)
+    img = Image.fromarray(arr)
+    scrivi(img, (135, 262, 390, 292), 'ZONA D\'ATTERRAGGIO', 22, 10, (20, 22, 24), 'Bold', ombra=False, interl=1.0)
+    scrivi(img, (128, 300, 397, 440), 'Riempi la tua Cintura tattica con i segnalini delle caselle collegate\nOPPURE\ntira per il Rumore e sali sul Lander.', 19, 9, (20, 22, 24), 'SemiBold', ombra=False, interl=1.12)
+    return Image.fromarray(np.dstack([np.array(img), rgba[..., 3]]), 'RGBA')
+
 def traduci_stanze():
     src = os.path.join(R, 'assets', 'stanze'); dst = os.path.join(R, 'assets', 'stanze_it')
     os.makedirs(dst, exist_ok=True)
@@ -809,7 +1047,7 @@ def traduci_stanze():
         if c is None:
             continue
         rgba = np.array(Image.open(os.path.join(src, f)).convert('RGBA'))
-        img = stanza(k, rgba, c)
+        img = zona_atterraggio(rgba, c) if c['id'] == 'landing_zone' else stanza(k, rgba, c)
         if img is not None:
             img.save(os.path.join(dst, f), quality=90); n += 1
     print('stanze tradotte:', n)

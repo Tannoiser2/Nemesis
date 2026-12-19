@@ -113,6 +113,8 @@ func turno(i: int) -> void:
 		if scelta == null:
 			continue
 		var fatta: bool = await esegui(i, scelta)
+		if neo():
+			await neo_risolvi_pendenti()
 		if fatta:
 			p.azioni += 1
 		cambiato.emit()
@@ -446,8 +448,10 @@ func scarta_da(p: Dictionary, o: Dictionary) -> void:
 func fase_intrusi() -> void:
 	fase = "intrusi"
 	info("— Fase degli Intrusi —", "fase")
-	# incendi
+	# incendi (i Neoflesh non temono il semplice fuoco: questo passo si salta)
 	for s in stanze:
+		if neo():
+			break
 		if not stanze[s].fuoco:
 			continue
 		for x in intrusi_in(s).duplicate():
@@ -472,6 +476,9 @@ func fase_intrusi() -> void:
 				break
 			await attacco(x, pres[0])
 			await pausa(0.2)
+	if neo():
+		await neo_risolvi_pendenti()
+		await attiva_guizzanti()
 	cambiato.emit()
 
 func fase_evento() -> void:
@@ -501,13 +508,22 @@ func fase_evento() -> void:
 	var c = pesca_da("eventi")
 	if c != null:
 		await evento(c)
-		if c.es != "rimescola_eventi":
+		if c.es == "rimescola_carta":
+			mazzi.eventi.append(c)
+			mescola(mazzi.eventi)
+		elif c.es == "rimescola_eventi":
+			mazzi.eventi.append(c)
+			mescola(mazzi.eventi)
+		else:
 			scarti.eventi.append(c)
 	if controlla_fine():
 		return
 	await sviluppo_sacca()
 
 func sviluppo_sacca() -> void:
+	if neo():
+		await sviluppo_neo()
+		return
 	var t = pesca_sacca()
 	if t.is_empty():
 		return
@@ -560,6 +576,7 @@ func fase_pulizia() -> void:
 		return
 	round += 1
 	info("Inizia il round %d." % round, "fase")
+	controlla_corpi()
 	if auto_round >= 0 and round >= auto_round:
 		info("AUTODISTRUZIONE! La Struttura esplode.", "morte")
 		distruggi_struttura()

@@ -217,7 +217,22 @@ func _icona_rumore(q: Vector2) -> void:
 	for k in 3:
 		draw_arc(q + Vector2(0, 8), 5.0 + k * 5.0, deg_to_rad(200), deg_to_rad(340), 8, Color(0.1, 0.08, 0), 2.0)
 
+const FIG_NEO := {"A": "larvae", "B": "slasher", "C": "ironclad", "D": "firespitter", "E": "crawlmine", "X": "breeder", "Q": "queen"}
+
 func _disegna_intruso(p: Vector2, x: Dictionary, sc := 0.8) -> void:
+	if x.has("tipo"):
+		var txn: Texture2D = t("res://assets/segnalini/neo_fig_%s.webp" % FIG_NEO.get(x.tipo, "slasher"))
+		var dn: float = {"A": 62.0, "X": 80.0, "Q": 130.0}.get(x.tipo, 88.0) * sc / 0.8
+		draw_circle(p + Vector2(0, dn * 0.1), dn * 0.44, Color(0, 0, 0, 0.6))
+		draw_circle(p, dn * 0.42, Color(0.32, 0.08, 0.06, 0.85))
+		draw_arc(p, dn * 0.42, 0, TAU, 32, Color(0.95, 0.45, 0.2) if x.tipo != "X" else Color(0.85, 0.75, 0.4), 3.0)
+		if txn:
+			var tsn = txn.get_size()
+			var rn = tsn * (dn / maxf(tsn.x, tsn.y))
+			draw_texture_rect(txn, Rect2(p - rn * 0.5, rn), false)
+		if x.colpi > 0:
+			_targhetta(p + Vector2(dn * 0.38, -dn * 0.38), str(x.colpi), Color(0.85, 0.1, 0.1), Color(1, 1, 1), 14.0)
+		return
 	var nomi = {"larva": "fig_larva", "adulto": "fig_adulto", "drone": "fig_drone", "regina": "fig_regina"}
 	var tx: Texture2D = t("res://assets/segnalini/%s.webp" % nomi[x.t])
 	var dim = {"larva": 60.0, "adulto": 86.0, "drone": 100.0, "regina": 130.0}[x.t] * sc / 0.8

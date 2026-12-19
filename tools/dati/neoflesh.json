@@ -1,0 +1,947 @@
+{
+ "attacchi": [
+  {
+   "img": "neo_attacco_00",
+   "nome": "Bum!",
+   "tipo": "E",
+   "e1": "boom",
+   "req": 3,
+   "e2": "muori",
+   "e3": "pesca_altra",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_01",
+   "nome": "Bum!",
+   "tipo": "E",
+   "e1": "boom",
+   "req": 2,
+   "e2": "artiglio2",
+   "e3": "perdi1_contam",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_02",
+   "nome": "Bum!",
+   "tipo": "E",
+   "e1": "boom",
+   "req": 1,
+   "e2": "perdi2_contam",
+   "e3": "contam",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_03",
+   "nome": "Bum!",
+   "tipo": "E",
+   "e1": "boom",
+   "req": 1,
+   "e2": "morso",
+   "e3": "perdi2",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_04",
+   "nome": "Ghermita!",
+   "tipo": "",
+   "e1": "",
+   "req": 1,
+   "e2": "snatch",
+   "e3": "perdi2",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_05",
+   "nome": "Ghermita!",
+   "tipo": "",
+   "e1": "",
+   "req": 1,
+   "e2": "snatch",
+   "e3": "perdi2",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_06",
+   "nome": "Ra-ta-ta!",
+   "tipo": "D",
+   "e1": "ratatat",
+   "req": 2,
+   "e2": "artiglio2",
+   "e3": "pesca_altra",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_07",
+   "nome": "Ra-ta-ta!",
+   "tipo": "D",
+   "e1": "ratatat",
+   "req": 2,
+   "e2": "artiglio2",
+   "e3": "perdi1_contam",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_08",
+   "nome": "Ra-ta-ta!",
+   "tipo": "D",
+   "e1": "ratatat",
+   "req": 1,
+   "e2": "perdi3",
+   "e3": "perdi1",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_09",
+   "nome": "Mancato",
+   "tipo": "",
+   "e1": "",
+   "req": 99,
+   "e2": "",
+   "e3": "mancato",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_10",
+   "nome": "Presa!",
+   "tipo": "C",
+   "e1": "clank",
+   "req": 1,
+   "e2": "perdi2",
+   "e3": "perdi1_contam",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_11",
+   "nome": "Clank!",
+   "tipo": "C",
+   "e1": "clank",
+   "req": 1,
+   "e2": "perdi2",
+   "e3": "contam",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_12",
+   "nome": "Clank!",
+   "tipo": "C",
+   "e1": "clank",
+   "req": 2,
+   "e2": "morso",
+   "e3": "pesca_altra",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_13",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 3,
+   "e2": "muori",
+   "e3": "ferita",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_14",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 3,
+   "e2": "muori",
+   "e3": "ferita",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_15",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 2,
+   "e2": "artiglio2",
+   "e3": "ferita",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_16",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 1,
+   "e2": "morso",
+   "e3": "perdi1_contam",
+   "comb": true
+  },
+  {
+   "img": "neo_attacco_17",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 2,
+   "e2": "muori",
+   "e3": "pesca_altra",
+   "comb": false
+  },
+  {
+   "img": "neo_attacco_18",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 2,
+   "e2": "morso",
+   "e3": "perdi2",
+   "comb": true
+  },
+  {
+   "img": "neo_attacco_19",
+   "nome": "Squarcio!",
+   "tipo": "B",
+   "e1": "morso",
+   "req": 1,
+   "e2": "perdi2",
+   "e3": "contam",
+   "comb": false
+  }
+ ],
+ "eventi": [
+  {
+   "id": "cleanup",
+   "img": "neo_evento_00",
+   "nome": "Protocollo di pulizia",
+   "mov": [],
+   "stanze": false,
+   "ep": "",
+   "n": 3,
+   "ec": "twitch_zona",
+   "es": "risolvi_rumori_inesplorati",
+   "princ": "",
+   "sec": "Sposta nella Zona d'atterraggio tutti i Guizzanti che non sono in una Stanza con un Personaggio né in un Corridoio inesplorato. Per ogni Guizzante nella Zona d'atterraggio scarta 1 segnalino Equipaggiamento tattico di ogni tipo dalla Zona d'atterraggio.",
+   "fondo": "Risolvi un Rumore in ogni Corridoio inesplorato."
+  },
+  {
+   "id": "leaving_frame",
+   "img": "neo_evento_01",
+   "nome": "Fuori dalla struttura",
+   "mov": [],
+   "stanze": false,
+   "ep": "",
+   "n": 1,
+   "ec": "fuori_neo",
+   "es": "rimescola_eventi",
+   "princ": "",
+   "sec": "Ogni Personaggio infetto: prende 1 Contaminazione, scarta tutta la mano, rimescola il mazzo e risolve la Procedura di Schiusa. Ogni altro Personaggio in una Stanza con Computer: pesca 4 carte, risolve la Procedura di Infezione e scarta la mano.",
+   "fondo": "Rimescola il mazzo Eventi."
+  },
+  {
+   "id": "cryosleep",
+   "img": "neo_evento_02",
+   "nome": "Esplosione delle camere criogeniche",
+   "mov": [
+    "Q"
+   ],
+   "stanze": true,
+   "ep": "fuoco_guasto_iber",
+   "n": 2,
+   "ec": "pericolo_tutti",
+   "es": "",
+   "princ": "Metti un Incendio e un Malfunzionamento nell'Ibernatorio.",
+   "sec": "Ogni Personaggio risolve un Pericolo.",
+   "fondo": ""
+  },
+  {
+   "id": "system_overload",
+   "img": "neo_evento_03",
+   "nome": "Sovraccarico del sistema",
+   "mov": [
+    "E"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 2,
+   "ec": "fuoco_computer",
+   "es": "rumore_inesplorati",
+   "princ": "",
+   "sec": "Metti un Incendio in ogni Stanza con Computer. Chiudi tutte le Porte attorno alle Stanze con un Personaggio e un Incendio.",
+   "fondo": "Metti un Rumore in ogni Corridoio inesplorato senza Rumore."
+  },
+  {
+   "id": "life_support",
+   "img": "neo_evento_04",
+   "nome": "Guasto del supporto vitale",
+   "mov": [
+    "C"
+   ],
+   "stanze": true,
+   "ep": "guasto_supporto",
+   "n": 5,
+   "ec": "pericolo_tutti",
+   "es": "",
+   "princ": "Spegni il Supporto vitale di ogni Sezione. Metti un Malfunzionamento in ogni Stanza di Controllo del supporto vitale.",
+   "sec": "Ogni Personaggio risolve un Pericolo.",
+   "fondo": ""
+  },
+  {
+   "id": "long_range",
+   "img": "neo_evento_05",
+   "nome": "Protocollo di difesa a lungo raggio",
+   "mov": [
+    "D"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 3,
+   "ec": "lander_via",
+   "es": "rimescola_carta",
+   "princ": "",
+   "sec": "Se il Lander è sulla casella 14 del tracciato dei Round, toglilo dal gioco. Altrimenti spostalo avanti di 5 caselle (non oltre la 14).",
+   "fondo": "Rimescola questa carta nel mazzo Eventi."
+  },
+  {
+   "id": "fire_breath",
+   "img": "neo_evento_06",
+   "nome": "Soffio di fuoco",
+   "mov": [
+    "C"
+   ],
+   "stanze": true,
+   "ep": "soffio_fuoco",
+   "n": 4,
+   "ec": "pericolo_tutti",
+   "es": "",
+   "princ": "In ogni Stanza con un Incendio, propaga l'Incendio alle Stanze vicine nelle Sezioni con Supporto vitale attivo.",
+   "sec": "Ogni Personaggio risolve un Pericolo.",
+   "fondo": ""
+  },
+  {
+   "id": "extermination",
+   "img": "neo_evento_07",
+   "nome": "Protocollo di sterminio",
+   "mov": [
+    "B"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 1,
+   "ec": "slasher_cultisti",
+   "es": "rumore_inesplorati",
+   "princ": "",
+   "sec": "Metti 1 Squartatore in ogni Stanza con un Cultista.",
+   "fondo": "Metti un Rumore in ogni Corridoio inesplorato senza Rumore."
+  },
+  {
+   "id": "generators",
+   "img": "neo_evento_08",
+   "nome": "Surriscaldamento dei generatori",
+   "mov": [
+    "B"
+   ],
+   "stanze": true,
+   "ep": "generatori",
+   "n": 3,
+   "ec": "pericolo_tutti",
+   "es": "",
+   "princ": "Nelle Sezioni con Supporto vitale attivo metti un Incendio in ogni Stanza di Controllo del supporto vitale; in quelle con Supporto vitale spento un Malfunzionamento.",
+   "sec": "Ogni Personaggio risolve un Pericolo.",
+   "fondo": ""
+  },
+  {
+   "id": "sabotage",
+   "img": "neo_evento_09",
+   "nome": "Protocollo di sabotaggio",
+   "mov": [
+    "C"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 2,
+   "ec": "sabotaggio",
+   "es": "risolvi_rumori_inesplorati",
+   "princ": "",
+   "sec": "In ogni Sezione, nella Stanza con il numero più alto: scarta 1 segnalino Sicurezza e metti 1 Guizzante.",
+   "fondo": "Risolvi un Rumore in ogni Corridoio inesplorato."
+  },
+  {
+   "id": "detonation",
+   "img": "neo_evento_10",
+   "nome": "Protocollo di detonazione",
+   "mov": [
+    "E"
+   ],
+   "stanze": false,
+   "ep": "",
+   "n": 2,
+   "ec": "detonazione",
+   "es": "rumore_inesplorati",
+   "princ": "",
+   "sec": "In ogni Stanza con una Mina strisciante: metti un Malfunzionamento e un Incendio, ogni Personaggio lì perde 3 Salute; le Mine striscianti di quella Stanza tornano nella riserva.",
+   "fondo": "Metti un Rumore in ogni Corridoio inesplorato senza Rumore."
+  },
+  {
+   "id": "part_cult",
+   "img": "neo_evento_11",
+   "nome": "Parte del culto",
+   "mov": [
+    "D"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 1,
+   "ec": "culto_cervello",
+   "es": "rumore_inesplorati",
+   "princ": "",
+   "sec": "Metti un Incendio nella Stanza del Cervello madre. Ogni Personaggio nella sua Stanza perde 2 Salute. Metti un Malfunzionamento dove si trova il Cervello madre.",
+   "fondo": "Metti un Rumore in ogni Corridoio inesplorato senza Rumore."
+  },
+  {
+   "id": "ambush",
+   "img": "neo_evento_12",
+   "nome": "Imboscata",
+   "mov": [
+    "B"
+   ],
+   "stanze": false,
+   "ep": "",
+   "n": 2,
+   "ec": "imboscata",
+   "es": "rimescola_carta",
+   "princ": "",
+   "sec": "Se ci sono uno Squartatore e il Lander nella Zona d'atterraggio, togli il Lander dal gioco. Altrimenti metti 1 Squartatore nella Zona d'atterraggio.",
+   "fondo": "Rimescola questa carta nel mazzo Eventi."
+  },
+  {
+   "id": "conversion",
+   "img": "neo_evento_13",
+   "nome": "Conversione Neoflesh",
+   "mov": [
+    "D"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 3,
+   "ec": "conversione",
+   "es": "risolvi_rumori_inesplorati",
+   "princ": "",
+   "sec": "Il Cervello madre si muove fino a 2 volte verso il Personaggio più vicino. Tira il dado Raffica: ogni Personaggio nella sua Stanza perde Salute pari al risultato. Metti un Malfunzionamento dove si trova il Cervello madre.",
+   "fondo": "Risolvi un Rumore in ogni Corridoio inesplorato."
+  },
+  {
+   "id": "damaging_fire",
+   "img": "neo_evento_14",
+   "nome": "Incendio devastante",
+   "mov": [
+    "E"
+   ],
+   "stanze": true,
+   "ep": "incendio_devastante",
+   "n": 4,
+   "ec": "pericolo_tutti",
+   "es": "",
+   "princ": "Metti un Malfunzionamento in ogni Stanza con un Incendio. In ogni Stanza con un Incendio, propaga l'Incendio attraverso i Corridoi con il valore di Rumore più basso.",
+   "sec": "Ogni Personaggio risolve un Pericolo.",
+   "fondo": ""
+  },
+  {
+   "id": "purge",
+   "img": "neo_evento_15",
+   "nome": "Protocollo di epurazione",
+   "mov": [
+    "E"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 4,
+   "ec": "autodistruzione",
+   "es": "tiro_rumore_tutti",
+   "princ": "",
+   "sec": "Attiva la Procedura di Autodistruzione.",
+   "fondo": "Ogni Personaggio tira per il Rumore."
+  },
+  {
+   "id": "autofire",
+   "img": "neo_evento_16",
+   "nome": "Protocollo di fuoco automatico",
+   "mov": [
+    "B"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 1,
+   "ec": "fuoco_automatico",
+   "es": "risolvi_rumori_inesplorati",
+   "princ": "",
+   "sec": "Ogni Personaggio adiacente ad almeno un Corridoio con uno Sputafuoco, senza Porte in mezzo, perde 2 Salute.",
+   "fondo": "Risolvi un Rumore in ogni Corridoio inesplorato."
+  },
+  {
+   "id": "fever",
+   "img": "neo_evento_17",
+   "nome": "Febbre artificiale",
+   "mov": [
+    "Q"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 1,
+   "ec": "febbre",
+   "es": "tiro_rumore_tutti",
+   "princ": "",
+   "sec": "Ogni Personaggio in una Stanza con Computer pesca tutte le carte del mazzo e degli scarti e risolve la Procedura di Infezione: perde 1 Salute per ogni Contaminazione scansionata.",
+   "fondo": "Ogni Personaggio tira per il Rumore."
+  },
+  {
+   "id": "oxygen",
+   "img": "neo_evento_18",
+   "nome": "Protocollo di assorbimento dell'ossigeno",
+   "mov": [
+    "C"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 5,
+   "ec": "ossigeno_via",
+   "es": "rimescola_carta",
+   "princ": "",
+   "sec": "Il Supporto vitale spento non si potrà più riaccendere; quello attivo si spegne.",
+   "fondo": "Rimescola questa carta nel mazzo Eventi."
+  },
+  {
+   "id": "intrusion",
+   "img": "neo_evento_19",
+   "nome": "Intrusione nella struttura",
+   "mov": [
+    "D"
+   ],
+   "stanze": true,
+   "ep": "",
+   "n": 1,
+   "ec": "twitch_computer",
+   "es": "tiro_rumore_tutti",
+   "princ": "",
+   "sec": "Metti 1 Guizzante in ogni Stanza con Computer in cui c'è un Personaggio.",
+   "fondo": "Ogni Personaggio tira per il Rumore."
+  }
+ ],
+ "regina": [
+  {
+   "img": "neo_regina_00",
+   "scarta": 0,
+   "eff": "pesca2",
+   "req": 2,
+   "eff2": "attiva",
+   "testo": "Ogni Personaggio nella Stanza del Cervello madre pesca 2 carte.",
+   "testo2": "Attiva il Cervello madre."
+  },
+  {
+   "img": "neo_regina_01",
+   "scarta": 0,
+   "eff": "respingi",
+   "req": 1,
+   "eff2": "contam_stanza",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Ogni Personaggio nella sua Stanza prende 1 Contaminazione."
+  },
+  {
+   "img": "neo_regina_02",
+   "scarta": 0,
+   "eff": "respingi",
+   "req": 3,
+   "eff2": "slasher1",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Metti 1 Squartatore nella sua Stanza o Corridoio."
+  },
+  {
+   "img": "neo_regina_03",
+   "scarta": 1,
+   "eff": "respingi",
+   "req": 1,
+   "eff2": "ironclad1",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Metti 1 Corazzato nella sua Stanza o Corridoio."
+  },
+  {
+   "img": "neo_regina_04",
+   "scarta": 1,
+   "eff": "respingi",
+   "req": 3,
+   "eff2": "slasher2",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Metti 2 Squartatori nella sua Stanza o Corridoio."
+  },
+  {
+   "img": "neo_regina_05",
+   "scarta": 1,
+   "eff": "rumore",
+   "req": 2,
+   "eff2": "attiva",
+   "testo": "Ogni Personaggio nella Stanza del Cervello madre tira per il Rumore.",
+   "testo2": "Attiva il Cervello madre."
+  },
+  {
+   "img": "neo_regina_06",
+   "scarta": 1,
+   "eff": "pesca2",
+   "req": 1,
+   "eff2": "contam_stanza",
+   "testo": "Ogni Personaggio nella Stanza del Cervello madre pesca 2 carte.",
+   "testo2": "Ogni Personaggio nella sua Stanza prende 1 Contaminazione."
+  },
+  {
+   "img": "neo_regina_07",
+   "scarta": 2,
+   "eff": "rumore",
+   "req": 3,
+   "eff2": "slasher2",
+   "testo": "Ogni Personaggio nella Stanza del Cervello madre tira per il Rumore.",
+   "testo2": "Metti 2 Squartatori nella sua Stanza o Corridoio."
+  },
+  {
+   "img": "neo_regina_08",
+   "scarta": 2,
+   "eff": "respingi",
+   "req": 1,
+   "eff2": "ironclad1",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Metti 1 Corazzato nella sua Stanza o Corridoio."
+  },
+  {
+   "img": "neo_regina_09",
+   "scarta": 3,
+   "eff": "rumore",
+   "req": 1,
+   "eff2": "contam_stanza",
+   "testo": "Ogni Personaggio nella Stanza del Cervello madre tira per il Rumore.",
+   "testo2": "Ogni Personaggio nella sua Stanza prende 1 Contaminazione."
+  },
+  {
+   "img": "neo_regina_10",
+   "scarta": 3,
+   "eff": "respingi",
+   "req": 2,
+   "eff2": "attiva",
+   "testo": "Respingi il Cervello madre.",
+   "testo2": "Attiva il Cervello madre."
+  },
+  {
+   "img": "neo_regina_11",
+   "scarta": 3,
+   "eff": "guasto",
+   "req": 1,
+   "eff2": "ironclad1",
+   "testo": "Metti un Malfunzionamento nella Stanza del Cervello madre.",
+   "testo2": "Metti 1 Corazzato nella sua Stanza o Corridoio."
+  }
+ ],
+ "esplorazione": [
+  {
+   "img": "neo_esplorazione_00",
+   "tipo": "?",
+   "corr": [
+    "NW",
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "rumore": [
+    "NW",
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "stanza": [
+    "guasto"
+   ],
+   "cultista": true,
+   "ingresso": [
+    "chiudi_porte",
+    "rimuovi"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Togli questa carta dal gioco."
+  },
+  {
+   "img": "neo_esplorazione_01",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SW"
+   ],
+   "rumore": [
+    "NE"
+   ],
+   "stanza": [],
+   "cultista": false,
+   "ingresso": [
+    "neo_D",
+    "rumore"
+   ],
+   "testo": "Metti 2 Sputafuoco e 1 Guizzante nel Corridoio da cui sei appena passato. Poi tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_02",
+   "tipo": "sez",
+   "corr": [
+    "NW",
+    "E",
+    "SE"
+   ],
+   "rumore": [
+    "NW",
+    "SE"
+   ],
+   "stanza": [],
+   "cultista": false,
+   "ingresso": [
+    "neo_C",
+    "rumore"
+   ],
+   "testo": "Metti 2 Corazzati e 1 Guizzante nel Corridoio da cui sei appena passato. Poi tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_03",
+   "tipo": "sez",
+   "corr": [
+    "W",
+    "E"
+   ],
+   "rumore": [
+    "E"
+   ],
+   "stanza": [],
+   "cultista": false,
+   "ingresso": [
+    "neo_B",
+    "rumore"
+   ],
+   "testo": "Metti 2 Squartatori e 1 Guizzante nel Corridoio da cui sei appena passato. Poi tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_04",
+   "tipo": "?",
+   "corr": [
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "rumore": [
+    "NE"
+   ],
+   "stanza": [],
+   "cultista": true,
+   "ingresso": [
+    "pericolo",
+    "rimuovi"
+   ],
+   "testo": "Risolvi un Pericolo. Togli questa carta dal gioco."
+  },
+  {
+   "img": "neo_esplorazione_05",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "SE"
+   ],
+   "rumore": [
+    "SE"
+   ],
+   "stanza": [
+    "incendio"
+   ],
+   "cultista": true,
+   "ingresso": [
+    "rumore"
+   ],
+   "testo": "Tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_06",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SW"
+   ],
+   "rumore": [
+    "NE"
+   ],
+   "stanza": [
+    "guasto"
+   ],
+   "cultista": true,
+   "ingresso": [
+    "rumore"
+   ],
+   "testo": "Tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_07",
+   "tipo": "sez",
+   "corr": [
+    "W",
+    "E"
+   ],
+   "rumore": [],
+   "stanza": [],
+   "cultista": true,
+   "ingresso": [
+    "chiudi_porte",
+    "pericolo"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo."
+  },
+  {
+   "img": "neo_esplorazione_08",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SW"
+   ],
+   "rumore": [
+    "E"
+   ],
+   "stanza": [
+    "guasto"
+   ],
+   "cultista": true,
+   "ingresso": [
+    "chiudi_porte",
+    "rumore"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_09",
+   "tipo": "sez",
+   "corr": [
+    "E",
+    "SE"
+   ],
+   "rumore": [],
+   "stanza": [
+    "incendio"
+   ],
+   "cultista": true,
+   "ingresso": [
+    "chiudi_porte",
+    "rumore"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."
+  },
+  {
+   "img": "neo_esplorazione_10",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SW"
+   ],
+   "rumore": [
+    "E"
+   ],
+   "stanza": [],
+   "cultista": true,
+   "ingresso": [
+    "pericolo"
+   ],
+   "testo": "Risolvi un Pericolo."
+  },
+  {
+   "img": "neo_esplorazione_11",
+   "tipo": "?",
+   "corr": [
+    "NW",
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "rumore": [
+    "NE"
+   ],
+   "stanza": [
+    "incendio",
+    "guasto"
+   ],
+   "cultista": false,
+   "ingresso": [
+    "chiudi_porte",
+    "rumore",
+    "rimuovi"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore. Togli questa carta dal gioco."
+  }
+ ],
+ "gettoni": {
+  "adulti": [
+   "DDC",
+   "DDB",
+   "DDE",
+   "DC",
+   "DE",
+   "CCD",
+   "CCDE",
+   "CCE",
+   "CCB",
+   "CB",
+   "DE",
+   "EED",
+   "EEBC",
+   "EEC",
+   "EEB",
+   "BBE",
+   "BE",
+   "BBD",
+   "BBCD",
+   "BBC"
+  ],
+  "guizzanti": [
+   "AD",
+   "AC",
+   "AB",
+   "AE",
+   "AB",
+   "AE",
+   "AE",
+   "AC",
+   "AB",
+   "AD",
+   "AC",
+   "AD"
+  ]
+ },
+ "abilita": [
+  {
+   "id": "B",
+   "img": "neo_abilita_00",
+   "nome": "Squartatore",
+   "testo": "Quando un Personaggio prende una Ferita grave o perde Salute per l'Attacco di uno Squartatore, lo Squartatore attacca una seconda volta."
+  },
+  {
+   "id": "E",
+   "img": "neo_abilita_01",
+   "nome": "Mina strisciante",
+   "testo": "Quando una Mina strisciante viene uccisa in una Stanza, pesca 3 Attacchi degli Intrusi: se c'è almeno un Bum!, risolvine 1. Poi rimescola le carte pescate nel mazzo."
+  },
+  {
+   "id": "C",
+   "img": "neo_abilita_02",
+   "nome": "Corazzato",
+   "testo": "I Corazzati sono sempre i primi bersagli nella loro Stanza o Corridoio. In un Corridoio servono 2 Colpi per ucciderli. In una Stanza, quando verrebbero uccisi, vengono Respinti."
+  },
+  {
+   "id": "D",
+   "img": "neo_abilita_03",
+   "nome": "Sputafuoco",
+   "testo": "Quando un Personaggio spara una Raffica in un Corridoio con Sputafuoco, prima perde 1 Salute per ogni Sputafuoco lì."
+  },
+  {
+   "id": "A",
+   "img": "neo_abilita_04",
+   "nome": "Guizzante",
+   "testo": "I Guizzanti nelle Stanze subiscono Colpi come gli Adulti (non muoiono subito con 1 Colpo)."
+  },
+  {
+   "id": "X",
+   "img": "neo_abilita_05",
+   "nome": "Cultista",
+   "testo": "Quando un Personaggio infligge Colpi a un Cultista, tira per il Rumore."
+  }
+ ]
+}

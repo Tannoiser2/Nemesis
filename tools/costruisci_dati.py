@@ -111,6 +111,7 @@ out['personaggi'] = leggi('personaggi.json')
 out['stanze'] = leggi('stanze.json')
 out['corridoi'] = leggi('corridoi.json')
 out['contaminazione'] = leggi('contaminazione.json')
+out['neoflesh'] = leggi('neoflesh.json')
 json.dump(out, open(os.path.join(R, 'dati', 'carte.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 # immagini usate

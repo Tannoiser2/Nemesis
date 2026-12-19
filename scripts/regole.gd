@@ -832,6 +832,13 @@ func occupazione(k: String) -> int:
 		n += 4 if x.t == "regina" else 1
 	return n
 
+## (espansione Neoflesh: ridefinita in neoflesh.gd)
+func piazza_neo(tipo: String, dove: String, in_corr: bool, attacca := true, bersaglio := -1) -> Dictionary:
+	return {}
+
+func nome_x(x: Dictionary) -> String:
+	return NOME_INTRUSO.get(x.t, "Intruso")
+
 func regina_in_gioco() -> Dictionary:
 	for x in intrusi:
 		if x.t == "regina":
@@ -898,7 +905,7 @@ func entra_in_stanza(x: Dictionary, s: String, bersaglio := -1) -> void:
 
 func rimuovi_intruso(x: Dictionary, perche := "muore") -> void:
 	intrusi.erase(x)
-	info("%s %s." % [NOME_INTRUSO[x.t], perche], "uccisione")
+	info("%s %s." % [nome_x(x), perche], "uccisione")
 
 ## Attacco di un intruso a un personaggio (con le possibilità di prevenirlo)
 func attacco(x: Dictionary, i: int) -> void:
@@ -919,7 +926,7 @@ func attacco(x: Dictionary, i: int) -> void:
 	var c = pesca_da("attacchi")
 	if c == null:
 		return
-	info("%s attacca %s: %s." % [NOME_INTRUSO[x.t], pg[i].nome, c.nome], "pericolo")
+	info("%s attacca %s: %s." % [nome_x(x), pg[i].nome, c.nome], "pericolo")
 	await pausa(0.25)
 	var ar = pg[i].armatura
 	if ar != null and ar.id == "soldier_armor" and not ar.guasto and c.get(x.t, c.adulto) != "mancato":
@@ -1134,7 +1141,7 @@ func tiro_rumore(i: int, scappa := false) -> void:
 			x.co = ""
 			x.st = p.pos
 			x.colpi = 0
-			info("Un %s irrompe nella stanza!" % NOME_INTRUSO[x.t], "pericolo")
+			info("Un %s irrompe nella stanza!" % nome_x(x), "pericolo")
 			controlla_lander_stanza(p.pos)
 			await entra_in_stanza(x, p.pos, i)
 		elif c.seg:
@@ -1297,7 +1304,7 @@ func respingi(x: Dictionary, i: int) -> void:
 		x.co = k
 		x.colpi = 0
 		corridoi[k].seg = false
-		info("%s respinto nel Corridoio." % NOME_INTRUSO[x.t])
+		info("%s respinto nel Corridoio." % nome_x(x))
 	elif x.co != "":
 		var k: String = x.co
 		var dest = altro_capo(k, s) if s in Mappa.estremi(k) else ""
@@ -1314,7 +1321,7 @@ func respingi(x: Dictionary, i: int) -> void:
 			return
 		x.co = ""
 		x.st = dest
-		info("%s respinto in %s." % [NOME_INTRUSO[x.t], nome_stanza(dest)])
+		info("%s respinto in %s." % [nome_x(x), nome_stanza(dest)])
 		controlla_lander_stanza(dest)
 		var pres = pg_in(dest)
 		if not pres.is_empty():
@@ -1381,7 +1388,7 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 	var p: Dictionary = pg[i]
 	if not intrusi.has(x):
 		return
-	info("%s spara con %s a %s." % [p.nome, a.nome, NOME_INTRUSO[x.t]])
+	info("%s spara con %s a %s." % [p.nome, a.nome, nome_x(x)])
 	var extra = 1 if a.id == "auto_shotgun" else 0
 	# armi che spendono sempre 1 Munizione/Proiettile per sparare
 	if a.id in ["old_six_shooter", "soldier_gun"]:
@@ -1540,7 +1547,7 @@ func corpo_a_corpo(i: int, x: Dictionary, a = null, op_extra := {}) -> void:
 		info("%s preleva 1 Tessuto (%d)." % [p.nome, p.tessuti])
 	if not intrusi.has(x) or p.stato != "attivo":
 		return
-	info("%s attacca in corpo a corpo %s." % [p.nome, NOME_INTRUSO[x.t]])
+	info("%s attacca in corpo a corpo %s." % [p.nome, nome_x(x)])
 	var ucciso = false
 	if a != null and a.id == "tactical_hatchet" and not a.guasto:
 		info("Accetta tattica: colpo critico!")
@@ -1692,6 +1699,8 @@ func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, m
 		elif t == "incendio":
 			metti_fuoco(s)
 	scopri_ibernatorio()
+	if carta.get("cultista", false) and ha_computer(s):
+		await piazza_neo("X", s, false)
 	if muovi_pg and i >= 0:
 		pg[i].pos = s
 		if cauto and not def_stanza(id).get("no_sicurezza", false) and stanze[s].sic < 3:
@@ -1721,6 +1730,10 @@ func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, m
 						info("Il rilevatore di movimento evita il Pericolo.")
 					else:
 						await pericolo(i)
+				"neo_B", "neo_C", "neo_D", "neo_E":
+					await piazza_neo(e.substr(4), k, true)
+					await piazza_neo(e.substr(4), k, true)
+					await piazza_neo("A", k, true)
 				"adulti2", "adulti3", "adulti4":
 					for n in int(e.substr(6)):
 						await piazza_intruso("adulto", k, true)

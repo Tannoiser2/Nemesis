@@ -1,5 +1,5 @@
 class_name Effetti
-extends Regole
+extends Neoflesh
 ## Effetti di carte Azione, Oggetti, Stanze, Eventi, Robot e condizioni di vittoria.
 
 func _init(dati: Dictionary) -> void:
@@ -26,7 +26,7 @@ func op_corridoi(s: String, filtro := Callable()) -> Array:
 func op_intrusi_stanza(s: String) -> Array:
 	var op = []
 	for x in intrusi_in(s):
-		op.append({"id": x.id, "testo": "%s (%d Colpi)" % [NOME_INTRUSO[x.t], x.colpi], "stanza": s})
+		op.append({"id": x.id, "testo": "%s (%d Colpi)" % [nome_x(x), x.colpi], "stanza": s})
 	return op
 
 func intruso_da_id(id) -> Dictionary:
@@ -224,7 +224,7 @@ func prevenire_attacco(x: Dictionary, i: int) -> bool:
 	if corrente == i:
 		for c in p.mano:
 			if c.k == "azione" and c.get("reazione", "") == "previeni_turno":
-				if await si_no(i, "Nervi d'acciaio (reazione): previeni l'attacco del %s?" % NOME_INTRUSO[x.t]):
+				if await si_no(i, "Nervi d'acciaio (reazione): previeni l'attacco del %s?" % nome_x(x)):
 					p.mano.erase(c)
 					p.scarti.append(c)
 					info("%s non batte ciglio." % p.nome)
@@ -249,7 +249,7 @@ func prevenire_attacco(x: Dictionary, i: int) -> bool:
 		return false
 	if not op.is_empty():
 		op.push_front({"id": "no", "testo": "Subisci l'attacco"})
-		var c = await scegli_opzione(i, "Un %s ti attacca!" % NOME_INTRUSO[x.t], op)
+		var c = await scegli_opzione(i, "Un %s ti attacca!" % nome_x(x), op)
 		match str(c):
 			"pompa":
 				for o in tutti_oggetti(p):
@@ -740,7 +740,15 @@ func usa_stanza(i: int, forza := false) -> bool:
 					pass
 				var vuoti = p.cintura.filter(func(g): return g == null).size()
 				for k in vuoti:
-					var t = await scegli_opzione(i, "Quale segnalino prendi?", [{"id": "M", "testo": "Munizioni"}, {"id": "G", "testo": "Granata"}, {"id": "O", "testo": "Ossigeno"}, {"id": "K", "testo": "Medikit"}])
+					var scelte_lz = [{"id": "M", "testo": "Munizioni"}, {"id": "G", "testo": "Granata"}, {"id": "O", "testo": "Ossigeno"}, {"id": "K", "testo": "Medikit"}]
+					if neo():
+						scelte_lz = scelte_lz.filter(func(o): return lz_scorte[o.id] > 0)
+						if scelte_lz.is_empty():
+							info("Le scorte della Zona d'atterraggio sono finite.")
+							break
+					var t = await scegli_opzione(i, "Quale segnalino prendi?", scelte_lz)
+					if neo():
+						lz_scorte[t] -= 1
 					for j in 4:
 						if p.cintura[j] == null:
 							p.cintura[j] = {"t": t, "v": 2} if t == "M" else {"t": t}
@@ -972,7 +980,10 @@ func usa_stanza(i: int, forza := false) -> bool:
 			if c != null:
 				info("Il corridoio tecnico è pericoloso: %s." % c.nome, "pericolo")
 				scarti.attacchi.append(c)
-				await risolvi_attacco(c.adulto, {}, i)
+				if neo():
+					await risolvi_attacco_neo(c.e3, {}, i)
+				else:
+					await risolvi_attacco(c.adulto, {}, i)
 		"supply":
 			await cerca(i, "GRV", 2)
 		"gunnery":
@@ -987,7 +998,7 @@ func usa_stanza(i: int, forza := false) -> bool:
 		"pressure":
 			var op = []
 			for x in intrusi:
-				op.append({"id": x.id, "testo": NOME_INTRUSO[x.t] + " in " + (nome_stanza(x.st) if x.st != "" else "Corridoio %d" % corridoi[x.co].id), "stanza": x.st, "corr": x.co})
+				op.append({"id": x.id, "testo": nome_x(x) + " in " + (nome_stanza(x.st) if x.st != "" else "Corridoio %d" % corridoi[x.co].id), "stanza": x.st, "corr": x.co})
 			if op.is_empty():
 				return false
 			var x = intruso_da_id(await scegli_opzione(i, "Quale Intruso sposti?", op, true))
@@ -1363,7 +1374,7 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 			while munizioni_arma(p, arma) > 0:
 				var op = []
 				for x in intrusi_in(p.pos):
-					op.append({"id": "x%d" % x.id, "testo": "1 Colpo a %s nella stanza" % NOME_INTRUSO[x.t]})
+					op.append({"id": "x%d" % x.id, "testo": "1 Colpo a %s nella stanza" % nome_x(x)})
 				for k in ordina_corridoi(corridoi_di(p.pos)):
 					if not porta_chiusa(k) and not intrusi_corr(k).is_empty():
 						op.append({"id": k, "testo": "1 Colpo nel Corridoio verso " + (nome_stanza(altro_capo(k, p.pos)) if stanze.has(altro_capo(k, p.pos)) else "zona inesplorata"), "corr": k})
@@ -1725,7 +1736,10 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 					info("Nei condotti qualcosa attacca %s: %s." % [p.nome, cc2.nome], "pericolo")
 					scarti.attacchi.append(cc2)
 					intrusi.append(finto)
-					await risolvi_attacco(cc2.adulto, finto, i)
+					if neo():
+						await risolvi_attacco_neo(cc2.e3, finto, i)
+					else:
+						await risolvi_attacco(cc2.adulto, finto, i)
 					intrusi.erase(finto)
 				if p.stato == "attivo":
 					p.pos = z
@@ -1742,7 +1756,7 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 			for x in intrusi:
 				var dove: String = x.st if x.st != "" else x.co
 				if x.st != "" and Mappa.sezione(x.st) == sez:
-					op.append({"id": x.id, "testo": NOME_INTRUSO[x.t] + " in " + nome_stanza(x.st), "stanza": x.st})
+					op.append({"id": x.id, "testo": nome_x(x) + " in " + nome_stanza(x.st), "stanza": x.st})
 			var xid = await scegli_opzione(i, "Mente superiore: quale Intruso sposti?", op, true)
 			if xid == null or not await paga(i, 1):
 				ok = false
@@ -1841,7 +1855,7 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 					op.append_array(op_intrusi_stanza(v))
 				var x = intruso_da_id(await scegli_opzione(i, "Colpo alla testa: quale Intruso?", op))
 				if not x.is_empty():
-					info("%s colpisce alla testa: %s." % [p.nome, NOME_INTRUSO[x.t]], "uccisione")
+					info("%s colpisce alla testa: %s." % [p.nome, nome_x(x)], "uccisione")
 					if x.t == "regina":
 						await colpi_regina(0, true, i)
 					else:
@@ -2367,6 +2381,9 @@ func esegui_comando(i: int, id: String) -> bool:
 # =====================================================================
 
 func evento(c: Dictionary) -> void:
+	if neo():
+		await evento_neo(c)
+		return
 	info("EVENTO: %s" % c.nome, "evento")
 	carta.emit(c.img, "Evento")
 	await pausa(0.5)

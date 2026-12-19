@@ -148,6 +148,7 @@ func bottone(txt: String, f: Callable, dim := 20) -> Button:
 
 var scelte_avvio = []     # [{id, ia}]
 var modo_avvio = "semi"
+var razza_avvio = "base"
 var lista_avvio: VBoxContainer
 
 func crea_avvio() -> void:
@@ -189,6 +190,18 @@ func crea_avvio() -> void:
 	bcoop.name = "coop"
 	hm.add_child(bsemi)
 	hm.add_child(bcoop)
+	var hr = HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 10)
+	v.add_child(hr)
+	hr.add_child(etichetta("Intrusi:", 20))
+	var bb = bottone("Base (Primeblood)", func(): razza_avvio = "base"; aggiorna_avvio())
+	var bn = bottone("Culto Neoflesh (espansione)", func(): razza_avvio = "neoflesh"; aggiorna_avvio())
+	bb.toggle_mode = true
+	bn.toggle_mode = true
+	bb.name = "razza_base"
+	bn.name = "razza_neo"
+	hr.add_child(bb)
+	hr.add_child(bn)
 	v.add_child(etichetta("Squadra (da 1 a 5 personaggi):", 20, GIALLO, true))
 	lista_avvio = VBoxContainer.new()
 	v.add_child(lista_avvio)
@@ -218,6 +231,8 @@ func aggiungi_pg() -> void:
 func aggiorna_avvio() -> void:
 	(avvio.find_child("semi", true, false) as Button).button_pressed = modo_avvio == "semi"
 	(avvio.find_child("coop", true, false) as Button).button_pressed = modo_avvio == "coop"
+	(avvio.find_child("razza_base", true, false) as Button).button_pressed = razza_avvio == "base"
+	(avvio.find_child("razza_neo", true, false) as Button).button_pressed = razza_avvio == "neoflesh"
 	for c in lista_avvio.get_children():
 		c.queue_free()
 	for j in scelte_avvio.size():
@@ -280,7 +295,7 @@ func aggiorna_avvio() -> void:
 func inizia(seme := -1) -> void:
 	g = Gioco.new(dati)
 	g.ia = IA.new()
-	var op = {"modo": modo_avvio}
+	var op = {"modo": modo_avvio, "razza": razza_avvio}
 	if seme >= 0:
 		op.seme = seme
 	g.prepara(scelte_avvio, op)
@@ -485,9 +500,24 @@ func aggiorna_barra() -> void:
 	st.add_child(etichetta(lander_txt, 16, GIALLO))
 	if g.auto_round >= 0:
 		st.add_child(etichetta("AUTODISTRUZIONE al round %d" % g.auto_round, 16, ROSSO, true))
+	elif g.neo():
+		st.add_child(etichetta("Cervello madre: " + ("colpi %d/%d" % [g.regina_colpi, g.soglia_regina()] if g.regina_viva else "DISTRUTTO") + "   Corpi assorbiti %d" % g.assorbiti, 16, Color(1.0, 0.55, 0.45)))
 	else:
 		st.add_child(etichetta("Regina: " + ("viva, colpi %d/5" % g.regina_colpi if g.regina_viva else "MORTA") + "   Uova %d" % g.uova, 16, Color(1.0, 0.55, 0.55)))
 	barra.add_child(st)
+	if g.neo():
+		var sn = VBoxContainer.new()
+		sn.add_theme_constant_override("separation", -2)
+		var attive = []
+		for a in Neoflesh.ORDINE_ABILITA:
+			if g.abilita[a]:
+				attive.append(Neoflesh.NOME_NEO[a])
+		sn.add_child(etichetta("Cultisti vivi %d · Corpi ai round %s" % [g.cultisti_vivi(), ", ".join(g.corpi.map(func(c): return str(c))) if not g.corpi.is_empty() else "-"], 15, Color(0.95, 0.75, 0.45)))
+		var la = etichetta("Abilità: " + (", ".join(attive) if not attive.is_empty() else "nessuna"), 14, Color(0.85, 0.7, 0.55))
+		la.tooltip_text = "\n".join(g.D.neoflesh.abilita.filter(func(a): return g.abilita.get(a.id, false)).map(func(a): return a.nome + ": " + a.testo))
+		la.mouse_filter = Control.MOUSE_FILTER_STOP
+		sn.add_child(la)
+		barra.add_child(sn)
 	var sv = HBoxContainer.new()
 	sv.add_theme_constant_override("separation", 10)
 	sv.add_child(etichetta("Supporto vitale", 15, Color(0.6, 0.85, 1.0)))
@@ -1007,6 +1037,9 @@ func prova_automatica(quale: String, args: Array) -> void:
 					scelte_avvio = []
 					for id in a.substr(5).split(","):
 						scelte_avvio.append({"id": id, "ia": scelte_avvio.size() > 0 or quale == "partita", "origine": "captain" if id == "contractor" else "consultant"})
+			for a in args:
+				if a.begins_with("razza="):
+					razza_avvio = a.substr(6)
 			inizia(7)
 			g.veloce = true
 			var turni = 0

@@ -43,3 +43,20 @@ La pubblicazione parte solo a mano (Actions → Pubblica) o con un commit che co
 ## Espansioni
 - **Squadra di supporto**: Operatrice UAV (con il drone), Tiratore scelto, Esperta di biopotenziamento (segnalini Connessione).
 - **Origini del Contractor**: al posto del Consulente si può scegliere Capitano, Pilota, Esploratrice, Meccanico, Soldato, Scienziato, Sentinella, Hacker, Cavia, Addetto alle pulizie, Sopravvissuta o Xenobiologa, ciascuno con arma, oggetto e 5 carte propri (le altre 5 carte del Contractor restano).
+
+## Culto Neoflesh (espansione)
+
+Nella schermata iniziale si sceglie la razza degli Intrusi: **Base** o **Culto Neoflesh**.
+I Neoflesh hanno quattro tipi di Adulti con abilità proprie (Squartatore, Mina strisciante, Corazzato, Sputafuoco),
+i Guizzanti al posto delle Larve (portano i Corpi al Cervello madre), i Cultisti che si annidano nelle Stanze con Computer
+e rendono più forti gli Eventi, e il Cervello madre che cresce con i Corpi assorbiti. Mazzi Eventi, Attacchi, Esplorazione
+e Salute della Regina propri, tutti tradotti. Il codice è in `scripts/neoflesh.gd`, i dati in `tools/dati/neoflesh.json`.
+
+Nota: «Risolvi un Rumore in ogni Corridoio inesplorato» si applica ai Corridoi inesplorati che hanno già un segnalino Rumore
+(come nel gioco base); le scorte della Zona d'atterraggio con i Neoflesh sono 6 segnalini per tipo.
+
+## Carte in italiano
+
+`tools/traduci_carte.py` ricompone tutte le carte e le tessere Stanza originali con il testo italiano
+(cartelle `assets/carte_it` e `assets/stanze_it`); il gioco usa la versione italiana quando esiste e nell'esportazione
+lascia fuori gli originali tradotti. `tools/genera_ui.py` disegna cornici, icone delle azioni e pareti 3D.
