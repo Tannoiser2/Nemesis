@@ -46,6 +46,9 @@ var req_id = 0
 var da_pubblicare = false
 var t_pubblica = 0.0
 var stanza_box: PanelContainer
+var cont3d: SubViewportContainer
+var vista3d: Vista3D
+var in_3d = false
 var entra_box: Control
 
 func _ready() -> void:
@@ -317,6 +320,13 @@ func crea_tavolo() -> void:
 	mappa.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mappa.cliccato.connect(_su_clic_mappa)
 	h.add_child(mappa)
+	# vista 3D (generata al primo uso)
+	cont3d = SubViewportContainer.new()
+	cont3d.stretch = true
+	cont3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cont3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cont3d.visible = false
+	h.add_child(cont3d)
 	var dx = PanelContainer.new()
 	dx.custom_minimum_size.x = 430
 	h.add_child(dx)
@@ -365,7 +375,7 @@ func crea_tavolo() -> void:
 func _posiziona() -> void:
 	if richiesta_box == null:
 		return
-	var ms = mappa.get_global_rect()
+	var ms = cont3d.get_global_rect() if in_3d else mappa.get_global_rect()
 	richiesta_box.reset_size()
 	var w = richiesta_box.get_combined_minimum_size()
 	richiesta_box.position = Vector2(ms.position.x + (ms.size.x - w.x) * 0.5, ms.position.y + 8)
@@ -376,6 +386,8 @@ func aggiorna() -> void:
 	da_pubblicare = true
 	if mappa:
 		mappa.queue_redraw()
+	if in_3d and vista3d:
+		vista3d.aggiorna(g, mappa.evidenzia)
 	aggiorna_barra()
 	aggiorna_pannello()
 	aggiorna_mano()
@@ -403,7 +415,12 @@ func aggiorna_barra() -> void:
 	barra.add_child(sp)
 	var bc = bottone("Missione", mostra_missione, 18)
 	barra.add_child(bc)
-	barra.add_child(bottone("Centra mappa", func(): mappa.adatta(), 18))
+	barra.add_child(bottone("Vista 2D" if in_3d else "Vista 3D", cambia_vista, 18))
+	barra.add_child(bottone("Centra mappa", func():
+		if in_3d:
+			vista3d.centra()
+		else:
+			mappa.adatta(), 18))
 	if not ospite and rete.codice != "":
 		barra.add_child(bottone("STANZA " + rete.codice, mostra_stanza_rete, 18))
 	if ospite:
@@ -853,7 +870,17 @@ func prova_automatica(quale: String, args: Array) -> void:
 						break
 					turni -= 1
 					_rispondi(g.ia.decidi(g, attesa.pg, attesa.tipo, attesa.dati) if attesa.tipo != "azione" else g.ia.scegli_azione(g, attesa.pg, attesa.dati.opzioni))
-	for k in 12:
+	for a in args:
+		if a == "vista=3d":
+			cambia_vista()
+		if a.begins_with("cam=") and vista3d:
+			var c = a.substr(4).split(",")
+			vista3d.bersaglio = Vector3(float(c[0]), 0, float(c[1]))
+			vista3d.dist = float(c[2])
+			vista3d.pitch = deg_to_rad(float(c[3]))
+			vista3d.yaw = deg_to_rad(float(c[4])) if c.size() > 4 else 0.0
+			vista3d.aggiorna_camera()
+	for k in 30:
 		await get_tree().process_frame
 	if mappa:
 		print("MAPPA ", mappa.size, " zoom ", mappa.zoom, " off ", mappa.offset, " stanze ", g.stanze.size())
@@ -1107,3 +1134,25 @@ func mostra_stanza_rete() -> void:
 	v.add_child(etichetta(elenco.strip_edges(), 18, Color(0.7, 0.9, 0.85), false, 560))
 	stanza_box.reset_size()
 	stanza_box.position = (size - stanza_box.get_combined_minimum_size()) * 0.5
+
+# =====================================================================
+#  Vista 3D
+# =====================================================================
+
+func cambia_vista() -> void:
+	in_3d = not in_3d
+	if in_3d and vista3d == null:
+		var sv = SubViewport.new()
+		sv.msaa_3d = Viewport.MSAA_2X
+		sv.handle_input_locally = false
+		cont3d.add_child(sv)
+		vista3d = Vista3D.new()
+		sv.add_child(vista3d)
+		vista3d.cliccato.connect(_su_clic_mappa)
+		cont3d.gui_input.connect(func(e):
+			if vista3d.ingresso(e):
+				cont3d.accept_event())
+	mappa.visible = not in_3d
+	cont3d.visible = in_3d
+	aggiorna()
+	call_deferred("_posiziona")

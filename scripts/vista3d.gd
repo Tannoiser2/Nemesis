@@ -1,0 +1,753 @@
+class_name Vista3D
+extends Node3D
+## Vista 3D della Struttura, generata dallo stato della partita: stanze esagonali con la tessera originale
+## come pavimento e pareti ricavate dai bordi della tessera, corridoi a tunnel con le Porte del modulo,
+## Intrusi con i modelli 3D del modulo TTS, personaggi come sagome ferme sul tavolo (niente billboard).
+## Pan, zoom, rotazione e inclinazione con mouse e con le dita (ToccoMappa).
+
+signal cliccato(cosa: String, chiave: String)
+
+const SCALA := 0.01                 # pixel della mappa logica -> metri
+const R := 1.32                     # raggio di una stanza (VistaMappa.R_STANZA * SCALA)
+const H_MURO := 0.42
+const L_CORR := 1.0                 # larghezza del corridoio
+const COL_SEZ := {"A": Color(0.25, 0.85, 0.6), "B": Color(0.35, 0.55, 1.0), "C": Color(0.95, 0.3, 0.45)}
+const SCALA_INTRUSO := {"larva": 0.36, "adulto": 0.34, "drone": 0.33, "regina": 0.3}
+
+var r = null                        # Regole (o copia per l'ospite)
+var evidenzia = {}
+var camera: Camera3D
+var bersaglio := Vector3.ZERO
+var yaw := 0.0
+var pitch := deg_to_rad(58.0)
+var dist := 16.0
+var tocco := ToccoMappa.new()
+var font: Font
+var struttura: Node3D
+var pedine: Node3D
+var evid: Node3D
+var _firma := ""
+var _tex := {}
+var _mesh := {}
+var _mat := {}
+var _fuochi := []
+var tempo := 0.0
+var _premuto := Vector2.ZERO
+var _trascina := false
+var _tasto := -1
+var toccata := false                # l'utente ha mosso la vista: non la si ricentra da sola
+
+func _ready() -> void:
+	font = load("res://assets/font/Oxanium.ttf")
+	var amb := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#020607")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#3d5a57")
+	env.ambient_light_energy = 0.75
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.9
+	env.glow_enabled = true
+	env.glow_intensity = 0.4
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.0
+	amb.environment = env
+	add_child(amb)
+	# luce morbida dall'alto, leggermente fredda: niente bianchi bruciati
+	var sole := DirectionalLight3D.new()
+	sole.light_color = Color("#cfe6ff")
+	sole.light_energy = 0.55
+	sole.rotation_degrees = Vector3(-62, 28, 0)
+	sole.shadow_enabled = true
+	sole.shadow_opacity = 0.6
+	add_child(sole)
+	var riempi := DirectionalLight3D.new()
+	riempi.light_color = Color("#5fd8b8")
+	riempi.light_energy = 0.18
+	riempi.rotation_degrees = Vector3(-35, -150, 0)
+	add_child(riempi)
+	camera = Camera3D.new()
+	camera.fov = 45
+	camera.far = 200
+	add_child(camera)
+	# pavimento del ponte, scuro
+	var base := MeshInstance3D.new()
+	var bm := PlaneMesh.new()
+	bm.size = Vector2(60, 60)
+	base.mesh = bm
+	base.position = Vector3(7.8, -0.03, 6.85)
+	base.material_override = mat(Color("#0a1312"), 0.0, 0.5, 0.8)
+	add_child(base)
+	struttura = Node3D.new()
+	add_child(struttura)
+	pedine = Node3D.new()
+	add_child(pedine)
+	evid = Node3D.new()
+	add_child(evid)
+	centra()
+
+# ------------------------------------------------------------------ utilità
+
+static func w(p: Vector2) -> Vector3:
+	return Vector3(p.x * SCALA, 0.0, p.y * SCALA)
+
+static func centro(s: String) -> Vector3:
+	return w(Mappa.centro(s))
+
+func tex(path: String) -> Texture2D:
+	if not _tex.has(path):
+		_tex[path] = load(path) if ResourceLoader.exists(path) else null
+	return _tex[path]
+
+func mat(col: Color, emissione := 0.0, metallo := 0.3, rugosita := 0.6, t: Texture2D = null, alfa := false) -> StandardMaterial3D:
+	var k := "%s|%s|%s|%s|%s|%s" % [col.to_html(), emissione, metallo, rugosita, t.resource_path if t else "", alfa]
+	if _mat.has(k):
+		return _mat[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metallo
+	m.roughness = rugosita
+	if t:
+		m.albedo_texture = t
+	if emissione > 0.0:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = emissione
+	if alfa:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	if col.a < 1.0 and not alfa:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat[k] = m
+	return m
+
+func box(dim: Vector3, pos: Vector3, m: Material, padre: Node3D, rot_y := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = dim
+	mi.mesh = b
+	mi.position = pos
+	mi.rotation.y = rot_y
+	mi.material_override = m
+	padre.add_child(mi)
+	return mi
+
+func scritta(testo: String, pos: Vector3, dim: int, col: Color, padre: Node3D, rot_y := 0.0) -> Label3D:
+	var l := Label3D.new()
+	l.text = testo
+	l.font = font
+	l.font_size = dim
+	l.pixel_size = 0.004
+	l.modulate = col
+	l.outline_size = 8
+	l.outline_modulate = Color(0, 0, 0, 0.85)
+	l.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	l.rotation = Vector3(-PI * 0.5, rot_y, 0)
+	l.position = pos
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	padre.add_child(l)
+	return l
+
+## vertici della stanza (esagono a punta in alto, come in VistaMappa.hex_punti)
+static func vertici(c: Vector3, rr: float) -> Array:
+	var l := []
+	for k in 6:
+		var a := deg_to_rad(90.0 + 60.0 * k)
+		l.append(c + Vector3(cos(a), 0, sin(a)) * rr)
+	return l
+
+## direzione di uscita (verso la stanza vicina) che passa per il lato fra i vertici k e k+1
+const LATO_DIR := {0: "SW", 1: "W", 2: "NW", 3: "NE", 4: "E", 5: "SE"}
+
+# ------------------------------------------------------------------ costruzione
+
+func aggiorna(regole, ev: Dictionary) -> void:
+	r = regole
+	evidenzia = ev
+	if r == null:
+		return
+	var f := _firma_struttura()
+	if f != _firma:
+		var prima: bool = _firma == ""
+		_firma = f
+		_costruisci_struttura()
+		if prima or not toccata:
+			centra()
+	_costruisci_pedine()
+	_costruisci_evidenze()
+
+func _firma_struttura() -> String:
+	var parti := [r.hib_scoperto, r.hib_attivo, r.uova, r.nido_distrutto]
+	for s in r.stanze:
+		var st: Dictionary = r.stanze[s]
+		parti.append([s, st.def, st.fuoco, st.guasto, st.sic])
+	for k in r.corridoi:
+		var c: Dictionary = r.corridoi[k]
+		parti.append([k, c.porta, c.rinf, c.seg])
+	return str(parti)
+
+func _costruisci_struttura() -> void:
+	for c in struttura.get_children():
+		c.queue_free()
+	_fuochi.clear()
+	# caselle vuote: solo il contorno sul pavimento
+	for s in Mappa.tutte():
+		if r.stanze.has(s):
+			continue
+		var col: Color = COL_SEZ[Mappa.sezione(s)]
+		col.a = 0.35
+		var v := vertici(centro(s), R * 0.95)
+		for k in 6:
+			_listello(v[k], v[(k + 1) % 6], mat(col, 0.4), 0.04, 0.01)
+	for k in r.corridoi:
+		_corridoio(k)
+	for s in r.stanze:
+		_stanza(s)
+
+func _listello(a: Vector3, b: Vector3, m: Material, larg: float, alt: float, quota := 0.0) -> MeshInstance3D:
+	var mi := box(Vector3(a.distance_to(b), alt, larg), (a + b) * 0.5 + Vector3(0, quota + alt * 0.5, 0), m, struttura)
+	mi.rotation.y = -atan2(b.z - a.z, b.x - a.x)
+	return mi
+
+func _stanza(s: String) -> void:
+	var c := centro(s)
+	var st: Dictionary = r.stanze[s]
+	var d: Dictionary = r.def_stanza(st.def)
+	var col: Color = COL_SEZ[Mappa.sezione(s)]
+	var nodo := Node3D.new()
+	struttura.add_child(nodo)
+	var t: Texture2D = null
+	if not (st.def == "hibernatorium" and not r.hib_scoperto):
+		t = tex("res://assets/stanze/%s.webp" % d.get("img", "")) if d.get("img", "") != "" else null
+	# pavimento con la tessera originale (l'immagine è già ritagliata a esagono)
+	var pav := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(R * 2.04, R * 2.04)
+	pav.mesh = pm
+	pav.position = c + Vector3(0, 0.02, 0)
+	if t:
+		pav.material_override = mat(Color(0.92, 0.95, 0.95), 0.0, 0.1, 0.75, t, true)
+	else:
+		var cil := CylinderMesh.new()
+		cil.top_radius = R
+		cil.bottom_radius = R
+		cil.height = 0.02
+		cil.radial_segments = 6
+		pav.mesh = cil
+		pav.rotation.y = deg_to_rad(30)
+		pav.material_override = mat(Color("#0d1a26"), 0.0, 0.4, 0.5)
+		var titolo = "IBERNATORIO" if st.def == "hibernatorium" else d.get("nome", "").to_upper()
+		scritta(titolo, c + Vector3(0, 0.05, -0.25), 40, Color(0.75, 0.9, 1.0), nodo)
+		if st.def == "hibernatorium":
+			scritta("non scoperto" if not r.hib_scoperto else ("ATTIVO" if r.hib_attivo else "SPENTO"), c + Vector3(0, 0.05, 0.2), 32,
+				Color(0.4, 1, 0.6) if r.hib_attivo else Color(0.75, 0.8, 0.9), nodo)
+	nodo.add_child(pav)
+	# pareti: un tratto per lato, aperto dove c'è un corridoio; l'immagine è la striscia della tessera vicina al lato
+	var v := vertici(c, R)
+	for k in 6:
+		var a: Vector3 = v[k]
+		var b: Vector3 = v[(k + 1) % 6]
+		var vicina := Mappa.vicina(s, LATO_DIR[k])
+		var aperto: bool = vicina != "" and r.corridoi.has(Mappa.chiave_corr(s, vicina))
+		if aperto:
+			var m := (a + b) * 0.5
+			var u := (b - a).normalized()
+			var mezzo := L_CORR * 0.5
+			_parete(a, m - u * mezzo, c, t, col)
+			_parete(m + u * mezzo, b, c, t, col)
+		else:
+			_parete(a, b, c, t, col)
+	# segnalini della stanza
+	if st.fuoco:
+		_fuoco(c + Vector3(-0.62, 0.0, -0.35))
+	if st.guasto:
+		_guasto(c + Vector3(-0.62, 0.0, 0.25))
+	for j in st.sic:
+		var sc := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.13
+		cm.bottom_radius = 0.13
+		cm.height = 0.05
+		cm.radial_segments = 6
+		sc.mesh = cm
+		sc.position = c + Vector3(0.7, 0.05 + j * 0.055, -0.3)
+		sc.material_override = mat(Color(0.55, 0.75, 1.0), 0.35, 0.5, 0.4)
+		nodo.add_child(sc)
+	if st.def == "nest" and not r.nido_distrutto:
+		for j in r.uova:
+			var u := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.09
+			sm.height = 0.24
+			u.mesh = sm
+			u.position = c + Vector3(-0.45 + j * 0.22, 0.12, 0.55)
+			u.material_override = mat(Color(0.55, 0.62, 0.45), 0.15, 0.1, 0.3)
+			nodo.add_child(u)
+
+## un tratto di parete da a a b; c = centro della stanza (la faccia con l'immagine guarda dentro)
+func _parete(a: Vector3, b: Vector3, c: Vector3, t: Texture2D, col: Color) -> void:
+	if a.distance_to(b) < 0.02:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := ((a + b) * 0.5 - c)
+	n.y = 0
+	n = n.normalized()
+	var spess := 0.07
+	var ai := a
+	var bi := b
+	var ao := a + n * spess
+	var bo := b + n * spess
+	var up := Vector3(0, H_MURO, 0)
+	# coordinate dell'immagine: la striscia della tessera appena dentro il lato
+	# i lati in basso della tessera hanno il testo delle regole: per quelli si prende la striscia speculare in alto
+	var specchio: bool = ((a + b) * 0.5).z > c.z + 0.1
+	var uv := func(p: Vector3) -> Vector2:
+		var q := c + (p - c) * 0.66
+		if specchio:
+			q.z = c.z - (q.z - c.z)
+		return Vector2((q.x - c.x) / (R * 2.04) + 0.5, (q.z - c.z) / (R * 2.04) + 0.5)
+	var ua: Vector2 = uv.call(a)
+	var ub: Vector2 = uv.call(b)
+	var verso := -n
+	# faccia interna (con l'immagine): basso a, basso b, alto b, alto a
+	var cu := Vector2(0.5, 0.5)
+	var ha := ua + (cu - ua).normalized() * 0.1
+	var hb := ub + (cu - ub).normalized() * 0.1
+	for tri in [[ai, bi, bi + up], [ai, bi + up, ai + up]]:
+		for p in tri:
+			st.set_normal(verso)
+			var u2: Vector2 = ua if p == ai else (ub if p == bi else (hb if p == bi + up else ha))
+			st.set_uv(u2)
+			st.add_vertex(p)
+	# faccia esterna e sommità: scure
+	var st2 := SurfaceTool.new()
+	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tri in [[bo, ao, ao + up], [bo, ao + up, bo + up], [ai + up, bi + up, bo + up], [ai + up, bo + up, ao + up]]:
+		for p in tri:
+			st2.set_normal(n if p.y < H_MURO * 0.5 else Vector3.UP)
+			st2.set_uv(Vector2.ZERO)
+			st2.add_vertex(p)
+	var mi := MeshInstance3D.new()
+	var mesh := st.commit()
+	st2.commit(mesh)
+	mi.mesh = mesh
+	if t:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = t
+		m.albedo_color = Color(0.8, 0.84, 0.84)
+		m.roughness = 0.7
+		m.metallic = 0.2
+		# le pareti verticali prendono poca luce dall'alto: un filo di luce propria fa leggere l'immagine
+		m.emission_enabled = true
+		m.emission_texture = t
+		m.emission = Color(1, 1, 1)
+		m.emission_energy_multiplier = 0.25
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.set_surface_override_material(0, m)
+	else:
+		mi.set_surface_override_material(0, mat(Color("#1a2a33"), 0.0, 0.5, 0.5))
+	mi.set_surface_override_material(1, mat(Color("#141c1d"), 0.0, 0.6, 0.45))
+	struttura.add_child(mi)
+	# listello luminoso del colore della Sezione in cima
+	var li := _listello(a + n * 0.035, b + n * 0.035, mat(col, 0.9), 0.025, 0.02, H_MURO)
+	li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _corridoio(k: String) -> void:
+	var c: Dictionary = r.corridoi[k]
+	var e = Mappa.estremi(k)
+	var a := centro(e[0])
+	var b := centro(e[1])
+	var dirv := (b - a).normalized()
+	var lung := a.distance_to(b)
+	var m := (a + b) * 0.5
+	var ang := -atan2(dirv.z, dirv.x)
+	var nodo := Node3D.new()
+	struttura.add_child(nodo)
+	# pavimento con la tessera originale (asse lungo in verticale nell'immagine)
+	var t: Texture2D = tex("res://assets/corridoi/rinforzato.webp" if c.rinf else ("res://assets/corridoi/%s.webp" % c.img if c.img != "" else ""))
+	var pav := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(L_CORR * 1.12, lung)
+	pav.mesh = pm
+	pav.position = m + Vector3(0, 0.008, 0)
+	pav.rotation.y = ang - PI * 0.5
+	pav.material_override = mat(Color(0.85, 0.88, 0.88), 0.0, 0.2, 0.7, t) if t else mat(Color("#1c2628"))
+	nodo.add_child(pav)
+	# pareti del tunnel nel tratto scoperto fra le due stanze
+	var apo := R * 0.866
+	var p0 := a + dirv * apo
+	var p1 := b - dirv * apo
+	var lat := Vector3(-dirv.z, 0, dirv.x)
+	for sgn in [-1.0, 1.0]:
+		var off: Vector3 = lat * (L_CORR * 0.5 + 0.03) * sgn
+		var pa := box(Vector3(p0.distance_to(p1) + 0.02, H_MURO * 0.85, 0.06), (p0 + p1) * 0.5 + off + Vector3(0, H_MURO * 0.425, 0), mat(Color("#33474a"), 0.0, 0.5, 0.45), nodo, ang)
+		var li := box(Vector3(p0.distance_to(p1), 0.02, 0.025), (p0 + p1) * 0.5 + off + Vector3(0, H_MURO * 0.86, 0), mat(Color(1.0, 0.75, 0.2), 0.7), nodo, ang)
+		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# valore di Rumore
+	var v: int = 0 if c.rinf else c.rumore
+	var tg := MeshInstance3D.new()
+	var tc := CylinderMesh.new()
+	tc.top_radius = 0.14
+	tc.bottom_radius = 0.14
+	tc.height = 0.02
+	tg.mesh = tc
+	tg.position = m + Vector3(0, 0.02, 0)
+	tg.material_override = mat(Color(0.98, 0.82, 0.15), 0.25, 0.2, 0.5)
+	nodo.add_child(tg)
+	scritta(str(v), m + Vector3(0, 0.035, 0), 64, Color(0.05, 0.05, 0.05), nodo, 0.0).outline_size = 0
+	# segnalino Rumore
+	if c.seg:
+		var sg := MeshInstance3D.new()
+		var pr := CylinderMesh.new()
+		pr.top_radius = 0.0
+		pr.bottom_radius = 0.16
+		pr.height = 0.22
+		pr.radial_segments = 3
+		sg.mesh = pr
+		sg.position = m + lat * 0.3 + Vector3(0, 0.11, 0)
+		sg.material_override = mat(Color(1.0, 0.8, 0.1), 0.6, 0.2, 0.4)
+		nodo.add_child(sg)
+	# porta (modello del modulo): chiusa sbarra il corridoio, aperta è sollevata, distrutta è a terra
+	if c.porta_slot:
+		var lato: String = c.porta_lato
+		var lc := centro(lato)
+		var verso := (m - lc).normalized()
+		var pp := lc + verso * (apo + 0.06)
+		var mesh: Mesh = _modello("porta")
+		if mesh:
+			var pi := MeshInstance3D.new()
+			pi.mesh = mesh
+			pi.material_override = mat(Color(0.85, 0.85, 0.85) if c.porta != "distrutta" else Color(0.35, 0.33, 0.3), 0.0, 0.5, 0.5, tex("res://assets/modelli/porta.webp"))
+			pi.scale = Vector3(1.15, 0.38, 1.0)
+			pi.position = pp
+			pi.rotation.y = ang + PI * 0.5
+			if c.porta == "aperta":
+				pi.position.y = H_MURO * 0.82
+				pi.scale.y = 0.08
+			elif c.porta == "distrutta":
+				pi.rotation = Vector3(-PI * 0.5, ang + PI * 0.5, 0)
+				pi.position += verso * 0.2 + Vector3(0, 0.03, 0)
+			nodo.add_child(pi)
+
+func _modello(n: String) -> Mesh:
+	if not _mesh.has(n):
+		var p := "res://assets/modelli/%s.obj" % n
+		_mesh[n] = load(p) if ResourceLoader.exists(p) else null
+	return _mesh[n]
+
+func _fuoco(p: Vector3) -> void:
+	var f := Node3D.new()
+	f.position = p
+	struttura.add_child(f)
+	for j in 5:
+		var fi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.05 + 0.02 * (j % 2)
+		cm.height = 0.22 + 0.08 * (j % 3)
+		fi.mesh = cm
+		fi.position = Vector3(cos(j * 1.3) * 0.07, cm.height * 0.5, sin(j * 1.3) * 0.07)
+		fi.material_override = mat(Color(1.0, 0.45 + 0.1 * (j % 3), 0.08), 2.2, 0.0, 0.8)
+		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.add_child(fi)
+	var luce := OmniLight3D.new()
+	luce.light_color = Color(1.0, 0.55, 0.2)
+	luce.light_energy = 1.1
+	luce.omni_range = 1.6
+	luce.position = Vector3(0, 0.35, 0)
+	f.add_child(luce)
+	_fuochi.append(luce)
+
+func _guasto(p: Vector3) -> void:
+	var g := Node3D.new()
+	g.position = p
+	struttura.add_child(g)
+	var ru := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.13
+	cm.bottom_radius = 0.13
+	cm.height = 0.05
+	cm.radial_segments = 8
+	ru.mesh = cm
+	ru.position = Vector3(0, 0.03, 0)
+	ru.material_override = mat(Color(0.7, 0.7, 0.74), 0.0, 0.9, 0.3)
+	g.add_child(ru)
+	for j in 8:
+		var de := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.06, 0.05, 0.06)
+		de.mesh = bm
+		de.position = Vector3(cos(j * TAU / 8) * 0.15, 0.03, sin(j * TAU / 8) * 0.15)
+		de.material_override = ru.material_override
+		g.add_child(de)
+	var sc := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.04
+	sm.height = 0.08
+	sc.mesh = sm
+	sc.position = Vector3(0, 0.12, 0)
+	sc.material_override = mat(Color(1.0, 0.85, 0.3), 2.5)
+	g.add_child(sc)
+	scritta("GUASTO", p + Vector3(0, 0.07, 0.24), 40, Color(1.0, 0.45, 0.4), struttura)
+
+# ------------------------------------------------------------------ pedine
+
+func _costruisci_pedine() -> void:
+	for c in pedine.get_children():
+		c.queue_free()
+	# Intrusi nelle stanze e nei corridoi
+	var per_luogo := {}
+	for x in r.intrusi:
+		var dove: String = x.st if x.st != "" else x.co
+		if not per_luogo.has(dove):
+			per_luogo[dove] = []
+		per_luogo[dove].append(x)
+	for dove in per_luogo:
+		var l: Array = per_luogo[dove]
+		var in_corr: bool = dove.contains("|")
+		for j in l.size():
+			var x: Dictionary = l[j]
+			var p: Vector3
+			if in_corr:
+				var e = Mappa.estremi(dove)
+				var a := centro(e[0])
+				var b := centro(e[1])
+				var dv := (b - a).normalized()
+				p = (a + b) * 0.5 + dv * ((j - (l.size() - 1) * 0.5) * 0.28) + Vector3(-dv.z, 0, dv.x) * 0.12
+			else:
+				p = centro(dove) + Vector3((j - (l.size() - 1) * 0.5) * 0.55, 0, -0.42)
+			_intruso(x, p, 0.75 if in_corr else 1.0)
+	# personaggi
+	for s in r.stanze:
+		var pres := []
+		for q in r.pg:
+			if q.stato == "attivo" and q.pos == s:
+				pres.append(q)
+			elif q.stato == "morto" and q.get("corpo", "") == s and r.modo == "coop":
+				pres.append(q)
+		for j in pres.size():
+			_personaggio(pres[j], centro(s) + Vector3((j - (pres.size() - 1) * 0.5) * 0.5, 0, 0.42))
+	# robot
+	if r.robot.get("rivelato", false) and r.stanze.has(r.robot.get("pos", "")):
+		var c := centro(r.robot.pos) + Vector3(0.62, 0, 0.55)
+		box(Vector3(0.28, 0.2, 0.22), c + Vector3(0, 0.14, 0), mat(Color(0.85, 0.87, 0.9), 0.0, 0.7, 0.35), pedine)
+		box(Vector3(0.16, 0.1, 0.14), c + Vector3(0, 0.3, 0), mat(Color(0.75, 0.78, 0.82), 0.0, 0.7, 0.35), pedine)
+		box(Vector3(0.1, 0.03, 0.02), c + Vector3(0, 0.31, 0.075), mat(Color(0.3, 0.9, 1.0), 1.5), pedine)
+
+func _intruso(x: Dictionary, p: Vector3, sc: float) -> void:
+	var mesh: Mesh = _modello(x.t)
+	var n := Node3D.new()
+	n.position = p
+	# orientamento fisso (non segue la telecamera): girati verso sud con una piccola variazione
+	n.rotation.y = PI + sin(float(x.id) * 2.1) * 0.6
+	pedine.add_child(n)
+	if mesh:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		var s: float = SCALA_INTRUSO[x.t] * sc
+		mi.scale = Vector3(s, s, s)
+		# il modulo ha le miniature non dipinte: si dà il colore della chitina degli Intrusi
+		var tinta = {"larva": Color(0.78, 0.74, 0.62), "adulto": Color(0.36, 0.44, 0.47), "drone": Color(0.34, 0.4, 0.5), "regina": Color(0.42, 0.34, 0.48)}[x.t]
+		mi.material_override = mat(tinta, 0.0, 0.45, 0.32, tex("res://assets/modelli/%s.webp" % x.t))
+		n.add_child(mi)
+	# basetta
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.16 * sc * (1.6 if x.t == "regina" else 1.0)
+	bm.bottom_radius = bm.top_radius
+	bm.height = 0.02
+	var ba := MeshInstance3D.new()
+	ba.mesh = bm
+	ba.position.y = 0.01
+	ba.material_override = mat(Color(0.12, 0.3, 0.22), 0.3, 0.3, 0.5)
+	n.add_child(ba)
+	if x.colpi > 0:
+		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
+
+func _personaggio(q: Dictionary, p: Vector3) -> void:
+	var col := Color(q.colore)
+	var morto: bool = q.stato == "morto"
+	var n := Node3D.new()
+	n.position = p
+	pedine.add_child(n)
+	var ba := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.17
+	bm.bottom_radius = 0.19
+	bm.height = 0.05
+	ba.mesh = bm
+	ba.position.y = 0.025
+	ba.material_override = mat(col, 0.6 if r.corrente == q.i else 0.15, 0.4, 0.4)
+	n.add_child(ba)
+	# sagoma con il ritratto, ferma sul tavolo (girata verso sud), a terra se il personaggio è morto
+	var sa := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.4, 0.34)
+	sa.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex("res://assets/segnalini/ritratto_%s.webp" % q.id)
+	m.albedo_color = Color(0.45, 0.45, 0.45) if morto else Color(0.95, 0.95, 0.95)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.8
+	sa.material_override = m
+	if morto:
+		sa.rotation.x = -PI * 0.5
+		sa.position = Vector3(0, 0.06, 0)
+	else:
+		sa.position = Vector3(0, 0.05 + 0.17 + 0.02, 0)
+	n.add_child(sa)
+	# cornice colorata
+	if not morto:
+		var cor := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3(0.44, 0.38, 0.015)
+		cor.mesh = cb
+		cor.position = Vector3(0, 0.05 + 0.17 + 0.02, -0.01)
+		cor.material_override = mat(col, 0.35, 0.4, 0.4)
+		n.add_child(cor)
+
+func _costruisci_evidenze() -> void:
+	for c in evid.get_children():
+		c.queue_free()
+	for k in evidenzia:
+		if k.contains("|"):
+			var e = Mappa.estremi(k)
+			var a := centro(e[0])
+			var b := centro(e[1])
+			var dv := (b - a).normalized()
+			var m := (a + b) * 0.5
+			var bx := box(Vector3(0.9, 0.04, L_CORR * 0.9), m + Vector3(0, 0.05, 0), mat(Color(1, 0.92, 0.3, 0.55), 1.2), evid, -atan2(dv.z, dv.x))
+			bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif Mappa.cr(k) != Vector2i(-1, -1):
+			var v := vertici(centro(k), R * 1.03)
+			for j in 6:
+				var a: Vector3 = v[j]
+				var b: Vector3 = v[(j + 1) % 6]
+				var li := box(Vector3(a.distance_to(b), 0.05, 0.08), (a + b) * 0.5 + Vector3(0, H_MURO + 0.04, 0), mat(Color(1, 0.92, 0.3), 1.6), evid, -atan2(b.z - a.z, b.x - a.x))
+				li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _process(d: float) -> void:
+	tempo += d
+	for l in _fuochi:
+		if is_instance_valid(l):
+			l.light_energy = 0.9 + 0.35 * sin(tempo * 13.0 + l.get_instance_id()) * sin(tempo * 7.3)
+	if evid.get_child_count() > 0:
+		evid.position.y = 0.02 * sin(tempo * 4.0)
+
+# ------------------------------------------------------------------ camera e tocco
+
+func centra() -> void:
+	# inquadra le stanze già scoperte (all'inizio poche, poi tutta la Struttura)
+	var mn := Vector3(1e9, 0, 1e9)
+	var mx := Vector3(-1e9, 0, -1e9)
+	var chiavi: Array = r.stanze.keys() if r != null else Mappa.tutte()
+	for s in chiavi:
+		var c := centro(s)
+		mn = Vector3(minf(mn.x, c.x - R), 0, minf(mn.z, c.z - R))
+		mx = Vector3(maxf(mx.x, c.x + R), 0, maxf(mx.z, c.z + R))
+	var lato := maxf(mx.x - mn.x, (mx.z - mn.z) * 1.4)
+	bersaglio = (mn + mx) * 0.5 + Vector3(0, 0, 0.4)
+	yaw = 0.0
+	pitch = deg_to_rad(58.0)
+	dist = clampf(lato * 1.05, 6.0, 18.0)
+	aggiorna_camera()
+
+func aggiorna_camera() -> void:
+	dist = clampf(dist, 3.0, 34.0)
+	pitch = clampf(pitch, deg_to_rad(20), deg_to_rad(88))
+	var o := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	camera.position = bersaglio + o
+	camera.look_at(bersaglio, Vector3.UP)
+
+func _sposta_schermo(delta: Vector2) -> void:
+	var f := Vector3(-sin(yaw), 0, -cos(yaw))
+	var dx := Vector3(cos(yaw), 0, -sin(yaw))
+	var k := dist * 0.0016
+	bersaglio -= dx * delta.x * k
+	bersaglio += f * delta.y * k
+	var dim := Mappa.dimensione() * SCALA
+	bersaglio.x = clampf(bersaglio.x, -2.0, dim.x + 2.0)
+	bersaglio.z = clampf(bersaglio.z, -2.0, dim.y + 2.0)
+
+## gestisce un evento d'ingresso; ritorna vero se l'ha usato
+func ingresso(e: InputEvent) -> bool:
+	var g := tocco.evento(e)
+	if not g.is_empty():
+		if g["dita"] >= 2 or (g["sposta"] as Vector2) != Vector2.ZERO:
+			toccata = true
+			if g["dita"] >= 2:
+				dist /= maxf(0.5, g["zoom"])
+				yaw += g["ruota"]
+				pitch += g["inclina"] * 0.006
+			_sposta_schermo(g["sposta"])
+			aggiorna_camera()
+		if g["clic"]:
+			_clic(g["centro"])
+		return true
+	if ToccoMappa.mouse_finto(e):
+		return true
+	if e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			dist *= 0.9
+			aggiorna_camera()
+			return true
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			dist *= 1.1
+			aggiorna_camera()
+			return true
+		if e.pressed:
+			_premuto = e.position
+			_trascina = false
+			_tasto = e.button_index
+		else:
+			if not _trascina and e.button_index == MOUSE_BUTTON_LEFT:
+				_clic(e.position)
+			_tasto = -1
+		return true
+	if e is InputEventMouseMotion and _tasto >= 0:
+		if e.position.distance_to(_premuto) > 6:
+			_trascina = true
+		if _trascina:
+			toccata = true
+			if _tasto == MOUSE_BUTTON_LEFT and not e.shift_pressed:
+				_sposta_schermo(e.relative)
+			else:
+				yaw -= e.relative.x * 0.006
+				pitch += e.relative.y * 0.006
+			aggiorna_camera()
+		return true
+	if e is InputEventMagnifyGesture:
+		dist /= e.factor
+		aggiorna_camera()
+		return true
+	if e is InputEventPanGesture:
+		_sposta_schermo(-e.delta * 8.0)
+		aggiorna_camera()
+		return true
+	return false
+
+func _clic(p: Vector2) -> void:
+	if camera == null or r == null:
+		return
+	var o := camera.project_ray_origin(p)
+	var d := camera.project_ray_normal(p)
+	if absf(d.y) < 0.0001:
+		return
+	var t := -(o.y - 0.05) / d.y
+	var q3 := o + d * t
+	var q := Vector2(q3.x, q3.z) / SCALA
+	var best := ""
+	var bd := 1e9
+	for k in r.corridoi:
+		var dd := q.distance_to(Mappa.centro_corr(k))
+		if dd < 55 and dd < bd:
+			bd = dd
+			best = k
+	if best != "":
+		cliccato.emit("corr", best)
+		return
+	for s in Mappa.tutte():
+		if q.distance_to(Mappa.centro(s)) < R / SCALA:
+			cliccato.emit("stanza", s)
+			return

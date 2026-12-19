@@ -33,3 +33,9 @@ La pubblicazione parte solo a mano (Actions → Pubblica) o con un commit che co
 - Dal telefono (`telefono.html?s=CODICE`, pagina leggera in HTML/JS) si sceglie il personaggio e si decide tutto: carte in mano, azioni, scelte; la mappa resta sulla TV.
 - Da casa si apre `index.html?s=CODICE`: il gioco intero che mostra la mappa e decide solo per il proprio personaggio.
 - Prove senza Firebase: aggiungere `&rete=locale` (schede dello stesso browser).
+
+## Vista 3D
+- Pulsante «Vista 3D» in alto: la Struttura generata dallo stato della partita (`scripts/vista3d.gd`).
+- Stanze esagonali con la tessera originale come pavimento e pareti che riprendono l'illustrazione della tessera, listelli luminosi del colore della Sezione; corridoi a tunnel con la tessera originale, valore di Rumore e Porte (modello del modulo TTS): chiusa, aperta (sollevata), distrutta (a terra).
+- Intrusi con i modelli 3D del modulo (`assets/modelli`), personaggi come sagome ferme sul tavolo; incendi con luce tremolante, guasti, segnalini Sicurezza e Rumore, uova nel Nido, Robot.
+- Comandi: un dito o tasto sinistro sposta, due dita pizzicano, ruotano e inclinano; rotella per lo zoom, tasto destro (o Maiusc) per ruotare e inclinare. Toccare stanze e corridoi per scegliere.
