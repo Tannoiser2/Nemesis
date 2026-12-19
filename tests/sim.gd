@@ -10,10 +10,13 @@ func _init() -> void:
 	var modo: String = args.get("modo", "semi")
 	var dati: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/carte.json"))
 	var stat := {"vinti": 0, "vivi": 0, "pg": 0, "round": 0, "errori": 0}
-	var ids := ["recon", "officer", "medical_support", "combat_engineer", "heavy_gun_operator", "contractor"]
+	var ids := ["recon", "officer", "medical_support", "combat_engineer", "heavy_gun_operator", "contractor", "uav_operator", "sharpshooter", "bioenhancment_expert"]
+	if args.has("pers"):
+		ids = Array(str(args.pers).split(","))
 	for g in n:
 		var r := Gioco.new(dati)
 		r.ia = IA.new()
+		r.ia.prova_carte = args.has("carte")
 		r.veloce = true
 		var np := 1 + g % 5
 		var scelte := []

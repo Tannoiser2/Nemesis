@@ -136,7 +136,7 @@ function disegna() {
   h += `<div class="pann"><div class="testa"><img src="img/ritratti/ritratto_${esc(p.id)}.webp" alt="" style="border-color:${esc(p.colore)}">
     <div><div class="nome" style="color:${esc(p.colore)}">${esc(p.nome.toUpperCase())} ${STATI[p.stato] ? '- ' + STATI[p.stato] : ''}</div>
     <div class="stato">Ossigeno ${p.oss}/7${p.soffoca ? ' <span class="avviso">SOFFOCA!</span>' : ''} - Mazzo ${p.mazzo.length} - Scarti ${p.scarti.length}
-    ${p.larva ? ' - <span class="avviso">LARVA</span>' : ''}${p.dati ? ' - Dati' : ''}${p.uova ? ' - Uova ' + p.uova : ''}</div></div></div>
+    ${p.larva ? ' - <span class="avviso">LARVA</span>' : ''}${p.dati ? ' - Dati' : ''}${p.connessione ? ' - Connessione' : ''}${p.uova ? ' - Uova ' + p.uova : ''}</div></div></div>
     ${barraSalute(p)}
     <div class="riga">`;
   for (const o of oggetti(p)) {

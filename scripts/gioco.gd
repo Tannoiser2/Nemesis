@@ -174,7 +174,7 @@ func azioni_disponibili(i: int) -> Array:
 			"sparo":
 				ok = ok and not intrusi_in(p.pos).is_empty() and armi(p).any(func(x): return arma_a_distanza_pronta(p, x))
 			"raffica":
-				ok = ok and armi(p).any(func(x): return arma_a_distanza_pronta(p, x)) and corridoi_di(p.pos).any(func(k): return not porta_chiusa(k))
+				ok = ok and armi(p).any(func(x): return pronta_raffica(p, x)) and corridoi_di(p.pos).any(func(k): return not porta_chiusa(k))
 			"corpo":
 				ok = ok and not intrusi_in(p.pos).is_empty()
 			"oggetto":
@@ -202,6 +202,10 @@ func esegui(i: int, scelta) -> bool:
 		if not carta_giocabile(i, c):
 			info("Questa carta ora non si può giocare.")
 			return false
+		if await reazione_controllo(i):
+			p.mano.erase(c)
+			p.scarti.append(c)
+			return true
 		return await gioca_carta(i, c)
 	if scelta is Dictionary and scelta.get("tipo", "") == "obiettivo":
 		await scegli_obiettivo(i, scelta.k)
@@ -215,6 +219,9 @@ func esegui(i: int, scelta) -> bool:
 		c = 1
 	if carte_pagabili(p).size() < c:
 		return false
+	if await reazione_controllo(i):
+		await paga(i, c)
+		return true
 	# si sceglie prima cosa fare, poi si paga
 	var ok = false
 	match id:

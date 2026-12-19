@@ -7,6 +7,7 @@ var piano = {}        # i -> {"corr": chiave del corridoio scelto, "meta": stanz
 var cercate = {}      # stanze già perquisite da ciascuno
 var livello = 2
 var esplorate = {}
+var prova_carte = false     # solo per le prove automatiche: gioca spesso carte a caso per provarne gli effetti
 
 func _corr_verso(r, i: int, meta: String) -> String:
 	## primo corridoio da attraversare per raggiungere la stanza meta (percorso più breve fra stanze esplorate)
@@ -168,6 +169,13 @@ func scegli_azione(r, i: int, op: Array):
 		return {"tipo": "obiettivo", "k": k}
 	if carte == 0:
 		return {"id": "passa"}
+	if prova_carte and randf() < 0.45:
+		var gioc = []
+		for j in p.mano.size():
+			if r.carta_giocabile(i, p.mano[j]):
+				gioc.append(j)
+		if not gioc.is_empty():
+			return {"tipo": "carta", "carta": gioc[randi() % gioc.size()]}
 	var s: String = p.pos
 	# 1) in combattimento: sparare, poi corpo a corpo o allontanarsi
 	if r.in_combattimento(i):
@@ -462,6 +470,14 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return false
 			if t.begins_with("Scatto"):
 				return false
+			if t.find("per annullarla") >= 0:
+				return r.modo != "coop" and randf() < 0.3
+			if t.begins_with("Metabolismo rallentato") or t.find("perdi 1 Salute per ottenere") >= 0:
+				return r.pg[i].oss <= 3 and r.stato_salute(r.pg[i]) == "sano"
+			if t.find("spendi 1 Ossigeno per pescare") >= 0:
+				return r.pg[i].oss >= 5
+			if t.begins_with("Fucile di precisione"):
+				return true
 			if t.begins_with("Antiaereo"):
 				return r.aa[0]
 			if t.begins_with("Segnalini antiaereo"):

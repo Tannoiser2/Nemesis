@@ -70,6 +70,7 @@ var dati_fuori = 0
 var robot_in_reattore_mai = false
 var finita_partita = false
 var esito = {}
+var uav = {}                # UAV dell'Operatrice UAV: {"pos": stanza, "pg": indice}; vuoto se non c'è
 var movimento_dest = ""   # stanza di arrivo durante un Movimento (per "Fiuto del sangue")
 
 func _init(dati: Dictionary) -> void:
@@ -233,6 +234,9 @@ func prepara(scelte: Array, opzioni: Dictionary) -> void:
 		p.mani[0] = arma
 		if def.has("arma2"):
 			p.armatura = nuovo_oggetto(def.arma2)
+		p.connessione = false
+		if def.id == "uav_operator":
+			uav = {"pos": Mappa.ATTERRAGGIO, "pg": i}
 		pg.append(p)
 	# obiettivi / compiti
 	if modo == "coop":
@@ -613,6 +617,10 @@ func munizioni_arma(p: Dictionary, a: Dictionary) -> int:
 
 func arma_a_distanza_pronta(p: Dictionary, a: Dictionary) -> bool:
 	return "distanza" in a.tratti and not a.guasto and munizioni_arma(p, a) > 0
+
+## arma con cui si può fare una Raffica (il fucile di precisione la fa anche senza Munizioni)
+func pronta_raffica(p: Dictionary, a: Dictionary) -> bool:
+	return arma_a_distanza_pronta(p, a) or (a.id == "sniper_rifle" and not a.guasto)
 
 ## spende 1 unità di munizioni (mezzo segnalino)
 func spendi_munizioni(p: Dictionary, a: Dictionary, n := 1) -> void:
@@ -1281,6 +1289,10 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 	else:
 		x.colpi += 1 + extra
 	var v = DADO_SPARO[rng.randi_range(0, 7)]
+	if not rilancio and a.id == "smart_rifle" and not uav.is_empty() and uav.pos == p.pos and not (v is String and v == "C"):
+		var uccide: bool = v is int and x.t != "regina" and int(v) + (1 if ha_ferita(p, "eyes") else 0) <= x.colpi
+		if not uccide and await si_no(i, "Fucile intelligente (UAV nella stanza): esce %s. Ritiri il dado?" % str(v)):
+			rilancio = true
 	if rilancio and not (v is String and v == "C"):
 		var v2 = DADO_SPARO[rng.randi_range(0, 7)]
 		info("Prendere la mira: si ritira il dado.")
@@ -1321,6 +1333,11 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 ## Raffica contro un corridoio adiacente
 func raffica(i: int, a: Dictionary, k: String, gratis := false) -> void:
 	var p: Dictionary = pg[i]
+	if a.id == "sniper_rifle" and not gratis:
+		if munizioni_arma(p, a) <= 0 or await si_no(i, "Fucile di precisione: invece della Raffica infliggi 1 Colpo nel Corridoio senza spendere Munizioni?"):
+			info("%s colpisce nel Corridoio con il fucile di precisione." % p.nome)
+			await colpi_corridoio(k, 1, i)
+			return
 	if not gratis:
 		spendi_munizioni(p, a)
 	var v = DADO_RAFFICA[rng.randi_range(0, 5)]
@@ -1334,6 +1351,8 @@ func raffica(i: int, a: Dictionary, k: String, gratis := false) -> void:
 		n = 2
 	if a.id in ["hand_cannon", "handgun"]:
 		n = maxi(0, n - 1)
+	if a.id == "pdw" and speciale:
+		n = 1
 	info("%s spara una Raffica con %s: %d Colpi%s." % [p.nome, a.nome, n, " e [!]" if speciale else ""], "dado")
 	await colpi_corridoio(k, n, i)
 	if speciale and eff != null:
@@ -1704,7 +1723,7 @@ func calcola_esito() -> Dictionary:
 const VARS_VISTA := ["modo", "round", "lander_round", "lander", "auto_round", "auto_rimossa", "aa", "aa_rimossi",
 	"supporto", "supporto_rimosso", "hib_attivo", "hib_scoperto", "reattore_spento", "distrutta", "stanze", "corridoi",
 	"intrusi", "regina_viva", "regina_colpi", "uova", "nido_distrutto", "robot", "obiettivo_track", "compiti",
-	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti"]
+	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti", "uav"]
 
 ## fotografia dello stato che serve per disegnare il tavolo (senza i mazzi nascosti)
 func stato_vista() -> Dictionary:

@@ -531,6 +531,34 @@ func _costruisci_pedine() -> void:
 				pres.append(q)
 		for j in pres.size():
 			_personaggio(pres[j], centro(s) + Vector3((j - (pres.size() - 1) * 0.5) * 0.5, 0, 0.42))
+	# UAV: drone a quattro rotori sospeso nella stanza
+	if not r.uav.is_empty() and r.stanze.has(r.uav.get("pos", "")):
+		var c := centro(r.uav.pos) + Vector3(-0.6, 0.62, 0.5)
+		var corpo := box(Vector3(0.16, 0.06, 0.16), c, mat(Color(0.25, 0.27, 0.3), 0.0, 0.7, 0.35), pedine)
+		corpo.name = "uav"
+		box(Vector3(0.05, 0.03, 0.02), c + Vector3(0, 0, 0.085), mat(Color(1.0, 0.35, 0.2), 2.0), pedine)
+		for d in [Vector3(-0.13, 0, -0.13), Vector3(0.13, 0, -0.13), Vector3(-0.13, 0, 0.13), Vector3(0.13, 0, 0.13)]:
+			var br := box(Vector3(0.18, 0.02, 0.025), c + d * 0.5, mat(Color(0.2, 0.2, 0.22), 0.0, 0.6, 0.4), pedine)
+			br.rotation.y = -atan2(d.z, d.x)
+			var ro := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.07
+			cm.bottom_radius = 0.07
+			cm.height = 0.01
+			ro.mesh = cm
+			ro.position = c + d + Vector3(0, 0.03, 0)
+			ro.material_override = mat(Color(0.85, 0.78, 0.25, 0.7), 0.6)
+			pedine.add_child(ro)
+		var om := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.01
+		cyl.bottom_radius = 0.12
+		cyl.height = 0.6
+		om.mesh = cyl
+		om.position = c - Vector3(0, 0.32, 0)
+		om.material_override = mat(Color(1.0, 0.85, 0.3, 0.12), 0.8)
+		om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pedine.add_child(om)
 	# robot
 	if r.robot.get("rivelato", false) and r.stanze.has(r.robot.get("pos", "")):
 		var c := centro(r.robot.pos) + Vector3(0.62, 0, 0.55)

@@ -222,6 +222,9 @@ func _disegna_contenuto_stanza(s: String) -> void:
 			var tx: Texture2D = t("res://assets/segnalini/uovo.webp")
 			if tx:
 				draw_texture_rect(tx, Rect2(c + Vector2(-70 + k * 30, 40), Vector2(36, 36)), false)
+	# UAV dell'Operatrice
+	if not r.uav.is_empty() and r.uav.get("pos", "") == s:
+		_icona_uav(c + Vector2(-R_STANZA * 0.5, R_STANZA * 0.45))
 	# robot
 	if r.robot.rivelato and r.robot.pos == s:
 		_icona_robot(c + Vector2(R_STANZA * 0.55, R_STANZA * 0.45))
@@ -281,6 +284,14 @@ func _icona_scudo(p: Vector2) -> void:
 	var p2 = pts.duplicate()
 	p2.append(pts[0])
 	draw_polyline(p2, Color(0.1, 0.3, 0.6), 3.0, true)
+
+func _icona_uav(p: Vector2) -> void:
+	var col = Color(0.85, 0.78, 0.25)
+	for d in [Vector2(-16, -12), Vector2(16, -12), Vector2(-16, 12), Vector2(16, 12)]:
+		draw_line(p, p + d, Color(0.15, 0.15, 0.15), 5)
+		draw_arc(p + d, 9, 0, TAU, 16, col, 3.0, true)
+	draw_circle(p, 9, Color(0.2, 0.22, 0.25))
+	draw_circle(p, 4, Color(1.0, 0.35, 0.2))
 
 func _icona_robot(p: Vector2) -> void:
 	draw_rect(Rect2(p - Vector2(22, 14), Vector2(44, 26)), Color(0.9, 0.9, 0.95))

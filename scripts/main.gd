@@ -471,6 +471,10 @@ func aggiorna_pannello() -> void:
 		extra.append("LARVA")
 	if p.dati:
 		extra.append("Dati")
+	if p.get("connessione", false):
+		extra.append("Connessione")
+	if p.id == "uav_operator":
+		extra.append("UAV in " + g.nome_stanza(g.uav.pos) if not g.uav.is_empty() else "UAV distrutto")
 	if p.uova > 0:
 		extra.append("Uova %d" % p.uova)
 	if not extra.is_empty():
@@ -856,6 +860,11 @@ func prova_automatica(quale: String, args: Array) -> void:
 			pass
 		"tavolo", "partita":
 			scelte_avvio = [{"id": "recon", "ia": quale == "partita"}, {"id": "officer", "ia": true}, {"id": "heavy_gun_operator", "ia": true}]
+			for a in args:
+				if a.begins_with("pers="):
+					scelte_avvio = []
+					for id in a.substr(5).split(","):
+						scelte_avvio.append({"id": id, "ia": scelte_avvio.size() > 0 or quale == "partita"})
 			inizia(7)
 			g.veloce = true
 			var turni = 0

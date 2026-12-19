@@ -3175,6 +3175,216 @@
 "testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
 "nc": true
 }
+],
+"uav_operator": [
+{
+"img": "azioni_uav_operator_00",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_uav_operator_01",
+"id": "rest",
+"nc": true,
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_uav_operator_02",
+"id": "repairs",
+"nc": true,
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_uav_operator_03",
+"id": "uav_autodestruction",
+"nome": "Autodistruzione",
+"testo": "Muovi l'UAV fino a 4 volte OPPURE nella Stanza con l'UAV e in tutti i Corridoi adiacenti: distruggi tutte le Porte, infliggi 1 Colpo a ogni Intruso e ogni Personaggio lì perde 3 Salute. Metti un Malfunzionamento e un Incendio in quella Stanza. Togli l'UAV dal gioco."
+},
+{
+"img": "azioni_uav_operator_04",
+"id": "secure",
+"nc": true,
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_uav_operator_05",
+"id": "pickup_delivery",
+"nome": "Ritiro e consegna",
+"testo": "Risolvi un effetto in base alla Stanza dell'UAV. Nido: ottieni 1 Uovo dal Nido. Zona d'atterraggio: ottieni 1 segnalino Equipaggiamento tattico disponibile. Altrimenti: scegli 1 icona Oggetto della Stanza dell'UAV e ottieni 1 Oggetto di quel tipo. Poi metti l'UAV nella tua Stanza."
+},
+{
+"img": "azioni_uav_operator_06",
+"id": "defense_systems",
+"nome": "Sistemi di difesa",
+"testo": "Muovi l'UAV fino a 2 volte OPPURE, se l'UAV è in una Stanza vicina, muoviti lì senza tirare per il Rumore.",
+"reazione": "difesa_uav",
+"testo_reazione": "REAZIONE: quando un Personaggio in una Stanza con l'UAV sta per essere attaccato da un Intruso, previeni l'Attacco."
+},
+{
+"img": "azioni_uav_operator_07",
+"id": "uav_exploration",
+"nome": "Esplorazione",
+"testo": "Muovi l'UAV fino a 2 volte OPPURE muovi l'UAV attraverso un Corridoio inesplorato e risolvi la Sequenza di esplorazione, senza l'effetto d'Ingresso."
+},
+{
+"img": "azioni_uav_operator_08",
+"id": "chain_of_command",
+"reazione": "cancella_comando",
+"testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo).",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_uav_operator_09",
+"id": "search",
+"nc": true,
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri."
+}
+],
+"sharpshooter": [
+{
+"img": "azioni_sharpshooter_00",
+"id": "hold_position",
+"nome": "Mantenere la posizione",
+"testo": "Se nella tua Stanza ci sono almeno 2 segnalini Sicurezza, pesca 2 carte Azione.",
+"nc": true
+},
+{
+"img": "azioni_sharpshooter_01",
+"id": "one_by_one",
+"nome": "Uno alla volta",
+"testo": "Finché il Fucile di precisione ha Munizioni, puoi ripetere questo effetto quante volte vuoi: infliggi 1 Colpo in un Corridoio adiacente e tira un dado Sparo; con [proiettili] o con il critico spendi 1 Munizione del Fucile di precisione."
+},
+{
+"img": "azioni_sharpshooter_02",
+"id": "chain_of_command",
+"reazione": "ignora_comando",
+"testo_reazione": "REAZIONE: quando ti impartiscono un Comando, ignora il suo effetto.",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_sharpshooter_03",
+"id": "repairs",
+"nc": true,
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_sharpshooter_04",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_sharpshooter_05",
+"id": "rest",
+"nc": true,
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_sharpshooter_06",
+"id": "search",
+"nc": true,
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri."
+},
+{
+"img": "azioni_sharpshooter_07",
+"id": "headshot",
+"nome": "Colpo alla testa",
+"testo": "Se il Fucile di precisione ha Munizioni, scarta 1 carta Azione per infliggere 1 Ferita grave (uccisione) a 1 Intruso in una Stanza vicina.",
+"nc": true
+},
+{
+"img": "azioni_sharpshooter_08",
+"id": "secure",
+"nc": true,
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_sharpshooter_09",
+"id": "taking_aim",
+"nome": "Prendere la mira",
+"testo": "Sparo o Raffica. Puoi ritirare il primo risultato. Devi accettare il secondo."
+}
+],
+"bioenhancment_expert": [
+{
+"img": "azioni_bioenhancment_expert_00",
+"id": "repairs",
+"nc": true,
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_bioenhancment_expert_01",
+"id": "search",
+"nc": true,
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri."
+},
+{
+"img": "azioni_bioenhancment_expert_02",
+"id": "rest",
+"nc": true,
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_bioenhancment_expert_03",
+"id": "takeover",
+"nome": "Controllo",
+"testo": "Scegli un Personaggio con un segnalino Connessione nella tua Sezione: fagli fare Muoviti, Sparo o Raffica (decidi tu).",
+"reazione": "annulla_azione",
+"testo_reazione": "REAZIONE: quando un Personaggio con un segnalino Connessione fa un'Azione, annullala (paga comunque il costo)."
+},
+{
+"img": "azioni_bioenhancment_expert_04",
+"id": "neural_connection",
+"nome": "Connessione neurale",
+"testo": "Puoi fare uno Sparo o una Raffica. Ogni altro Personaggio nella tua Sezione può fare uno Sparo o una Raffica: chi lo fa ottiene un segnalino Connessione (se non ce l'ha già)."
+},
+{
+"img": "azioni_bioenhancment_expert_05",
+"id": "slower_metabolism",
+"nome": "Metabolismo rallentato",
+"testo": "Puoi perdere 1 Salute per ottenere 2 Ossigeno. Ogni altro Personaggio nella tua Sezione può fare lo stesso: chi lo fa ottiene un segnalino Connessione (se non ce l'ha già)."
+},
+{
+"img": "azioni_bioenhancment_expert_06",
+"id": "adrenaline_boost",
+"nome": "Scarica di adrenalina",
+"testo": "Puoi spendere 1 Ossigeno per pescare 2 carte Azione. Ogni altro Personaggio nella tua Sezione può fare lo stesso: chi lo fa ottiene un segnalino Connessione (se non ce l'ha già)."
+},
+{
+"img": "azioni_bioenhancment_expert_07",
+"id": "secure",
+"nc": true,
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_bioenhancment_expert_08",
+"id": "chain_of_command",
+"reazione": "ignora_comando",
+"testo_reazione": "REAZIONE: quando ti impartiscono un Comando, ignora il suo effetto.",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_bioenhancment_expert_09",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+}
 ]
 },
 "personaggi": [
@@ -3309,6 +3519,72 @@
 "tratti": [],
 "slot": [],
 "testo": "Quando stai per prendere una Ferita grave, scarta invece questo Oggetto."
+}
+},
+{
+"id": "uav_operator",
+"nome": "Operatrice UAV",
+"rango": 4,
+"colore": "#d8c23a",
+"tessera": "pers_uav_operator_tessera",
+"espansione": "Squadra di supporto",
+"arma": {
+"id": "smart_rifle",
+"img": "pers_uav_operator_ogg1",
+"nome": "Fucile intelligente",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: se sei in una Stanza con l'UAV puoi ritirare il primo risultato (devi accettare il secondo)."
+}
+},
+{
+"id": "sharpshooter",
+"nome": "Tiratore scelto",
+"rango": 7,
+"colore": "#c2453f",
+"tessera": "pers_sharpshooter_tessera",
+"espansione": "Squadra di supporto",
+"arma": {
+"id": "sniper_rifle",
+"img": "pers_sharpshooter_ogg1",
+"nome": "Fucile di precisione",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica: invece di una Raffica normale puoi infliggere 1 Colpo in un Corridoio adiacente senza spendere Munizioni."
+}
+},
+{
+"id": "bioenhancment_expert",
+"nome": "Esperta di biopotenziamento",
+"rango": 3,
+"colore": "#3fcf7f",
+"tessera": "pers_bioenhancment_expert_tessera",
+"espansione": "Squadra di supporto",
+"arma": {
+"id": "pdw",
+"img": "pers_bioenhancment_expert_ogg0",
+"nome": "Arma di difesa personale",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M",
+"M"
+],
+"testo": "Raffica, risultato [!]: infliggi 1 Colpo invece di 4."
 }
 }
 ],

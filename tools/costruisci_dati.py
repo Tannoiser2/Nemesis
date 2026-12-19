@@ -72,7 +72,7 @@ out['robot'] = leggi('robot.json')
 # azioni dei personaggi
 az = {}
 comuni = {}
-for n in ['azioni_1.json', 'azioni_2.json', 'azioni_3.json']:
+for n in ['azioni_1.json', 'azioni_2.json', 'azioni_3.json', 'azioni_4.json']:
     d = leggi(n)
     comuni.update(d.pop('comuni', {}))
     az.update(d)

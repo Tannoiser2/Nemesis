@@ -221,6 +221,16 @@ func prevenire_attacco(x: Dictionary, i: int) -> bool:
 	for c in p.mano:
 		if c.k == "azione" and c.get("reazione", "") == "devia_attacco" and pg_in(p.pos).size() > 1:
 			op.append({"id": "devia", "testo": "Al riparo (reazione): l'Intruso attacca un altro personaggio"})
+	if not uav.is_empty() and uav.pos == p.pos and uav.pg < pg.size() and pg[uav.pg].stato == "attivo":
+		var op_uav = pg[uav.pg]
+		for c in op_uav.mano:
+			if c.k == "azione" and c.get("reazione", "") == "difesa_uav":
+				if await si_no(op_uav.i, "Sistemi di difesa (reazione): l'UAV protegge %s dall'attacco?" % p.nome):
+					op_uav.mano.erase(c)
+					op_uav.scarti.append(c)
+					info("L'UAV intercetta l'attacco a %s." % p.nome)
+					return true
+				break
 	var ufficiale = -1
 	for j in pg_in(p.pos):
 		for c in pg[j].mano:
@@ -1030,6 +1040,19 @@ func carta_giocabile(i: int, c: Dictionary) -> bool:
 			return pg_in(p.pos).any(func(j): return not pg[j].ferite.is_empty()) and carte_pagabili(p).size() >= 2
 		"basic_secure", "duck_and_cover", "tactical_retreat", "always_prepared":
 			return carte_pagabili(p).size() >= 2
+		"uav_autodestruction", "defense_systems", "uav_exploration":
+			return not uav.is_empty()
+		"pickup_delivery":
+			return not uav.is_empty()
+		"hold_position":
+			return stanze[p.pos].sic >= 2
+		"one_by_one":
+			return armi(p).any(func(a): return a.id == "sniper_rifle" and not a.guasto and munizioni_arma(p, a) > 0)
+		"headshot":
+			return carte_pagabili(p).size() >= 2 and armi(p).any(func(a): return a.id == "sniper_rifle" and not a.guasto and munizioni_arma(p, a) > 0) \
+				and stanze_vicine(p.pos).any(func(v): return not intrusi_in(v).is_empty())
+		"takeover":
+			return pg.any(func(q): return q.i != i and q.stato == "attivo" and q.get("connessione", false) and Mappa.sezione(q.pos) == Mappa.sezione(p.pos))
 	return true
 
 func scegli_arma(i: int, testo: String, filtro: Callable):
@@ -1067,7 +1090,7 @@ func azione_sparo(i: int, rilancio := false) -> bool:
 
 func azione_raffica(i: int, rilancio := false, corr := "") -> bool:
 	var p: Dictionary = pg[i]
-	var a = await scegli_arma(i, "Con quale Arma spari la Raffica?", func(x): return arma_a_distanza_pronta(p, x))
+	var a = await scegli_arma(i, "Con quale Arma spari la Raffica?", func(x): return pronta_raffica(p, x))
 	if a == null:
 		return false
 	if a.id == "flamethrower" and not supporto_attivo(Mappa.sezione(p.pos)):
@@ -1194,6 +1217,113 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 				ok = await esegui_comando(i, c.id)
 			else:
 				ok = false
+		"uav_autodestruction":
+			var sc = await scegli_opzione(i, c.nome, [{"id": "m", "testo": "Muovi l'UAV fino a 4 volte"}, {"id": "b", "testo": "Fai esplodere l'UAV (%s)" % nome_stanza(uav.pos)}], true)
+			if sc == "m":
+				await muovi_uav(i, 4)
+			elif sc == "b":
+				await esplosione_uav(i)
+			else:
+				ok = false
+		"defense_systems":
+			var opz = [{"id": "m", "testo": "Muovi l'UAV fino a 2 volte"}]
+			if uav.pos in stanze_vicine(p.pos) and corridoi.has(Mappa.chiave_corr(p.pos, uav.pos)) and puo_attraversare(i, Mappa.chiave_corr(p.pos, uav.pos)):
+				opz.append({"id": "v", "testo": "Raggiungi l'UAV senza tirare per il Rumore", "stanza": uav.pos})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "m":
+				await muovi_uav(i, 2)
+			elif sc == "v":
+				await muovi(i, Mappa.chiave_corr(p.pos, uav.pos), {"no_rumore": true})
+			else:
+				ok = false
+		"uav_exploration":
+			var opz = [{"id": "m", "testo": "Muovi l'UAV fino a 2 volte"}]
+			var ines = op_corridoi(uav.pos, func(k): return inesplorato(k) and not porta_chiusa(k) and not (corridoi[k].hib and not hib_scoperto))
+			if not ines.is_empty():
+				opz.append({"id": "e", "testo": "Esplora con l'UAV"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "m":
+				await muovi_uav(i, 2)
+			elif sc == "e":
+				var k = await scegli_opzione(i, "Attraverso quale Corridoio inesplorato vola l'UAV?", ines, true)
+				if k == null:
+					ok = false
+				else:
+					var nuova = await esplora(i, k, uav.pos, false, false, false)
+					if nuova != "":
+						uav.pos = nuova
+						info("L'UAV esplora %s." % nome_stanza(nuova))
+			else:
+				ok = false
+		"pickup_delivery":
+			await ritiro_uav(i)
+		"hold_position":
+			pesca(i, 2)
+		"one_by_one":
+			var arma = armi(p).filter(func(a): return a.id == "sniper_rifle")[0]
+			while munizioni_arma(p, arma) > 0:
+				var op = op_corridoi(p.pos, func(k): return not porta_chiusa(k) and not intrusi_corr(k).is_empty())
+				if op.is_empty():
+					break
+				op.append({"id": "basta", "testo": "Basta così"})
+				var k = await scegli_opzione(i, "Uno alla volta: in quale Corridoio infliggi 1 Colpo?", op)
+				if k == "basta" or k == null:
+					break
+				await colpi_corridoio(k, 1, i)
+				var v = DADO_SPARO[rng.randi_range(0, 7)]
+				dado.emit("sparo", v)
+				if v is String:
+					spendi_munizioni(p, arma)
+					info("Il dado Sparo dà %s: si spende 1 Munizione." % ("un critico" if v == "C" else "[proiettili]"))
+		"headshot":
+			if not await paga(i, 1):
+				ok = false
+			else:
+				var op = []
+				for v in stanze_vicine(p.pos):
+					op.append_array(op_intrusi_stanza(v))
+				var x = intruso_da_id(await scegli_opzione(i, "Colpo alla testa: quale Intruso?", op))
+				if not x.is_empty():
+					info("%s colpisce alla testa: %s." % [p.nome, NOME_INTRUSO[x.t]], "uccisione")
+					if x.t == "regina":
+						await colpi_regina(0, true, i)
+					else:
+						rimuovi_intruso(x)
+		"takeover":
+			var opp = []
+			for q in pg:
+				if q.i != i and q.stato == "attivo" and q.get("connessione", false) and Mappa.sezione(q.pos) == Mappa.sezione(p.pos):
+					opp.append({"id": q.i, "testo": q.nome})
+			var j = await scegli_opzione(i, "Chi controlli?", opp, true)
+			if j == null:
+				ok = false
+			else:
+				await ordina_azione(i, int(j))
+		"neural_connection":
+			if await si_no(i, "Connessione neurale: fai uno Sparo o una Raffica?"):
+				await spara_o_raffica(i)
+			for j in altri_in_sezione(i):
+				if await si_no(j, "%s: vuoi fare uno Sparo o una Raffica (ottieni un segnalino Connessione)?" % c.nome):
+					if await spara_o_raffica(j):
+						connetti(j)
+		"slower_metabolism":
+			if p.salute < 9 and await si_no(i, "Metabolismo rallentato: perdi 1 Salute per ottenere 2 Ossigeno?"):
+				perdi_salute(i, 1)
+				p.oss = mini(7, p.oss + 2)
+			for j in altri_in_sezione(i):
+				if pg[j].salute < 9 and await si_no(j, "%s: perdi 1 Salute per ottenere 2 Ossigeno (ottieni un segnalino Connessione)?" % c.nome):
+					perdi_salute(j, 1)
+					pg[j].oss = mini(7, pg[j].oss + 2)
+					connetti(j)
+		"adrenaline_boost":
+			if p.oss > 0 and await si_no(i, "Scarica di adrenalina: spendi 1 Ossigeno per pescare 2 carte?"):
+				perdi_ossigeno(i, 1)
+				pesca(i, 2)
+			for j in altri_in_sezione(i):
+				if pg[j].oss > 0 and await si_no(j, "%s: spendi 1 Ossigeno per pescare 2 carte (ottieni un segnalino Connessione)?" % c.nome):
+					perdi_ossigeno(j, 1)
+					pesca(j, 2)
+					connetti(j)
 		"sprint":
 			ok = await azione_muovi(i)
 			if ok and p.stato == "attivo" and p.oss > 0 and not in_combattimento(i):
@@ -1405,6 +1535,138 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 	else:
 		p.mano.append(c)
 	return ok
+
+# ---------- Squadra di supporto: UAV, Connessione ----------
+
+## l'UAV vola fino a n volte in Stanze scoperte vicine (niente Rumore, gli Intrusi lo ignorano; non passa dalle Porte chiuse)
+func muovi_uav(i: int, n: int) -> void:
+	for t in n:
+		var op = []
+		for k in ordina_corridoi(corridoi_di(uav.pos)):
+			var v = altro_capo(k, uav.pos)
+			if stanze.has(v) and not porta_chiusa(k) and not inesplorato(k) and not (stanze[v].def == "hibernatorium" and not hib_scoperto):
+				op.append({"id": v, "testo": "Verso " + nome_stanza(v) + Mappa.dove(uav.pos, v), "stanza": v})
+		if op.is_empty():
+			info("L'UAV non può muoversi da qui.")
+			return
+		op.append({"id": "basta", "testo": "Ferma l'UAV qui"})
+		var v = await scegli_opzione(i, "Dove vola l'UAV? (movimento %d di %d)" % [t + 1, n], op)
+		if v == null or v == "basta":
+			return
+		uav.pos = v
+		info("L'UAV vola in %s." % nome_stanza(v))
+		await pausa(0.2)
+
+func esplosione_uav(i: int) -> void:
+	var s: String = uav.pos
+	info("L'UAV si autodistrugge in %s!" % nome_stanza(s), "pericolo")
+	for k in corridoi_di(s):
+		if corridoi[k].porta_slot and corridoi[k].porta != "distrutta":
+			corridoi[k].porta = "distrutta"
+	for x in intrusi.duplicate():
+		if x.st == s or (x.co != "" and x.co in corridoi_di(s)):
+			await infliggi(x, 1, i)
+	for j in pg_in(s):
+		perdi_salute(j, 3)
+	metti_guasto(s)
+	metti_fuoco(s)
+	uav = {}
+
+func ritiro_uav(i: int) -> void:
+	var p: Dictionary = pg[i]
+	var s: String = uav.pos
+	match stanze[s].def:
+		"nest":
+			if not nido_distrutto and uova > 0:
+				uova -= 1
+				p.uova += 1
+				info("L'UAV porta un Uovo a %s." % p.nome)
+				if uova <= 0:
+					nido_distrutto = true
+					info("Il Nido è distrutto!", "uccisione")
+		"landing_zone":
+			var vuoto = p.cintura.find(null)
+			if vuoto >= 0:
+				var t = await scegli_opzione(i, "Quale segnalino porta l'UAV?", [{"id": "M", "testo": "Munizioni"}, {"id": "G", "testo": "Granata"}, {"id": "O", "testo": "Ossigeno"}, {"id": "K", "testo": "Medikit"}])
+				p.cintura[vuoto] = {"t": t, "v": 2} if t == "M" else {"t": t}
+		_:
+			var icone = icone_oggetto(s)
+			if icone != "":
+				var op = []
+				for m in icone:
+					if not op.any(func(o): return o.id == m):
+						op.append({"id": m, "testo": {"G": "Oggetto giallo", "R": "Oggetto rosso", "V": "Oggetto verde"}.get(m, m)})
+				var m = await scegli_opzione(i, "Quale Oggetto porta l'UAV?", op)
+				await cerca(i, str(m))
+	uav.pos = p.pos
+	info("L'UAV torna da %s." % p.nome)
+
+func altri_in_sezione(i: int) -> Array:
+	var l = []
+	for j in ordine_turno():
+		if j != i and pg[j].stato == "attivo" and Mappa.sezione(pg[j].pos) == Mappa.sezione(pg[i].pos):
+			l.append(j)
+	return l
+
+func connetti(j: int) -> void:
+	if not pg[j].get("connessione", false):
+		pg[j].connessione = true
+		info("%s ottiene un segnalino Connessione." % pg[j].nome)
+
+func spara_o_raffica(i: int) -> bool:
+	var p: Dictionary = pg[i]
+	var op = []
+	if not intrusi_in(p.pos).is_empty() and armi(p).any(func(a): return arma_a_distanza_pronta(p, a)):
+		op.append({"id": "s", "testo": "Sparo"})
+	if armi(p).any(func(a): return pronta_raffica(p, a)):
+		op.append({"id": "r", "testo": "Raffica"})
+	if op.is_empty():
+		return false
+	var c = await scegli_opzione(i, "Sparo o Raffica?", op, true)
+	if c == "s":
+		return await azione_sparo(i)
+	if c == "r":
+		return await azione_raffica(i)
+	return false
+
+## REAZIONE di Controllo: chi ha la carta può annullare l'azione di un Personaggio con il segnalino Connessione
+func reazione_controllo(j: int) -> bool:
+	if not pg[j].get("connessione", false):
+		return false
+	for q in pg:
+		if q.i == j or q.stato != "attivo":
+			continue
+		for c in q.mano:
+			if c.k == "azione" and c.get("reazione", "") == "annulla_azione":
+				if await si_no(q.i, "%s (Connessione) sta per fare un'Azione: giochi la reazione di %s per annullarla?" % [pg[j].nome, c.nome]):
+					q.mano.erase(c)
+					q.scarti.append(c)
+					info("%s annulla l'Azione di %s." % [q.nome, pg[j].nome])
+					return true
+				return false
+	return false
+
+## fa fare a j un Movimento, uno Sparo o una Raffica scelti da i (Comando, Controllo)
+func ordina_azione(i: int, j: int) -> void:
+	var a = await scegli_opzione(i, "Cosa deve fare %s?" % pg[j].nome, [{"id": "m", "testo": "Muoversi"}, {"id": "s", "testo": "Sparo"}, {"id": "r", "testo": "Raffica"}])
+	match a:
+		"m":
+			if in_combattimento(j):
+				info("Non si può ordinare un movimento che provoca attacchi.")
+				return
+			var k = await scegli_opzione(i, "Dove?", op_corridoi(pg[j].pos, func(z): return puo_attraversare(j, z) and intrusi_corr(z).is_empty()))
+			if k != null:
+				await muovi(j, k)
+		"s":
+			var arm = armi(pg[j]).filter(func(z): return arma_a_distanza_pronta(pg[j], z))
+			if not arm.is_empty() and not intrusi_in(pg[j].pos).is_empty():
+				var x = intruso_da_id(await scegli_opzione(i, "Bersaglio?", op_intrusi_stanza(pg[j].pos)))
+				await sparo(j, arm[0], x)
+		"r":
+			var arm = armi(pg[j]).filter(func(z): return pronta_raffica(pg[j], z))
+			if not arm.is_empty():
+				var k = await scegli_opzione(i, "Quale Corridoio?", op_corridoi(pg[j].pos, func(z): return not porta_chiusa(z)))
+				await raffica(j, arm[0], k)
 
 func esegui_comando(i: int, id: String) -> bool:
 	var p: Dictionary = pg[i]
