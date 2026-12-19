@@ -10,6 +10,7 @@ signal cambiato
 signal messaggio(testo: String, tipo: String)
 signal dado(tipo: String, valore)
 signal finita(esito: Dictionary)
+signal carta(img: String, titolo: String)   # una carta pescata da mostrare (Evento, Attacco, Esplorazione...)
 
 const DADO_RUMORE := ["P", 1, 2, 2, 3, 3, 4, 4, 4, "P"]
 const DADO_RAFFICA := [1, 2, 3, 1, 1, "4!"]
@@ -503,6 +504,7 @@ func aggiungi_ferita(i: int) -> void:
 		return
 	p.ferite.append(f)
 	info("%s subisce una Ferita grave: %s." % [p.nome, f.nome], "pericolo")
+	carta.emit(f.img, "Ferita grave di " + p.nome)
 	if coperta(p, p.salute):
 		var nx: int = p.salute
 		while nx <= 9 and coperta(p, nx):
@@ -928,6 +930,7 @@ func attacco(x: Dictionary, i: int) -> void:
 				c = c2
 				info("Nuovo attacco: %s." % c.nome, "pericolo")
 	var e: String = c.get(x.t, c.adulto)
+	carta.emit(c.img, "Attacco a " + pg[i].nome)
 	scarti.attacchi.append(c)
 	await risolvi_attacco(e, x, i)
 
@@ -1357,6 +1360,7 @@ func colpi_regina(n: int, critico: bool, da_pg := -1) -> void:
 		var c = mazzi.regina.pop_front() if not mazzi.regina.is_empty() else null
 		if c == null:
 			return
+		carta.emit(c.img, "Salute della Regina")
 		for k in c.scarta:
 			if not mazzi.regina.is_empty():
 				mazzi.regina.pop_front()
@@ -1659,6 +1663,8 @@ func scopri_ibernatorio() -> void:
 func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, muovi_pg := true) -> String:
 	var s = altro_capo(k, da)
 	var carta = pesca_da("esplorazione")
+	if carta != null:
+		self.carta.emit(carta.img, "Esplorazione")
 	if carta == null:
 		return ""
 	var tipo: String = Mappa.sezione(s) if carta.tipo == "sez" else "?"

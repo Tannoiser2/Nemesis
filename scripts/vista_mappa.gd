@@ -28,10 +28,11 @@ func _ready() -> void:
 	font = load("res://assets/font/Exo2.ttf")
 	font_titoli = load("res://assets/font/Oxanium.ttf")
 	resized.connect(func():
-		if not _adattata and size.x > 50 and size.y > 50:
+		if not mossa_utente and size.x > 50 and size.y > 50:
 			adatta())
 
 var _adattata := false
+var mossa_utente := false   # dopo un pan/zoom a mano la mappa non si reinquadra da sola
 
 func _process(d: float) -> void:
 	tempo += d
@@ -42,7 +43,7 @@ func t(path: String) -> Texture2D:
 	if path == "":
 		return null
 	if not tex.has(path):
-		tex[path] = load(path) if ResourceLoader.exists(path) else null
+		tex[path] = Testi.carica_tradotta(path)
 	return tex[path]
 
 func trasf() -> Transform2D:
@@ -52,10 +53,34 @@ func trasf() -> Transform2D:
 	return m * Transform2D(0.0, Vector2(zoom, zoom), 0.0, offset)
 
 func adatta() -> void:
-	var dim: Vector2 = Mappa.dimensione()
-	zoom = minf(size.x / dim.x, size.y / dim.y) * 0.98
-	offset = (size - dim * zoom) * 0.5
+	# inquadra le stanze scoperte e le caselle vicine (tutta la Struttura all'inizio è troppo piccola)
+	var rect := Rect2()
+	var primo := true
+	var dove: Array = []
+	if r != null:
+		for s in r.stanze:
+			dove.append(s)
+			for d in ["NE", "E", "SE", "SW", "W", "NW"]:
+				var v = Mappa.vicina(s, d)
+				if v != "" and r.corridoi.has(Mappa.chiave_corr(s, v)):
+					dove.append(v)
+	if dove.is_empty():
+		var dim: Vector2 = Mappa.dimensione()
+		rect = Rect2(Vector2.ZERO, dim)
+	else:
+		for s in dove:
+			var c: Vector2 = Mappa.centro(s)
+			var rr: float = Mappa.raggio(s) * 1.1
+			var q := Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2)
+			rect = q if primo else rect.merge(q)
+			primo = false
+	rect = rect.grow(60)
+	zoom = minf(size.x / rect.size.x, size.y / rect.size.y)
+	zoom = clampf(zoom, 0.15, 1.15)
+	offset = size * 0.5 - rect.get_center() * zoom
 	angolo = 0.0
+	_adattata = size.x > 50
+	mossa_utente = false
 	queue_redraw()
 
 func _draw() -> void:
@@ -327,6 +352,7 @@ func _gui_input(e: InputEvent) -> void:
 	if not g.is_empty():
 		if g.dita >= 2 or g.sposta != Vector2.ZERO:
 			_adattata = true
+			mossa_utente = true
 			offset += _ruota_inv(g.sposta)
 			if g.zoom != 1.0:
 				_zoom_su(g.centro, g.zoom)
@@ -357,6 +383,7 @@ func _gui_input(e: InputEvent) -> void:
 			adatta()
 		accept_event()
 	elif e is InputEventMouseMotion and trascina:
+		mossa_utente = true
 		offset += _ruota_inv(e.position - ultimo)
 		ultimo = e.position
 		queue_redraw()
@@ -369,6 +396,7 @@ func _ruota_inv(v: Vector2) -> Vector2:
 
 func _zoom_su(p: Vector2, f: float) -> void:
 	_adattata = true
+	mossa_utente = true
 	var prima = trasf().affine_inverse() * p
 	zoom = clampf(zoom * f, 0.2, 3.0)
 	var dopo = trasf().affine_inverse() * p

@@ -2368,6 +2368,7 @@ func esegui_comando(i: int, id: String) -> bool:
 
 func evento(c: Dictionary) -> void:
 	info("EVENTO: %s" % c.nome, "evento")
+	carta.emit(c.img, "Evento")
 	await pausa(0.5)
 	await movimento_evento(c.mov, c.stanze)
 	await effetto_evento(c.ep)

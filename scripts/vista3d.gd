@@ -100,7 +100,7 @@ static func raggio(s: String) -> float:
 
 func tex(path: String) -> Texture2D:
 	if not _tex.has(path):
-		_tex[path] = load(path) if ResourceLoader.exists(path) else null
+		_tex[path] = Testi.carica_tradotta(path)
 	return _tex[path]
 
 func mat(col: Color, emissione := 0.0, metallo := 0.3, rugosita := 0.6, t: Texture2D = null, alfa := false) -> StandardMaterial3D:
@@ -231,7 +231,7 @@ func _stanza(s: String) -> void:
 	pav.mesh = pm
 	pav.position = c + Vector3(0, 0.02, 0)
 	if t:
-		pav.material_override = mat(Color(0.92, 0.95, 0.95), 0.0, 0.1, 0.75, t, true)
+		pav.material_override = mat(Color(0.8, 0.83, 0.83), 0.0, 0.1, 0.8, t, true)
 	else:
 		var cil := CylinderMesh.new()
 		cil.top_radius = R
@@ -304,26 +304,15 @@ func _parete(a: Vector3, b: Vector3, c: Vector3, t: Texture2D, col: Color, R: fl
 	var ao := a + n * spess
 	var bo := b + n * spess
 	var up := Vector3(0, H_MURO, 0)
-	# coordinate dell'immagine: la striscia della tessera appena dentro il lato
-	# i lati in basso della tessera hanno il testo delle regole: per quelli si prende la striscia speculare in alto
-	var specchio: bool = ((a + b) * 0.5).z > c.z + 0.1
-	var uv := func(p: Vector3) -> Vector2:
-		var q := c + (p - c) * 0.66
-		if specchio:
-			q.z = c.z - (q.z - c.z)
-		return Vector2((q.x - c.x) / (R * 2.04) + 0.5, (q.z - c.z) / (R * 2.04) + 0.5)
-	var ua: Vector2 = uv.call(a)
-	var ub: Vector2 = uv.call(b)
+	# pannelli metallici scuri (assets/ui/parete.png) ripetuti lungo il muro
+	var lung := a.distance_to(b)
+	var off := fmod(a.x * 0.37 + a.z * 0.61, 1.0)
 	var verso := -n
-	# faccia interna (con l'immagine): basso a, basso b, alto b, alto a
-	var cu := Vector2(0.5, 0.5)
-	var ha := ua + (cu - ua).normalized() * 0.1
-	var hb := ub + (cu - ub).normalized() * 0.1
 	for tri in [[ai, bi, bi + up], [ai, bi + up, ai + up]]:
 		for p in tri:
 			st.set_normal(verso)
-			var u2: Vector2 = ua if p == ai else (ub if p == bi else (hb if p == bi + up else ha))
-			st.set_uv(u2)
+			var uu: float = off + (lung / 1.4 if (p == bi or p == bi + up) else 0.0)
+			st.set_uv(Vector2(uu, 0.0 if p.y > H_MURO * 0.5 else 1.0))
 			st.add_vertex(p)
 	# faccia esterna e sommità: scure
 	var st2 := SurfaceTool.new()
@@ -337,21 +326,19 @@ func _parete(a: Vector3, b: Vector3, c: Vector3, t: Texture2D, col: Color, R: fl
 	var mesh := st.commit()
 	st2.commit(mesh)
 	mi.mesh = mesh
-	if t:
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = t
-		m.albedo_color = Color(0.8, 0.84, 0.84)
-		m.roughness = 0.7
-		m.metallic = 0.2
-		# le pareti verticali prendono poca luce dall'alto: un filo di luce propria fa leggere l'immagine
-		m.emission_enabled = true
-		m.emission_texture = t
-		m.emission = Color(1, 1, 1)
-		m.emission_energy_multiplier = 0.25
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.set_surface_override_material(0, m)
-	else:
-		mi.set_surface_override_material(0, mat(Color("#1a2a33"), 0.0, 0.5, 0.5))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex("res://assets/ui/parete.png")
+	m.texture_repeat = true
+	m.albedo_color = col.lerp(Color(0.55, 0.6, 0.62), 0.6)
+	m.roughness = 0.55
+	m.metallic = 0.45
+	# le pareti verticali prendono poca luce dall'alto: un filo di luce propria (la texture è scura, non brucia)
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = 0.16
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.set_surface_override_material(0, m)
 	mi.set_surface_override_material(1, mat(Color("#141c1d"), 0.0, 0.6, 0.45))
 	struttura.add_child(mi)
 	# listello luminoso del colore della Sezione in cima

@@ -82,49 +82,45 @@ func crea_tema() -> Theme:
 	var t = Theme.new()
 	t.default_font = font
 	t.default_font_size = 20
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.13, 0.12)
-	sb.border_color = Color(0.25, 0.75, 0.6)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	var sbh = sb.duplicate()
-	sbh.bg_color = Color(0.09, 0.26, 0.22)
-	sbh.border_color = VERDE
-	var sbd = sb.duplicate()
-	sbd.bg_color = Color(0.04, 0.06, 0.06)
-	sbd.border_color = Color(0.2, 0.28, 0.27)
-	t.set_stylebox("normal", "Button", sb)
-	t.set_stylebox("hover", "Button", sbh)
-	var sbp := sbh.duplicate()
-	sbp.bg_color = Color(0.12, 0.42, 0.34)
-	sbp.border_color = Color(0.7, 1.0, 0.9)
-	sbp.set_border_width_all(3)
-	t.set_stylebox("pressed", "Button", sbp)
+	var bt := func(nome: String, m := 10, cm := 12) -> StyleBoxTexture:
+		var s := StyleBoxTexture.new()
+		s.texture = load("res://assets/ui/%s.png" % nome)
+		s.texture_margin_left = m
+		s.texture_margin_right = m
+		s.texture_margin_top = m
+		s.texture_margin_bottom = m
+		s.content_margin_left = cm
+		s.content_margin_right = cm
+		s.content_margin_top = 6
+		s.content_margin_bottom = 6
+		return s
+	t.set_stylebox("normal", "Button", bt.call("bottone"))
+	t.set_stylebox("hover", "Button", bt.call("bottone_su"))
+	t.set_stylebox("pressed", "Button", bt.call("bottone_giu"))
+	t.set_stylebox("disabled", "Button", bt.call("bottone_off"))
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_stylebox("disabled", "Button", sbd)
 	t.set_color("font_color", "Button", TESTO)
-	t.set_color("font_disabled_color", "Button", Color(0.4, 0.48, 0.47))
+	t.set_color("font_hover_color", "Button", Color(1, 1, 1))
+	t.set_color("font_pressed_color", "Button", Color(1, 1, 1))
+	t.set_color("font_disabled_color", "Button", Color(0.38, 0.46, 0.45))
 	t.set_color("font_color", "Label", TESTO)
 	t.set_font("font", "Button", font_t)
-	var pn = StyleBoxFlat.new()
-	pn.bg_color = Color(0.02, 0.07, 0.07, 0.94)
-	pn.border_color = Color(0.2, 0.6, 0.5)
-	pn.set_border_width_all(2)
-	pn.set_corner_radius_all(6)
-	pn.content_margin_left = 12
-	pn.content_margin_right = 12
-	pn.content_margin_top = 10
-	pn.content_margin_bottom = 10
+	var pn: StyleBoxTexture = bt.call("pannello", 20, 16)
+	pn.content_margin_top = 12
+	pn.content_margin_bottom = 12
 	t.set_stylebox("panel", "PanelContainer", pn)
+	var tip := StyleBoxFlat.new()
+	tip.bg_color = Color(0.02, 0.07, 0.07, 0.96)
+	tip.border_color = Color(0.3, 0.8, 0.65)
+	tip.set_border_width_all(1)
+	tip.set_content_margin_all(8)
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", TESTO)
 	return t
 
 func carica(path: String) -> Texture2D:
 	if not tex.has(path):
-		tex[path] = load(path) if ResourceLoader.exists(path) else null
+		tex[path] = Testi.carica_tradotta(path)
 	return tex[path]
 
 func etichetta(txt: String, dim := 20, col := TESTO, titolo := false, larghezza := 0.0) -> Label:
@@ -159,7 +155,7 @@ func crea_avvio() -> void:
 	avvio.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(avvio)
 	var img = TextureRect.new()
-	img.texture = carica("res://assets/segnalini/copertina.webp")
+	img.texture = carica("res://assets/segnalini/copertina_it.webp")
 	img.set_anchors_preset(Control.PRESET_FULL_RECT)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -295,6 +291,7 @@ func inizia(seme := -1) -> void:
 	g.messaggio.connect(_su_messaggio)
 	g.finita.connect(_su_fine)
 	g.dado.connect(_su_dado)
+	g.carta.connect(_su_carta)
 	avvio.queue_free()
 	crea_tavolo()
 	for p in g.pg:
@@ -316,89 +313,150 @@ func crea_tavolo() -> void:
 	add_child(tavolo)
 	var v = VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 6)
+	v.offset_left = 6
+	v.offset_right = -6
+	v.offset_top = 6
+	v.offset_bottom = -6
 	tavolo.add_child(v)
-	# barra superiore
+	# barra superiore: tracciato dei round e stato della Struttura
 	var pb = PanelContainer.new()
+	pb.add_theme_stylebox_override("panel", stile("pannello", 20, 12))
 	v.add_child(pb)
 	barra = HFlowContainer.new()
-	barra.add_theme_constant_override("h_separation", 14)
+	barra.add_theme_constant_override("h_separation", 18)
+	barra.add_theme_constant_override("v_separation", 4)
 	pb.add_child(barra)
-	# centro: mappa + pannello del personaggio
+	# centro: mappa + plancia del personaggio
 	var h = HBoxContainer.new()
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	h.add_theme_constant_override("separation", 4)
+	h.add_theme_constant_override("separation", 6)
 	v.add_child(h)
+	area_mappa = Control.new()
+	area_mappa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area_mappa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	area_mappa.custom_minimum_size = Vector2(300, 200)
+	h.add_child(area_mappa)
 	mappa = VistaMappa.new()
 	mappa.r = g
-	mappa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mappa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mappa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mappa.cliccato.connect(_su_clic_mappa)
-	h.add_child(mappa)
-	# vista 3D (generata al primo uso)
+	area_mappa.add_child(mappa)
 	cont3d = SubViewportContainer.new()
 	cont3d.stretch = true
-	cont3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cont3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cont3d.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cont3d.visible = false
-	h.add_child(cont3d)
+	area_mappa.add_child(cont3d)
+	# diario sovrapposto alla mappa, in alto a sinistra
+	diario_pn = PanelContainer.new()
+	var sbd := StyleBoxFlat.new()
+	sbd.bg_color = Color(0.01, 0.04, 0.05, 0.72)
+	sbd.border_color = Color(0.2, 0.5, 0.42, 0.6)
+	sbd.border_width_left = 2
+	sbd.set_content_margin_all(8)
+	diario_pn.add_theme_stylebox_override("panel", sbd)
+	diario_pn.mouse_filter = Control.MOUSE_FILTER_STOP
+	diario_pn.position = Vector2(10, 10)
+	area_mappa.add_child(diario_pn)
+	var dv = VBoxContainer.new()
+	diario_pn.add_child(dv)
+	var dh = HBoxContainer.new()
+	dv.add_child(dh)
+	var bd = _bottone_icona("diario", "Diario", func():
+		diario_aperto = not diario_aperto
+		_rifai_diario(), 15, Vector2(0, 30))
+	dh.add_child(bd)
+	diario_box = RichTextLabel.new()
+	diario_box.bbcode_enabled = true
+	diario_box.scroll_active = false
+	diario_box.fit_content = true
+	diario_box.custom_minimum_size = Vector2(380, 0)
+	diario_box.add_theme_font_size_override("normal_font_size", 15)
+	diario_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dv.add_child(diario_box)
 	var dx = PanelContainer.new()
-	dx.custom_minimum_size.x = 430
+	dx.custom_minimum_size.x = LARG_PANNELLO
+	dx.add_theme_stylebox_override("panel", stile("pannello", 20, 14))
 	h.add_child(dx)
 	pannello_pg = VBoxContainer.new()
-	pannello_pg.add_theme_constant_override("separation", 6)
+	pannello_pg.add_theme_constant_override("separation", 8)
 	dx.add_child(pannello_pg)
-	# mano
+	# fascia bassa: azioni + mano
 	var pm = PanelContainer.new()
-	pm.custom_minimum_size.y = 250
+	pm.add_theme_stylebox_override("panel", stile("pannello", 20, 12))
 	v.add_child(pm)
 	var hm = HBoxContainer.new()
-	hm.add_theme_constant_override("separation", 8)
+	hm.add_theme_constant_override("separation", 12)
 	pm.add_child(hm)
+	dock = GridContainer.new()
+	dock.columns = 4
+	dock.add_theme_constant_override("h_separation", 6)
+	dock.add_theme_constant_override("v_separation", 6)
+	hm.add_child(dock)
+	var sep = ColorRect.new()
+	sep.color = Color(0.2, 0.5, 0.42, 0.5)
+	sep.custom_minimum_size = Vector2(2, 0)
+	hm.add_child(sep)
 	mano_box = HBoxContainer.new()
-	mano_box.add_theme_constant_override("separation", 8)
+	mano_box.add_theme_constant_override("separation", 10)
 	mano_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mano_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	mano_box.custom_minimum_size.y = 236
 	hm.add_child(mano_box)
-	diario_box = RichTextLabel.new()
-	diario_box.custom_minimum_size = Vector2(430, 0)
-	diario_box.scroll_following = true
-	diario_box.bbcode_enabled = true
-	diario_box.add_theme_font_size_override("normal_font_size", 16)
-	hm.add_child(diario_box)
-	# richiesta (sovrapposta alla mappa, in basso)
+	# richiesta: in basso al centro della mappa
 	richiesta_box = PanelContainer.new()
+	richiesta_box.add_theme_stylebox_override("panel", stile("richiesta", 22, 20))
 	richiesta_box.visible = false
 	tavolo.add_child(richiesta_box)
 	var rv = VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 8)
+	rv.add_theme_constant_override("separation", 10)
 	richiesta_box.add_child(rv)
-	richiesta_testo = etichetta("", 22, GIALLO, true, 700)
+	richiesta_testo = etichetta("", 22, GIALLO, true, 640)
+	richiesta_testo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(richiesta_testo)
 	richiesta_opzioni = HFlowContainer.new()
-	richiesta_opzioni.custom_minimum_size.x = 700
-	richiesta_opzioni.add_theme_constant_override("h_separation", 8)
-	richiesta_opzioni.add_theme_constant_override("v_separation", 8)
+	richiesta_opzioni.custom_minimum_size.x = 640
+	richiesta_opzioni.alignment = FlowContainer.ALIGNMENT_CENTER
+	richiesta_opzioni.add_theme_constant_override("h_separation", 10)
+	richiesta_opzioni.add_theme_constant_override("v_separation", 10)
 	rv.add_child(richiesta_opzioni)
-	# dettaglio carta (ingrandimento)
 	dettaglio = PanelContainer.new()
+	dettaglio.add_theme_stylebox_override("panel", stile("pannello_chiaro", 20, 20))
 	dettaglio.visible = false
 	tavolo.add_child(dettaglio)
 	resized.connect(_posiziona)
+	area_mappa.resized.connect(_posiziona)
+	richiesta_box.resized.connect(_posiziona)
 	call_deferred("_posiziona")
 	mappa.call_deferred("adatta")
 
 func _posiziona() -> void:
 	if richiesta_box == null:
 		return
-	var ms = cont3d.get_global_rect() if in_3d else mappa.get_global_rect()
+	var ms: Rect2 = area_mappa.get_global_rect()
+	var con_carte: bool = richiesta_opzioni.get_children().any(func(c): return c is TextureButton)
+	var lw: float = clampf(ms.size.x - 60.0, 360.0, 1400.0 if con_carte else 760.0)
+	richiesta_testo.custom_minimum_size.x = lw
+	richiesta_opzioni.custom_minimum_size.x = lw
 	richiesta_box.reset_size()
 	var w = richiesta_box.get_combined_minimum_size()
-	richiesta_box.position = Vector2(ms.position.x + (ms.size.x - w.x) * 0.5, ms.position.y + 8)
+	richiesta_box.position = Vector2(ms.position.x + (ms.size.x - w.x) * 0.5, ms.position.y + ms.size.y - w.y - 10)
+	if dock:
+		var vp := get_viewport_rect().size
+		dock.columns = 6 if vp.x >= 1500 else (4 if vp.x >= 1150 else 3)
+	if diario_box:
+		diario_box.custom_minimum_size.x = clampf(ms.size.x * 0.42, 260.0, 440.0)
+
+var _n_stanze := -1
 
 func aggiorna() -> void:
 	if g == null or tavolo == null:
 		return
 	da_pubblicare = true
+	if g.stanze.size() != _n_stanze:
+		_n_stanze = g.stanze.size()
+		if mappa and not mappa.mossa_utente:
+			mappa.call_deferred("adatta")
 	if mappa:
 		mappa.queue_redraw()
 	if in_3d and vista3d:
@@ -411,35 +469,51 @@ func aggiorna() -> void:
 func aggiorna_barra() -> void:
 	for c in barra.get_children():
 		c.queue_free()
-	var fasi = {"preparazione": "Preparazione", "giocatori": "Fase dei giocatori", "intrusi": "Fase degli Intrusi", "evento": "Fase Evento", "pulizia": "Pulizia", "fine": "Fine della partita"}
-	barra.add_child(etichetta("ROUND %d/14" % g.round, 26, VERDE, true))
-	barra.add_child(etichetta(fasi.get(g.fase, ""), 20, TESTO))
-	var lander_txt = {"volo": "Lander al round %d" % g.lander_round, "atterrato": "Lander ATTERRATO", "distrutto": "Lander abbattuto", "partito": "Lander partito"}[g.lander]
-	barra.add_child(etichetta(lander_txt, 20, GIALLO))
+	var fasi = {"preparazione": "PREPARAZIONE", "giocatori": "FASE DEI GIOCATORI", "intrusi": "FASE DEGLI INTRUSI", "evento": "FASE EVENTO", "pulizia": "PULIZIA", "fine": "FINE DELLA PARTITA"}
+	var hr = HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 10)
+	var vr = VBoxContainer.new()
+	vr.add_theme_constant_override("separation", -4)
+	vr.add_child(etichetta("ROUND %d" % g.round, 24, VERDE, true))
+	vr.add_child(etichetta(fasi.get(g.fase, ""), 13, Color(0.6, 0.85, 0.78), true))
+	hr.add_child(vr)
+	hr.add_child(_tracciato_round())
+	barra.add_child(hr)
+	var st = VBoxContainer.new()
+	st.add_theme_constant_override("separation", -2)
+	var lander_txt = {"volo": "Lander: arriva al round %d" % g.lander_round, "atterrato": "Lander ATTERRATO", "distrutto": "Lander abbattuto", "partito": "Lander partito"}.get(g.lander, "")
+	st.add_child(etichetta(lander_txt, 16, GIALLO))
 	if g.auto_round >= 0:
-		barra.add_child(etichetta("AUTODISTRUZIONE al round %d" % g.auto_round, 20, ROSSO, true))
-	var sv = "Supporto vitale: "
+		st.add_child(etichetta("AUTODISTRUZIONE al round %d" % g.auto_round, 16, ROSSO, true))
+	else:
+		st.add_child(etichetta("Regina: " + ("viva, colpi %d/5" % g.regina_colpi if g.regina_viva else "MORTA") + "   Uova %d" % g.uova, 16, Color(1.0, 0.55, 0.55)))
+	barra.add_child(st)
+	var sv = HBoxContainer.new()
+	sv.add_theme_constant_override("separation", 10)
+	sv.add_child(etichetta("Supporto vitale", 15, Color(0.6, 0.85, 1.0)))
 	for s in ["A", "B", "C"]:
-		sv += s + (" ON  " if g.supporto_attivo(s) else " off  ")
-	barra.add_child(etichetta(sv, 19, Color(0.6, 0.9, 1.0)))
-	barra.add_child(etichetta("Ibernatorio " + ("ON" if g.hib_attivo else "off"), 19, Color(0.8, 0.7, 1.0)))
-	barra.add_child(etichetta("Regina " + ("viva, colpi %d/5" % g.regina_colpi if g.regina_viva else "MORTA"), 19, ROSSO))
-	barra.add_child(etichetta("Uova %d" % g.uova, 19, TESTO))
+		sv.add_child(_spia(s, g.supporto_attivo(s), Color(0.4, 0.85, 1.0)))
+	sv.add_child(_spia("Ibernatorio", g.hib_attivo, Color(0.75, 0.6, 1.0)))
+	barra.add_child(sv)
 	var sp = Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra.add_child(sp)
-	var bc = bottone("Missione", mostra_missione, 18)
-	barra.add_child(bc)
-	barra.add_child(bottone("Vista 2D" if in_3d else "Vista 3D", cambia_vista, 18))
-	barra.add_child(bottone("Centra mappa", func():
+	var hb = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.add_child(bottone("Missione", mostra_missione, 17))
+	hb.add_child(bottone("Vista 2D" if in_3d else "Vista 3D", cambia_vista, 17))
+	hb.add_child(bottone("Centra", func():
 		if in_3d:
 			vista3d.centra()
 		else:
-			mappa.adatta(), 18))
+			mappa.adatta(), 17))
 	if not ospite and rete.codice != "":
-		barra.add_child(bottone("STANZA " + rete.codice, mostra_stanza_rete, 18))
+		hb.add_child(bottone("STANZA " + rete.codice, mostra_stanza_rete, 17))
 	if ospite:
-		barra.add_child(etichetta("Online: stanza %s" % rete.codice, 18, VERDE))
+		hb.add_child(etichetta("Online: stanza %s" % rete.codice, 16, VERDE))
+	barra.add_child(hb)
+
+# ---------- plancia del personaggio ----------
 
 func pg_attivo_umano() -> int:
 	if not attesa.is_empty() and attesa.pg >= 0 and not g.pg[attesa.pg].ia:
@@ -450,40 +524,70 @@ func aggiorna_pannello() -> void:
 	for c in pannello_pg.get_children():
 		c.queue_free()
 	# schede dei personaggi
-	var hs = HFlowContainer.new()
-	hs.add_theme_constant_override("h_separation", 4)
+	var hs = HBoxContainer.new()
+	hs.add_theme_constant_override("separation", 6)
 	pannello_pg.add_child(hs)
+	var lt: float = minf(70.0, (LARG_PANNELLO - 40.0 - (g.pg.size() - 1) * 6.0) / maxf(1.0, g.pg.size()))
 	for p in g.pg:
 		var b = Button.new()
-		b.custom_minimum_size = Vector2(76, 60)
+		b.custom_minimum_size = Vector2(lt, lt * 0.8)
 		b.icon = carica("res://assets/segnalini/ritratto_%s.webp" % p.get("volto", p.id))
 		b.expand_icon = true
 		b.tooltip_text = p.nome
 		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color(p.colore).darkened(0.6)
+		sb.bg_color = Color(p.colore).darkened(0.7)
 		sb.border_color = Color(p.colore) if p.i != mostra_pg else Color.WHITE
-		sb.set_border_width_all(4 if p.i == mostra_pg else 2)
+		sb.set_border_width_all(3 if p.i == mostra_pg else 1)
+		sb.set_content_margin_all(2)
 		b.add_theme_stylebox_override("normal", sb)
 		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
 		if p.stato != "attivo":
-			b.modulate = Color(0.5, 0.5, 0.5)
+			b.modulate = Color(0.45, 0.45, 0.45)
+		if not attesa.is_empty() and attesa.pg == p.i:
+			sb.shadow_color = Color(1, 0.85, 0.3, 0.7)
+			sb.shadow_size = 6
 		var ii: int = p.i
 		b.pressed.connect(func(): mostra_pg = ii; aggiorna())
 		hs.add_child(b)
 	var p: Dictionary = g.pg[mostra_pg]
-	var stati = {"attivo": "", "morto": " - MORTO", "lander": " - sul Lander", "fuggito": " - FUGGITO", "ibernato": " - IBERNATO"}
-	pannello_pg.add_child(etichetta("%s%s" % [p.nome.to_upper(), stati[p.stato]], 26, Color(p.colore), true))
-	pannello_pg.add_child(etichetta("Giocatore %d - %s - grado %d" % [p.numero, "computer" if p.ia else "umano", p.rango], 17, Color(0.7, 0.8, 0.8)))
-	# salute
+	var stati = {"attivo": "", "morto": "MORTO", "lander": "sul Lander", "fuggito": "FUGGITO", "ibernato": "IBERNATO"}
+	# intestazione: ritratto grande + nome
+	var hi = HBoxContainer.new()
+	hi.add_theme_constant_override("separation", 10)
+	pannello_pg.add_child(hi)
+	var rt = TextureRect.new()
+	rt.texture = carica("res://assets/segnalini/ritratto_%s.webp" % p.get("volto", p.id))
+	rt.custom_minimum_size = Vector2(84, 84)
+	rt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	hi.add_child(rt)
+	var vi = VBoxContainer.new()
+	vi.add_theme_constant_override("separation", 0)
+	vi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hi.add_child(vi)
+	var nome_l = etichetta(p.nome.to_upper(), 24, Color(p.colore).lightened(0.25), true, 270)
+	vi.add_child(nome_l)
+	vi.add_child(etichetta("Giocatore %d  ·  grado %d  ·  %s" % [p.numero, p.rango, "computer" if p.ia else ("telefono" if p.get("remoto", false) else "umano")], 15, Color(0.65, 0.78, 0.76)))
+	if stati[p.stato] != "":
+		vi.add_child(etichetta(stati[p.stato], 18, ROSSO if p.stato == "morto" else GIALLO, true))
+	else:
+		vi.add_child(etichetta("in " + g.nome_stanza(p.pos), 15, Color(0.8, 0.9, 0.88)))
+	# salute e ossigeno
+	pannello_pg.add_child(_sezione("SALUTE"))
 	pannello_pg.add_child(_barra_salute(p))
 	var ho = HBoxContainer.new()
 	ho.add_theme_constant_override("separation", 10)
-	ho.add_child(etichetta("Ossigeno %d/7%s" % [p.oss, " SOFFOCA!" if p.soffoca else ""], 19, Color(0.5, 0.85, 1.0) if not p.soffoca else ROSSO))
-	ho.add_child(etichetta("Mazzo %d  Scarti %d" % [p.mazzo.size(), p.scarti.size()], 17, Color(0.7, 0.8, 0.8)))
+	ho.add_child(etichetta("OSSIGENO", 14, Color(0.5, 0.85, 1.0), true))
+	ho.add_child(_pip_ossigeno(p))
+	var sp = Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ho.add_child(sp)
+	ho.add_child(etichetta("Mazzo %d · Scarti %d" % [p.mazzo.size(), p.scarti.size()], 14, Color(0.6, 0.72, 0.72)))
 	pannello_pg.add_child(ho)
 	var extra = []
 	if p.larva and mano_visibile(p):
-		extra.append("LARVA")
+		extra.append("LARVA!")
 	if p.dati:
 		extra.append("Dati")
 	if p.get("connessione", false):
@@ -495,85 +599,76 @@ func aggiorna_pannello() -> void:
 	if p.uova > 0:
 		extra.append("Uova %d" % p.uova)
 	if not extra.is_empty():
-		pannello_pg.add_child(etichetta(", ".join(extra), 18, GIALLO))
+		pannello_pg.add_child(etichetta("  ·  ".join(extra), 16, GIALLO, false, LARG_PANNELLO - 40))
 	# equipaggiamento
+	pannello_pg.add_child(_sezione("EQUIPAGGIAMENTO"))
 	var eq = HFlowContainer.new()
 	eq.add_theme_constant_override("h_separation", 6)
 	eq.add_theme_constant_override("v_separation", 6)
 	pannello_pg.add_child(eq)
 	for o in g.tutti_oggetti(p):
 		eq.add_child(_miniatura_oggetto(o, p))
-	for f in p.ferite:
-		eq.add_child(_miniatura_carta(f.img, f.nome, f.testo, Vector2(70, 100)))
-	# cintura
 	var cin = HBoxContainer.new()
-	cin.add_child(etichetta("Cintura:", 17))
+	cin.add_theme_constant_override("separation", 4)
+	cin.add_child(etichetta("CINTURA", 14, Color(0.45, 0.85, 0.72), true))
 	for gt in p.cintura:
 		cin.add_child(_icona_gettone(gt))
 	pannello_pg.add_child(cin)
-	# obiettivi (solo per l'umano a cui appartengono)
-	if mano_visibile(p):
-		if g.modo != "coop":
-			var hob = HBoxContainer.new()
-			hob.add_theme_constant_override("separation", 6)
-			for k in p.obiettivi.size():
-				var o: Dictionary = p.obiettivi[k]
-				var m = _miniatura_carta(o.img, o.nome, o.testo, Vector2(80, 110))
-				if p.scelto >= 0 and p.scelto != k:
-					m.modulate = Color(0.35, 0.35, 0.35)
-				hob.add_child(m)
-			pannello_pg.add_child(hob)
-	# azioni base (solo quando tocca a un umano)
-	if attesa.get("tipo", "") == "azione" and attesa.pg == mostra_pg and decide_qui(mostra_pg):
-		pannello_pg.add_child(etichetta("AZIONI (azioni fatte: %d/2)" % p.azioni, 19, VERDE, true))
-		var gr = GridContainer.new()
-		gr.columns = 2
-		gr.add_theme_constant_override("h_separation", 6)
-		gr.add_theme_constant_override("v_separation", 6)
-		pannello_pg.add_child(gr)
-		for a in attesa.dati.opzioni:
-			var t: String = a.testo + ("" if a.costo == 0 else "  (%d carte)" % a.costo)
-			var b = bottone(t, func(): _rispondi({"id": a.id}), 16)
-			b.disabled = not a.ok
-			b.custom_minimum_size = Vector2(200, 40)
-			b.clip_text = false
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			gr.add_child(b)
-		if g.modo != "coop" and p.scelto < 0:
-			var hb = HBoxContainer.new()
+	if not p.ferite.is_empty():
+		pannello_pg.add_child(_sezione("FERITE GRAVI"))
+		var fe = HFlowContainer.new()
+		fe.add_theme_constant_override("h_separation", 6)
+		for f in p.ferite:
+			fe.add_child(_miniatura_carta(f.img, f.nome, f.testo, Vector2(62, 90)))
+		pannello_pg.add_child(fe)
+	if mano_visibile(p) and g.modo != "coop" and not p.obiettivi.is_empty():
+		pannello_pg.add_child(_sezione("OBIETTIVI"))
+		var hob = HBoxContainer.new()
+		hob.add_theme_constant_override("separation", 6)
+		for k in p.obiettivi.size():
+			var o: Dictionary = p.obiettivi[k]
+			var m = _miniatura_carta(o.img, o.nome, o.testo, Vector2(70, 100))
+			if p.scelto >= 0 and p.scelto != k:
+				m.modulate = Color(0.35, 0.35, 0.35)
+			hob.add_child(m)
+		if attesa.get("tipo", "") == "azione" and attesa.pg == mostra_pg and decide_qui(mostra_pg) and p.scelto < 0:
+			var vb = VBoxContainer.new()
 			for k in 2:
 				var kk = k
-				hb.add_child(bottone("Scegli: " + p.obiettivi[k].nome, func(): _rispondi({"tipo": "obiettivo", "k": kk}), 16))
-			pannello_pg.add_child(hb)
+				vb.add_child(bottone("Tieni: " + p.obiettivi[k].nome, func(): _rispondi({"tipo": "obiettivo", "k": kk}), 14))
+			hob.add_child(vb)
+		pannello_pg.add_child(hob)
 
 func _barra_salute(p: Dictionary) -> Control:
-	var h = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	var cols = [Color(0.25, 0.8, 0.4), Color(0.95, 0.75, 0.2), Color(0.9, 0.25, 0.25)]
-	for k in 10:
-		var c = ColorRect.new()
-		c.custom_minimum_size = Vector2(30, 26)
-		var sez = mini(int(k / 3), 2)
-		var col: Color = cols[sez]
-		if g.coperta(p, k):
-			col = Color(0.15, 0.15, 0.15)
-		elif k < p.salute:
-			col = col.darkened(0.7)
-		c.color = col
-		if k == p.salute:
-			var seg = ColorRect.new()
-			seg.color = Color.WHITE
-			seg.custom_minimum_size = Vector2(10, 10)
-			seg.position = Vector2(10, 8)
-			c.add_child(seg)
-		h.add_child(c)
-	h.add_child(etichetta({"sano": " illeso", "ferito": " ferito", "pesante": " grave"}[g.stato_salute(p)], 17))
-	return h
+	var c = Control.new()
+	var lw: float = LARG_PANNELLO - 44.0
+	c.custom_minimum_size = Vector2(lw, 34)
+	var cols = [Color(0.25, 0.8, 0.45), Color(0.95, 0.75, 0.2), Color(0.92, 0.28, 0.28)]
+	c.draw.connect(func():
+		var w: float = (lw - 9 * 4) / 10.0
+		for k in 10:
+			var sez = mini(int(k / 3), 2)
+			var col: Color = cols[sez]
+			var x: float = k * (w + 4)
+			var r := Rect2(x, 4, w, 24)
+			if g.coperta(p, k):
+				c.draw_rect(r, Color(0.12, 0.12, 0.13))
+				c.draw_line(r.position, r.end, Color(0.6, 0.2, 0.2), 2.0)
+				c.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), Color(0.6, 0.2, 0.2), 2.0)
+			elif k < p.salute:
+				c.draw_rect(r, col.darkened(0.78))
+			else:
+				c.draw_rect(r, col.darkened(0.15))
+			c.draw_rect(r, Color(0, 0, 0, 0.5), false, 1.0)
+			if k == p.salute:
+				c.draw_rect(Rect2(x - 2, 1, w + 4, 30), Color.WHITE, false, 3.0)
+		)
+	return c
 
 func _icona_gettone(gt) -> Control:
 	var nomi = {"M": "munizioni", "O": "ossigeno", "K": "medikit", "G": "granata"}
 	var tr = TextureRect.new()
-	tr.custom_minimum_size = Vector2(40, 40)
+	tr.custom_minimum_size = Vector2(38, 38)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if gt != null:
@@ -581,26 +676,37 @@ func _icona_gettone(gt) -> Control:
 		if gt.t == "M" and gt.get("v", 2) == 1:
 			n = "munizioni_mezze"
 		tr.texture = carica("res://assets/segnalini/%s.webp" % n)
+		tr.tooltip_text = {"M": "Munizioni", "O": "Ossigeno", "K": "Medikit", "G": "Granata"}[gt.t]
 	else:
-		tr.modulate = Color(1, 1, 1, 0.15)
+		tr.modulate = Color(1, 1, 1, 0.12)
 		tr.texture = carica("res://assets/segnalini/sicurezza.webp")
 	return tr
 
 func _miniatura_oggetto(o: Dictionary, p: Dictionary) -> Control:
 	var orizz: bool = o.tipo == "pesante"
-	var dimv = Vector2(150, 102) if orizz else Vector2(72, 104)
+	var dimv = Vector2(162, 111) if orizz else Vector2(76, 111)
 	var m = _miniatura_carta(o.img, o.nome, o.testo, dimv, orizz)
 	var info = []
 	var mu: int = g.munizioni_arma(p, o)
 	if "distanza" in o.tratti and mu < 90:
-		info.append("Mun. %d" % mu)
+		info.append("Munizioni %d" % mu)
 	if o.guasto:
 		info.append("GUASTO")
 	if not info.is_empty():
-		var l = etichetta(" ".join(info), 15, GIALLO if not o.guasto else ROSSO, true)
-		l.position = Vector2(4, 2)
-		m.add_child(l)
+		var pn = PanelContainer.new()
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.75)
+		sb.set_content_margin_all(3)
+		pn.add_theme_stylebox_override("panel", sb)
+		pn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l = etichetta(" ".join(info), 13, GIALLO if not o.guasto else ROSSO, true)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pn.add_child(l)
+		pn.position = Vector2(2, dimv.y - 26)
+		m.add_child(pn)
 	return m
+
+# ---------- azioni e mano ----------
 
 func _miniatura_carta(img: String, nome: String, testo: String, dim: Vector2, ruota := false) -> Control:
 	var b = TextureButton.new()
@@ -613,6 +719,7 @@ func _miniatura_carta(img: String, nome: String, testo: String, dim: Vector2, ru
 	return b
 
 func aggiorna_mano() -> void:
+	aggiorna_dock()
 	for c in mano_box.get_children():
 		c.queue_free()
 	var i = pg_attivo_umano()
@@ -626,13 +733,15 @@ func aggiorna_mano() -> void:
 	var in_scelta: bool = tipo == "carte" and attesa.pg == i
 	var filtro: Array = attesa.dati.get("filtro", []) if in_scelta else []
 	# le carte si restringono per stare tutte nella fascia della mano (niente barre di scorrimento)
-	var libero: float = get_viewport_rect().size.x - 430.0 - 40.0 - (150.0 if in_scelta else 0.0)
+	var vp := get_viewport_rect().size
+	var larg_dock: float = dock.columns * 98.0 + 30.0
+	var libero: float = vp.x - larg_dock - 60.0 - (170.0 if in_scelta else 0.0)
 	var n_carte: int = maxi(1, p.mano.size())
-	var larg: float = clampf((libero - (n_carte - 1) * 8.0) / n_carte, 90.0, 160.0)
+	var alt_max: float = clampf(vp.y * 0.25, 150.0, 250.0)
+	var larg: float = clampf((libero - (n_carte - 1) * 10.0) / n_carte, 80.0, alt_max * 0.734)
 	for j in p.mano.size():
 		var c: Dictionary = p.mano[j]
-		var box = _carta_mano(c, j, in_turno, in_scelta, j in filtro, larg)
-		mano_box.add_child(box)
+		mano_box.add_child(_carta_mano(c, j, in_turno, in_scelta, j in filtro, larg))
 	if in_scelta:
 		var n: int = attesa.dati.get("n", 1)
 		var mn: int = attesa.dati.get("min", n)
@@ -641,50 +750,30 @@ func aggiorna_mano() -> void:
 		mano_box.add_child(ok)
 
 func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezionabile: bool, larg := 160.0) -> Control:
-	var k: float = larg / 160.0
 	var box = Control.new()
-	box.custom_minimum_size = Vector2(larg, 232 * k)
+	box.custom_minimum_size = Vector2(larg, larg / 0.734)
 	var b = TextureButton.new()
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	b.texture_normal = carica("res://assets/carte/%s.webp" % c.img)
 	b.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.tooltip_text = c.get("nome", "Contaminazione") + "\n" + c.get("testo", "Non si può scartare per pagare.")
 	box.add_child(b)
 	var giocabile: bool = in_turno and g.carta_giocabile(pg_attivo_umano(), c)
-	if c.k == "azione":
-		# testo italiano sulla carta originale
-		var pn = PanelContainer.new()
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color(0.02, 0.05, 0.06, 0.88)
-		sb.content_margin_left = 4
-		sb.content_margin_right = 4
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 2
-		pn.add_theme_stylebox_override("panel", sb)
-		pn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pn.position = Vector2(0, 118 * k)
-		pn.size = Vector2(larg, 114 * k)
-		var vv = VBoxContainer.new()
-		vv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pn.add_child(vv)
-		var t = etichetta(c.nome.to_upper(), maxi(10, int(14 * k)), GIALLO, true, larg - 10)
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vv.add_child(t)
-		var d = etichetta(c.testo, maxi(9, int(11 * k)), TESTO, false, larg - 10)
-		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vv.add_child(d)
-		box.add_child(pn)
-	else:
-		var t = etichetta("CONTAMINAZIONE\n(non si può scartare per pagare)", maxi(9, int(13 * k)), ROSSO, true, larg - 10)
-		t.position = Vector2(4, 150 * k)
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(t)
+	var cornice := func(col: Color):
+		var r = ReferenceRect.new()
+		r.border_color = col
+		r.border_width = 3.0
+		r.editor_only = false
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(r)
 	if in_scelta:
 		if not selezionabile:
 			box.modulate = Color(0.4, 0.4, 0.4)
 		elif j in carte_scelte:
-			box.modulate = Color(1.0, 0.85, 0.4)
-			box.position.y = -10
+			cornice.call(GIALLO)
+			box.position.y = -12
 		b.pressed.connect(func():
 			if not selezionabile:
 				return
@@ -695,7 +784,9 @@ func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezio
 			aggiorna_mano())
 	elif in_turno:
 		if not giocabile:
-			box.modulate = Color(0.55, 0.55, 0.55)
+			box.modulate = Color(0.5, 0.5, 0.5)
+		else:
+			cornice.call(Color(0.4, 1.0, 0.8, 0.8))
 		b.pressed.connect(func():
 			if giocabile:
 				_rispondi({"tipo": "carta", "carta": j})
@@ -708,20 +799,24 @@ func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezio
 func mostra_dettaglio(img: String, nome: String, testo: String) -> void:
 	for c in dettaglio.get_children():
 		c.queue_free()
-	var h = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	dettaglio.add_child(h)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	dettaglio.add_child(v)
 	var tr = TextureRect.new()
 	tr.texture = carica("res://assets/carte/%s.webp" % img)
-	tr.custom_minimum_size = Vector2(380, 520)
+	var vp := get_viewport_rect().size
+	var orizz: bool = tr.texture != null and tr.texture.get_width() > tr.texture.get_height()
+	var h: float = minf(vp.y * 0.7, 620.0)
+	tr.custom_minimum_size = Vector2(h * (1.46 if orizz else 0.734), h * (0.68 if orizz else 1.0))
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(tr)
-	var v = VBoxContainer.new()
-	v.add_child(etichetta(nome.to_upper(), 28, GIALLO, true, 380))
-	v.add_child(etichetta(testo, 21, TESTO, false, 380))
-	v.add_child(bottone("Chiudi", func(): dettaglio.visible = false))
-	h.add_child(v)
+	v.add_child(tr)
+	if tr.texture == null:
+		v.add_child(etichetta(nome.to_upper(), 26, GIALLO, true, 420))
+		v.add_child(etichetta(testo, 20, TESTO, false, 420))
+	var c2 = CenterContainer.new()
+	c2.add_child(bottone("Chiudi", func(): dettaglio.visible = false, 18))
+	v.add_child(c2)
 	dettaglio.visible = true
 	dettaglio.reset_size()
 	dettaglio.position = (size - dettaglio.get_combined_minimum_size()) * 0.5
@@ -757,7 +852,24 @@ func _su_richiesta(i: int, tipo: String, d: Dictionary) -> void:
 			richiesta_box.visible = true
 		"opzione":
 			richiesta_testo.text = "%s: %s" % [g.pg[i].nome, d.testo]
+			var con_img: int = d.opzioni.filter(func(o): return o.get("img", "") != "").size()
 			for o in d.opzioni:
+				if o.get("img", "") != "":
+					# le carte sono il comando: si clicca la carta
+					var tx: Texture2D = carica("res://assets/carte/%s.webp" % o.img)
+					var tb = TextureButton.new()
+					tb.texture_normal = tx
+					tb.ignore_texture_size = true
+					tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+					var orizz: bool = tx != null and tx.get_width() > tx.get_height()
+					var hh: float = 230.0 if con_img <= 3 else (190.0 if con_img <= 5 else 150.0)
+					tb.custom_minimum_size = Vector2(hh * (1.46 if orizz else 0.734), hh)
+					tb.tooltip_text = o.testo
+					tb.pressed.connect(func(): _rispondi(o.id))
+					tb.mouse_entered.connect(func(): tb.modulate = Color(1.15, 1.15, 1.15))
+					tb.mouse_exited.connect(func(): tb.modulate = Color(1, 1, 1))
+					richiesta_opzioni.add_child(tb)
+					continue
 				var b = bottone(o.testo, func(): _rispondi(o.id), 18)
 				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				b.custom_minimum_size.x = 220
@@ -837,10 +949,13 @@ func mostra_stanza(s: String) -> void:
 	dettaglio.position = (size - dettaglio.get_combined_minimum_size()) * 0.5
 
 func _su_messaggio(t: String, k: String) -> void:
-	if diario_box == null:
-		return
 	var col = {"pericolo": "#ff8a7a", "morte": "#ff4d5a", "intruso": "#9df5c8", "uccisione": "#ffe27a", "fase": "#5ff0c0", "evento": "#ffb347", "fuga": "#8fd0ff", "dado": "#c8c8ff", "esplora": "#b0ffb0"}.get(k, "#d8ecea")
-	diario_box.append_text("[color=%s]%s[/color]\n" % [col, t])
+	diario_righe.append([t, col])
+	if diario_righe.size() > 300:
+		diario_righe = diario_righe.slice(diario_righe.size() - 300)
+	_rifai_diario()
+
+# ---------- barra superiore ----------
 
 func _su_dado(tipo: String, v) -> void:
 	pass
@@ -909,6 +1024,13 @@ func prova_automatica(quale: String, args: Array) -> void:
 	for a in args:
 		if a == "vista=3d":
 			cambia_vista()
+		if a.begins_with("vicino=") and vista3d:
+			var c = a.substr(7).split(",")
+			vista3d.bersaglio = vista3d.centro(Mappa.ATTERRAGGIO).lerp(vista3d.centro(g.pg[0].pos), 0.5)
+			vista3d.dist = float(c[0])
+			vista3d.pitch = deg_to_rad(float(c[1]))
+			vista3d.yaw = deg_to_rad(float(c[2])) if c.size() > 2 else 0.0
+			vista3d.aggiorna_camera()
 		if a.begins_with("cam=") and vista3d:
 			var c = a.substr(4).split(",")
 			vista3d.bersaglio = Vector3(float(c[0]), 0, float(c[1]))
@@ -946,6 +1068,10 @@ func mano_visibile(p: Dictionary) -> bool:
 
 func _process(d: float) -> void:
 	t_pubblica -= d
+	if carta_box and carta_box.visible:
+		carta_t -= d
+		if carta_t <= 0.0:
+			carta_box.visible = false
 	if da_pubblicare and t_pubblica <= 0.0 and not ospite and g != null and rete.codice != "":
 		da_pubblicare = false
 		t_pubblica = 0.3
@@ -1045,7 +1171,7 @@ func crea_entra() -> void:
 	entra_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(entra_box)
 	var img = TextureRect.new()
-	img.texture = carica("res://assets/segnalini/copertina.webp")
+	img.texture = carica("res://assets/segnalini/copertina_it.webp")
 	img.set_anchors_preset(Control.PRESET_FULL_RECT)
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -1100,7 +1226,7 @@ func _vista_ospite(d: Dictionary) -> void:
 	else:
 		g.carica_vista(d.get("S", {}))
 	# diario
-	diario_box.clear()
+	diario_righe = []
 	for r in g.diario:
 		_su_messaggio(r.t, r.k)
 	# richiesta per questo giocatore
@@ -1192,3 +1318,208 @@ func cambia_vista() -> void:
 	cont3d.visible = in_3d
 	aggiorna()
 	call_deferred("_posiziona")
+
+func stile(nome: String, m := 20, cm := 16) -> StyleBoxTexture:
+	var s := StyleBoxTexture.new()
+	s.texture = load("res://assets/ui/%s.png" % nome)
+	s.texture_margin_left = m
+	s.texture_margin_right = m
+	s.texture_margin_top = m
+	s.texture_margin_bottom = m
+	s.content_margin_left = cm
+	s.content_margin_right = cm
+	s.content_margin_top = cm * 0.75
+	s.content_margin_bottom = cm * 0.75
+	return s
+
+var dock: GridContainer
+
+var diario_righe: Array = []
+
+var diario_aperto = false
+
+var diario_pn: PanelContainer
+
+var area_mappa: Control
+
+var LARG_PANNELLO := 400.0
+
+func _bottone_icona(icona: String, testo: String, f: Callable, dim := 16, minimo := Vector2(0, 0)) -> Button:
+	var b = Button.new()
+	b.text = testo
+	b.icon = load("res://assets/ui/az_%s.png" % icona)
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 22)
+	b.add_theme_font_size_override("font_size", dim)
+	b.custom_minimum_size = minimo
+	b.pressed.connect(f)
+	return b
+
+func _rifai_diario() -> void:
+	if diario_box == null:
+		return
+	diario_box.clear()
+	var n: int = 18 if diario_aperto else 4
+	var da: int = maxi(0, diario_righe.size() - n)
+	for k in range(da, diario_righe.size()):
+		var r: Array = diario_righe[k]
+		var vecchia: bool = k < diario_righe.size() - 2 and not diario_aperto
+		diario_box.append_text("[color=%s]%s[/color]\n" % [r[1] + ("aa" if vecchia else ""), r[0]])
+
+func _tracciato_round() -> Control:
+	var c = Control.new()
+	c.custom_minimum_size = Vector2(14 * 24 + 8, 34)
+	c.draw.connect(func():
+		for k in 14:
+			var n: int = k + 1
+			var r := Rect2(k * 24, 4, 21, 26)
+			var col := Color(0.08, 0.2, 0.19)
+			if n < g.round:
+				col = Color(0.12, 0.3, 0.27)
+			if n == g.round:
+				col = Color(0.25, 0.85, 0.65)
+			c.draw_rect(r, col)
+			c.draw_rect(r, Color(0.3, 0.7, 0.6, 0.6), false, 1.0)
+			var tc := Color(0.02, 0.06, 0.06) if n == g.round else Color(0.6, 0.8, 0.75)
+			var s := str(n)
+			var sz := font_t.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
+			c.draw_string(font_t, Vector2(k * 24 + 10.5 - sz.x * 0.5, 22), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tc)
+			# Lander: triangolo giallo sopra la casella
+			if g.lander == "volo" and n == g.lander_round:
+				c.draw_colored_polygon(PackedVector2Array([Vector2(k * 24 + 10.5, 0), Vector2(k * 24 + 4, 8), Vector2(k * 24 + 17, 8)]), GIALLO)
+				c.draw_rect(Rect2(k * 24, 4, 21, 26), GIALLO, false, 2.0)
+			if g.auto_round >= 0 and n == g.auto_round:
+				c.draw_rect(Rect2(k * 24 - 1, 3, 23, 28), ROSSO, false, 3.0))
+	return c
+
+func _spia(testo: String, acceso: bool, col: Color) -> Control:
+	var h = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 5)
+	var led = Control.new()
+	led.custom_minimum_size = Vector2(14, 14)
+	led.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	led.draw.connect(func():
+		led.draw_circle(Vector2(7, 7), 6.5, col if acceso else Color(0.12, 0.16, 0.17))
+		led.draw_arc(Vector2(7, 7), 6.5, 0, TAU, 16, col.darkened(0.2) if acceso else Color(0.3, 0.38, 0.38), 1.5))
+	h.add_child(led)
+	h.add_child(etichetta(testo, 16, TESTO if acceso else Color(0.5, 0.6, 0.6)))
+	return h
+
+func _sezione(t: String) -> Control:
+	var h = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var l = etichetta(t, 14, Color(0.45, 0.85, 0.72), true)
+	h.add_child(l)
+	var r = ColorRect.new()
+	r.color = Color(0.2, 0.5, 0.42, 0.5)
+	r.custom_minimum_size = Vector2(0, 1)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(r)
+	return h
+
+func _pip_ossigeno(p: Dictionary) -> Control:
+	var c = Control.new()
+	c.custom_minimum_size = Vector2(7 * 18, 18)
+	c.draw.connect(func():
+		for k in 7:
+			var pieno: bool = k < p.oss
+			var col := Color(0.35, 0.8, 1.0) if pieno else Color(0.1, 0.16, 0.2)
+			if p.soffoca:
+				col = ROSSO if pieno else Color(0.25, 0.08, 0.08)
+			c.draw_circle(Vector2(k * 18 + 8, 9), 7, col)
+			c.draw_arc(Vector2(k * 18 + 8, 9), 7, 0, TAU, 16, Color(0.4, 0.7, 0.85, 0.7), 1.2))
+	return c
+
+const ICONE_AZIONI := {"muovi": "muovi", "cauto": "cauto", "sicurezza": "sicurezza", "sparo": "sparo", "raffica": "raffica",
+	"corpo": "corpo", "oggetto": "oggetto", "robot": "robot", "scambio": "scambio", "tattico": "tattico", "stanza": "stanza", "passa": "passa"}
+
+const NOMI_AZIONI := {"muovi": "Muoviti", "cauto": "Con cautela", "sicurezza": "Sicurezza", "sparo": "Sparo", "raffica": "Raffica",
+	"corpo": "Corpo a corpo", "oggetto": "Oggetto", "robot": "Robot", "scambio": "Scambia", "tattico": "Tattico", "stanza": "Usa stanza", "passa": "Passa"}
+
+func aggiorna_dock() -> void:
+	for c in dock.get_children():
+		c.queue_free()
+	var i = pg_attivo_umano()
+	var mio: bool = attesa.get("tipo", "") == "azione" and attesa.pg == i and decide_qui(i)
+	var opz: Array = attesa.dati.opzioni if mio else g.azioni_base.map(func(a): return {"id": a.id, "testo": a.testo, "costo": a.costo, "ok": false})
+	for a in opz:
+		var b = Button.new()
+		b.custom_minimum_size = Vector2(92, 66)
+		b.tooltip_text = a.testo + ("" if a.costo == 0 else "  -  costa %d carta%s" % [a.costo, "" if a.costo == 1 else "e"])
+		b.disabled = not (mio and a.ok)
+		var vb = VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 1)
+		b.add_child(vb)
+		var ic = TextureRect.new()
+		ic.texture = load("res://assets/ui/az_%s.png" % ICONE_AZIONI.get(a.id, "altro"))
+		ic.custom_minimum_size = Vector2(0, 28)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.modulate = Color(0.75, 1.0, 0.9) if not b.disabled else Color(0.35, 0.45, 0.45)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(ic)
+		var l = etichetta(NOMI_AZIONI.get(a.id, a.testo), 13, TESTO if not b.disabled else Color(0.42, 0.5, 0.5), true)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(l)
+		if a.costo > 0:
+			var pip = Control.new()
+			pip.custom_minimum_size = Vector2(0, 6)
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var n: int = a.costo
+			var acceso: bool = not b.disabled
+			pip.draw.connect(func():
+				var w0: float = pip.size.x * 0.5 - n * 7.0 + 2.0
+				for k in n:
+					pip.draw_rect(Rect2(w0 + k * 14.0, 0, 10, 5), GIALLO if acceso else Color(0.3, 0.32, 0.3)))
+			vb.add_child(pip)
+		var id: String = a.id
+		b.pressed.connect(func(): _rispondi({"id": id}))
+		dock.add_child(b)
+
+var carta_box: PanelContainer
+
+var carta_tr: TextureRect
+
+var carta_lbl: Label
+
+var carta_img := ""
+
+var carta_t := 0.0
+
+func _su_carta(img: String, titolo: String) -> void:
+	if tavolo == null or area_mappa == null:
+		return
+	if carta_box == null:
+		carta_box = PanelContainer.new()
+		carta_box.add_theme_stylebox_override("panel", stile("pannello_chiaro", 20, 12))
+		area_mappa.add_child(carta_box)
+		var v = VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		carta_box.add_child(v)
+		carta_lbl = etichetta("", 15, GIALLO, true)
+		carta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(carta_lbl)
+		carta_tr = TextureRect.new()
+		carta_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		carta_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		carta_tr.mouse_filter = Control.MOUSE_FILTER_STOP
+		carta_tr.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed:
+				mostra_dettaglio(carta_img, "", ""))
+		v.add_child(carta_tr)
+	carta_img = img
+	carta_lbl.text = titolo.to_upper()
+	var tx: Texture2D = carica("res://assets/carte/%s.webp" % img)
+	carta_tr.texture = tx
+	var orizz: bool = tx != null and tx.get_width() > tx.get_height()
+	var h: float = clampf(area_mappa.size.y * 0.42, 180.0, 330.0)
+	carta_tr.custom_minimum_size = Vector2(h * 1.46, h * 0.68) if orizz else Vector2(h * 0.734, h)
+	carta_box.reset_size()
+	carta_box.position = Vector2(area_mappa.size.x - carta_box.get_combined_minimum_size().x - 10, 10)
+	carta_box.visible = true
+	carta_t = 7.0
