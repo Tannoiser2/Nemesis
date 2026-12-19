@@ -22,7 +22,11 @@ func _init() -> void:
 		var scelte := []
 		var lst := ids.duplicate()
 		for k in np:
-			scelte.append({"id": lst[(g + k) % lst.size()], "ia": true})
+			var sc := {"id": lst[(g + k) % lst.size()], "ia": true}
+			if sc.id == "contractor" and args.has("origini"):
+				var orig: Array = dati.origini_appaltatore
+				sc.origine = orig[(g * 7 + k) % orig.size()].id
+			scelte.append(sc)
 		r.prepara(scelte, {"modo": modo, "seme": 1000 + g})
 		if args.has("diario"):
 			r.messaggio.connect(func(t, k): print("   [R%d] %s" % [r.round, t]))

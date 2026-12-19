@@ -39,3 +39,7 @@ La pubblicazione parte solo a mano (Actions → Pubblica) o con un commit che co
 - Stanze esagonali con la tessera originale come pavimento e pareti che riprendono l'illustrazione della tessera, listelli luminosi del colore della Sezione; corridoi a tunnel con la tessera originale, valore di Rumore e Porte (modello del modulo TTS): chiusa, aperta (sollevata), distrutta (a terra).
 - Intrusi con i modelli 3D del modulo (`assets/modelli`), personaggi come sagome ferme sul tavolo; incendi con luce tremolante, guasti, segnalini Sicurezza e Rumore, uova nel Nido, Robot.
 - Comandi: un dito o tasto sinistro sposta, due dita pizzicano, ruotano e inclinano; rotella per lo zoom, tasto destro (o Maiusc) per ruotare e inclinare. Toccare stanze e corridoi per scegliere.
+
+## Espansioni
+- **Squadra di supporto**: Operatrice UAV (con il drone), Tiratore scelto, Esperta di biopotenziamento (segnalini Connessione).
+- **Origini del Contractor**: al posto del Consulente si può scegliere Capitano, Pilota, Esploratrice, Meccanico, Soldato, Scienziato, Sentinella, Hacker, Cavia, Addetto alle pulizie, Sopravvissuta o Xenobiologa, ciascuno con arma, oggetto e 5 carte propri (le altre 5 carte del Contractor restano).

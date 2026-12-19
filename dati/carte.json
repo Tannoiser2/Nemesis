@@ -3387,6 +3387,781 @@
 }
 ]
 },
+"origini_appaltatore": [
+{
+"id": "consultant",
+"nome": "Consulente"
+},
+{
+"id": "captain",
+"nome": "Capitano",
+"tessera": "contr_captain_tessera",
+"arma": {
+"id": "old_six_shooter",
+"img": "contr_captain_ogg0",
+"nome": "Vecchia sei colpi del Capitano",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"proiettili"
+],
+"slot": [],
+"proiettili": 6,
+"testo": "Massimo 6 Proiettili (6 all'inizio). Spendi 1 Proiettile per fare uno Sparo o una Raffica. Raffica: ogni risultato vale 1. [proiettili]: infliggi una Ferita (uccisione) invece."
+},
+"ogg": {
+"id": "six_shooter_cartridge",
+"img": "contr_captain_ogg1",
+"nome": "Caricatore della sei colpi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"usa": true,
+"testo": "Rimetti Proiettili nella Vecchia sei colpi fino ad averne 6."
+},
+"carte": [
+{
+"id": "fanning",
+"nome": "Fuoco a ventaglio",
+"testo": "Spendi quanti Proiettili vuoi dalla Vecchia sei colpi: per ognuno infliggi 1 Colpo in un Corridoio adiacente o a un Intruso nella tua Stanza.",
+"img": "contr_captain_00"
+},
+{
+"id": "weak_spots",
+"nome": "Punto debole",
+"testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso.",
+"img": "contr_captain_01"
+},
+{
+"id": "authority",
+"nome": "Autorità",
+"testo": "Scegli un Personaggio nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu).",
+"img": "contr_captain_02"
+},
+{
+"id": "fistful_of_bullets",
+"nome": "Per un pugno di proiettili",
+"testo": "Metti 1 Proiettile nella Vecchia sei colpi. Scarta quante carte Azione vuoi per metterne altrettanti in più.",
+"img": "contr_captain_03"
+},
+{
+"id": "bash_with_barrel",
+"nome": "Colpo di canna",
+"testo": "Corpo a corpo con la Vecchia sei colpi. Se vieni attaccato in risposta, previeni l'Attacco senza mettere un Malfunzionamento sull'Arma.",
+"img": "contr_captain_04"
+}
+]
+},
+{
+"id": "pilot",
+"nome": "Pilota",
+"tessera": "contr_pilot_tessera",
+"arma": {
+"id": "pilot_shotgun",
+"img": "contr_pilot_ogg0",
+"nome": "Fucile a pompa del Pilota",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: dopo lo Sparo infliggi 1 Colpo a ogni Intruso nella Stanza."
+},
+"ogg": {
+"id": "orbital_maneuvering",
+"img": "contr_pilot_ogg1",
+"nome": "Sistema di manovra orbitale",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"usa": true,
+"nc": true,
+"testo": "Solo se mancano 3 round o meno all'arrivo del Lander: scegli una Stanza vicina e fai atterrare lì il Lander. In quella Stanza ogni Intruso viene Respinto e ogni Personaggio perde 2 Salute. Da allora chiunque può salire sul Lander lì, come con l'azione della Zona d'atterraggio."
+},
+"carte": [
+{
+"id": "weak_spots",
+"nome": "Punto debole",
+"testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso.",
+"img": "contr_pilot_00"
+},
+{
+"id": "always_prepared",
+"nc": true,
+"nome": "Sempre pronto",
+"testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo a tua scelta: tienine 1 e scarta l'altro.",
+"img": "contr_pilot_01"
+},
+{
+"id": "piloting",
+"nome": "Pilotaggio",
+"testo": "Se sei nella Stanza con il Lander o con il Robot, scegli un Corridoio adiacente e tira il dado Raffica: infliggi lì tanti Colpi quanto il risultato OPPURE sposta il Lander di 1 casella sul tracciato dei round.",
+"nc": true,
+"img": "contr_pilot_02"
+},
+{
+"id": "connection",
+"nome": "Collegamento",
+"testo": "Se sei in una Stanza con Computer, attiva il Robot ovunque sia nella Struttura OPPURE, se sei nella Stanza con il Robot o in una Stanza con Computer, usa la Stanza.",
+"nc": true,
+"img": "contr_pilot_03"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_pilot_04"
+}
+]
+},
+{
+"id": "scout",
+"nome": "Esploratrice",
+"tessera": "contr_scout_tessera",
+"arma": {
+"id": "scout_rifle",
+"img": "contr_scout_ogg0",
+"nome": "Fucile dell'Esploratrice",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: prima dello Sparo puoi spendere 1 Munizione per infliggere 2 Colpi in più."
+},
+"ogg": {
+"id": "motion_scanner",
+"img": "contr_scout_ogg1",
+"nome": "Rilevatore di movimento",
+"tipo": "pesante",
+"tratti": [],
+"testo": "Ogni volta che tiri per il Rumore puoi scartare 1 carta Azione per ritirare il dado. Devi accettare il secondo risultato."
+},
+"carte": [
+{
+"id": "move_quietly",
+"nome": "Passo felpato",
+"testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+"nc": true,
+"img": "contr_scout_00"
+},
+{
+"id": "reconnaissance",
+"nome": "Ricognizione",
+"testo": "Muoviti attraverso un Corridoio inesplorato. Pesca 2 carte Esplorazione, scegline una e risolvi la Sequenza di esplorazione con quella; rimescola l'altra nel mazzo.",
+"nc": true,
+"img": "contr_scout_01"
+},
+{
+"id": "scavenging",
+"nome": "Saccheggio",
+"testo": "Per ogni icona Oggetto della tua Stanza pesca 1 Oggetto del tipo corrispondente. Puoi tenerne 2 e scartare gli altri.",
+"nc": true,
+"img": "contr_scout_02"
+},
+{
+"id": "weak_spots",
+"nome": "Punto debole",
+"testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso.",
+"img": "contr_scout_03"
+},
+{
+"id": "adrenaline_c",
+"nome": "Adrenalina",
+"testo": "Solo in una Stanza con un Intruso: pesca 2 carte Azione.",
+"img": "contr_scout_04"
+}
+]
+},
+{
+"id": "mechanic",
+"nome": "Meccanico",
+"tessera": "contr_mechanic_tessera",
+"arma": {
+"id": "mechanic_sawed_off",
+"img": "contr_mechanic_ogg0",
+"nome": "Canne mozze del Meccanico",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "[proiettili]: infliggi una Ferita (uccisione)."
+},
+"ogg": {
+"id": "plasma_torch",
+"img": "contr_mechanic_ogg1",
+"nome": "Torcia al plasma",
+"tipo": "pesante",
+"tratti": [],
+"usa": true,
+"nc": true,
+"testo": "Chiudi 1 Porta accessibile (anche se distrutta o in un Corridoio senza alloggiamento per Porta)."
+},
+"carte": [
+{
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando un Intruso ti attacca in una Stanza con un altro Personaggio, attacca invece l'altro Personaggio.",
+"img": "contr_mechanic_00"
+},
+{
+"id": "fight_fire",
+"nome": "Fuoco contro fuoco",
+"testo": "Scarta un Incendio OPPURE scarta 1 Oggetto o 1 segnalino Equipaggiamento tattico per mettere un Incendio.",
+"nc": true,
+"img": "contr_mechanic_01"
+},
+{
+"id": "technical_corridors",
+"nome": "Corridoi tecnici",
+"testo": "Se sei in una Stanza con un'icona Oggetto gialla: scarta 1 carta Azione per muoverti in qualsiasi altra Stanza della Struttura con un'icona Oggetto gialla, poi passa.",
+"nc": true,
+"img": "contr_mechanic_02"
+},
+{
+"id": "always_prepared",
+"nome": "Sempre pronto",
+"testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo a tua scelta: tienine 1 e scarta l'altro.",
+"img": "contr_mechanic_03"
+},
+{
+"id": "fast_repairs",
+"nc": true,
+"nome": "Riparazioni rapide",
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"img": "contr_mechanic_04"
+}
+]
+},
+{
+"id": "soldier",
+"nome": "Soldato",
+"tessera": "contr_soldier_tessera",
+"arma": {
+"id": "soldier_gun",
+"img": "contr_soldier_ogg0",
+"nome": "Arma del Soldato",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M",
+"M",
+"M"
+],
+"testo": "Sparo: spendi 1 Munizione per sparare con quest'Arma. Raffica: il risultato 1 vale 2. [proiettili]: infliggi una Ferita (uccisione) invece di spendere Munizioni."
+},
+"ogg": {
+"id": "soldier_armor",
+"img": "contr_soldier_ogg1",
+"nome": "Armatura",
+"tipo": "armatura",
+"tratti": [],
+"testo": "Quando un Intruso ti attacca, puoi pescare un'altra carta Attacco: devi accettare il nuovo effetto."
+},
+"carte": [
+{
+"id": "taking_aim",
+"nome": "Prendere la mira",
+"testo": "Sparo o Raffica. Puoi ritirare il primo risultato. Devi accettare il secondo.",
+"img": "contr_soldier_00"
+},
+{
+"id": "weak_spots",
+"nome": "Punto debole",
+"testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso.",
+"img": "contr_soldier_01"
+},
+{
+"id": "forcing_fire",
+"nome": "Fuoco di sbarramento",
+"testo": "Spendi 1 Munizione dalla tua Arma a distanza: Respingi tutti gli Intrusi dalla tua Stanza.",
+"img": "contr_soldier_02"
+},
+{
+"id": "nerves_of_steel",
+"nome": "Nervi d'acciaio",
+"testo": "REAZIONE: durante il tuo turno, quando un Intruso sta per attaccarti, previeni l'Attacco.",
+"reazione": "previeni_turno",
+"solo_reazione": true,
+"img": "contr_soldier_03"
+},
+{
+"id": "full_auto",
+"nome": "Raffica continua",
+"testo": "Fai quante Raffiche vuoi con l'Arma del Soldato.",
+"img": "contr_soldier_04"
+}
+]
+},
+{
+"id": "scientist",
+"nome": "Scienziato",
+"tessera": "contr_scientist_tessera",
+"arma": {
+"id": "scientist_pistol",
+"img": "contr_scientist_ogg0",
+"nome": "Pistola dello Scienziato",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Critico: spendi 1 Munizione invece di infliggere la Ferita."
+},
+"ogg": {
+"id": "wheelchair",
+"img": "contr_scientist_ogg1",
+"nome": "Sedia a rotelle con olocomputer",
+"tipo": "armatura",
+"tratti": [],
+"testo": "Durante il tuo turno la tua Stanza conta come Stanza con Computer."
+},
+"carte": [
+{
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando un Intruso ti attacca in una Stanza con un altro Personaggio, attacca invece l'altro Personaggio.",
+"img": "contr_scientist_00"
+},
+{
+"id": "risk_assessment",
+"nome": "Valutazione dei rischi",
+"testo": "Se sei in una Stanza con Computer, guarda la prima carta del mazzo Eventi e rimettila in cima o in fondo.",
+"nc": true,
+"img": "contr_scientist_01"
+},
+{
+"id": "blocking_access",
+"nome": "Accesso bloccato",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE metti un Malfunzionamento in un'altra Stanza con Computer della Struttura.",
+"nc": true,
+"img": "contr_scientist_02"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_scientist_03"
+},
+{
+"id": "intranet",
+"nome": "Intranet",
+"testo": "Se sei in una Stanza con Computer, usa un'altra Stanza con Computer.",
+"nc": true,
+"img": "contr_scientist_04"
+}
+]
+},
+{
+"id": "sentry",
+"nome": "Sentinella",
+"tessera": "contr_sentry_tessera",
+"arma": {
+"id": "sentry_smg",
+"img": "contr_sentry_ogg0",
+"nome": "Mitraglietta della Sentinella",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: se uccidi l'Intruso, pesca 1 carta Azione."
+},
+"ogg": {
+"id": "nbc_suit",
+"img": "contr_sentry_ogg1",
+"nome": "Tuta NBC",
+"tipo": "armatura",
+"tratti": [],
+"testo": "Ogni volta che passi, ottieni 1 Ossigeno."
+},
+"carte": [
+{
+"id": "defense_plan",
+"nome": "Piano di difesa",
+"testo": "Metti fino a 3 segnalini Sicurezza OPPURE scarta 1 carta Azione per rinforzare un Corridoio vuoto adiacente.",
+"nc": true,
+"img": "contr_sentry_00"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_sentry_01"
+},
+{
+"id": "stun",
+"nome": "Stordimento",
+"testo": "Scegli un Personaggio con 3 carte Azione o meno: scarta tutte le sue carte e passa OPPURE metti un Malfunzionamento sulla tua Arma e prendi 1 Contaminazione per Respingere 1 Intruso dalla Stanza.",
+"nc": true,
+"img": "contr_sentry_02"
+},
+{
+"id": "move_quietly",
+"nome": "Passo felpato",
+"testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+"nc": true,
+"img": "contr_sentry_03"
+},
+{
+"id": "weak_spots",
+"nome": "Punto debole",
+"testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso.",
+"img": "contr_sentry_04"
+}
+]
+},
+{
+"id": "hacker",
+"nome": "Hacker",
+"tessera": "contr_hacker_tessera",
+"arma": {
+"id": "smart_gun",
+"img": "contr_hacker_ogg0",
+"nome": "Pistola intelligente",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: -2 al risultato. [!] e [proiettili]: metti un Malfunzionamento su quest'Arma."
+},
+"ogg": {
+"id": "cheat_codes",
+"img": "contr_hacker_ogg1",
+"nome": "Codici trucco",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"usa": true,
+"nc": true,
+"testo": "Solo in una Stanza con Computer: usa un Controllo del supporto vitale scoperto qualsiasi OPPURE apri e/o chiudi quante Porte vuoi."
+},
+"carte": [
+{
+"id": "override",
+"nome": "Forzatura",
+"testo": "Se sei in una Stanza con Computer, accendi o spegni il Supporto vitale di una Sezione qualsiasi OPPURE scarta un Malfunzionamento dalla Pistola intelligente.",
+"nc": true,
+"img": "contr_hacker_00"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_hacker_01"
+},
+{
+"id": "neural_link",
+"nome": "Collegamento neurale",
+"testo": "Attiva il Robot ovunque sia nella Struttura OPPURE scarta un Malfunzionamento dalla Pistola intelligente.",
+"nc": true,
+"img": "contr_hacker_02"
+},
+{
+"id": "move_quietly",
+"nome": "Passo felpato",
+"testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+"nc": true,
+"img": "contr_hacker_03"
+},
+{
+"id": "always_prepared",
+"nc": true,
+"nome": "Sempre pronto",
+"testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo a tua scelta: tienine 1 e scarta l'altro.",
+"img": "contr_hacker_04"
+}
+]
+},
+{
+"id": "lab_rat",
+"nome": "Cavia",
+"tessera": "contr_lab_rat_tessera",
+"arma": {
+"id": "lab_rat_gun",
+"img": "contr_lab_rat_ogg0",
+"nome": "Pistola della Cavia",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica: i risultati 3 e 4 valgono 2."
+},
+"ogg": {
+"id": "bloody_camouflage",
+"img": "contr_lab_rat_ogg1",
+"nome": "Mimetica insanguinata",
+"tipo": "armatura",
+"tratti": [],
+"testo": "Quando un Intruso ti attacca perché entra nella Stanza, scegli un altro Personaggio nella Stanza: l'Intruso attacca quello."
+},
+"carte": [
+{
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando un Intruso ti attacca in una Stanza con un altro Personaggio, attacca invece l'altro Personaggio.",
+"img": "contr_lab_rat_00"
+},
+{
+"id": "inconspicuous",
+"nome": "Inosservata",
+"testo": "REAZIONE: quando dovresti risolvere un Pericolo, ignoralo.",
+"reazione": "ignora_pericolo",
+"solo_reazione": true,
+"img": "contr_lab_rat_01"
+},
+{
+"id": "weird_metabolism",
+"nome": "Strano metabolismo",
+"testo": "Scarta 1 Contaminazione per pescare 2 carte Azione OPPURE, se sei nel Nido, recupera 2 Salute o scarta 1 Ferita grave.",
+"nc": true,
+"img": "contr_lab_rat_02"
+},
+{
+"id": "sensitive_hearing",
+"nome": "Udito fine",
+"testo": "Scarta un segnalino Rumore da un Corridoio a scelta della tua Sezione OPPURE mettine uno in un Corridoio a scelta della tua Sezione.",
+"nc": true,
+"img": "contr_lab_rat_03"
+},
+{
+"id": "move_quietly",
+"nome": "Passo felpato",
+"testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+"nc": true,
+"img": "contr_lab_rat_04"
+}
+]
+},
+{
+"id": "janitor",
+"nome": "Addetto alle pulizie",
+"tessera": "contr_janitor_tessera",
+"arma": {
+"id": "nail_gun",
+"img": "contr_janitor_ogg0",
+"nome": "Sparachiodi",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"senza_munizioni"
+],
+"slot": [],
+"testo": "Non usa Munizioni. Raffica e Sparo: ogni volta che dovresti spendere Munizioni, metti invece un Malfunzionamento su quest'Arma."
+},
+"ogg": {
+"id": "karcher",
+"img": "contr_janitor_ogg1",
+"nome": "Idropulitrice",
+"tipo": "pesante",
+"tratti": [],
+"usa": true,
+"testo": "Metti un Malfunzionamento su questo Oggetto per scartare un Incendio OPPURE per Respingere 1 Intruso dalla Stanza."
+},
+"carte": [
+{
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando un Intruso ti attacca in una Stanza con un altro Personaggio, attacca invece l'altro Personaggio.",
+"img": "contr_janitor_00"
+},
+{
+"id": "clean_up",
+"nome": "Pulizia",
+"testo": "Scarta un Malfunzionamento OPPURE scarta un Incendio.",
+"nc": true,
+"img": "contr_janitor_01"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_janitor_02"
+},
+{
+"id": "it_should_work",
+"nome": "Dovrebbe funzionare",
+"testo": "Usa la Stanza (anche con un Malfunzionamento) OPPURE scarta un Malfunzionamento da un Oggetto o dal Robot.",
+"nc": true,
+"img": "contr_janitor_03"
+},
+{
+"id": "jury_rigging",
+"nome": "Arrangiarsi",
+"testo": "Scarta 1 carta Azione e 1 Oggetto giallo per pescare 3 Equipaggiamenti di supporto: tienine 1 e scarta gli altri.",
+"nc": true,
+"img": "contr_janitor_04"
+}
+]
+},
+{
+"id": "survivor",
+"nome": "Sopravvissuta",
+"tessera": "contr_survivor_tessera",
+"arma": {
+"id": "survivor_favorite",
+"img": "contr_survivor_ogg0",
+"nome": "La preferita della Sopravvissuta",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M",
+"M"
+],
+"testo": "Raffica: +1 al risultato. [!] e [proiettili]: metti un Malfunzionamento su quest'Arma."
+},
+"ogg": {
+"id": "makeshift_armor",
+"img": "contr_survivor_ogg1",
+"nome": "Armatura improvvisata",
+"tipo": "armatura",
+"tratti": [],
+"testo": "Quando prendi una Ferita grave, puoi mettere un Malfunzionamento su questa carta per perdere invece 1 Salute."
+},
+"carte": [
+{
+"id": "desperate_attack",
+"nome": "Attacco disperato",
+"testo": "Infliggi 2 Colpi a un Intruso e attaccalo in Corpo a corpo. Se vieni attaccato in risposta, puoi scartare 1 Oggetto per prevenire l'Attacco.",
+"img": "contr_survivor_00"
+},
+{
+"id": "always_prepared",
+"nome": "Sempre pronto",
+"testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo a tua scelta: tienine 1 e scarta l'altro.",
+"img": "contr_survivor_01"
+},
+{
+"id": "obstinate",
+"nome": "Ostinata",
+"testo": "Pesca 1 carta Azione, più 1 per ogni tua Ferita grave OPPURE scarta 1 Oggetto per scartare 1 Ferita grave.",
+"nc": true,
+"img": "contr_survivor_02"
+},
+{
+"id": "vents",
+"nome": "Condotti",
+"testo": "Scarta 1 carta Azione per scegliere una Stanza qualsiasi della Struttura. Scarta tutti i segnalini Sicurezza dalla tua Stanza e da quella scelta. Subisci un Attacco di Intruso (come da un Adulto) e muoviti nella Stanza scelta.",
+"nc": true,
+"img": "contr_survivor_03"
+},
+{
+"id": "distraction",
+"nome": "Diversivo",
+"testo": "Scarta 1 Oggetto o 1 segnalino Equipaggiamento tattico per muoverti. Durante quel Movimento previeni tutti gli Attacchi degli Intrusi.",
+"img": "contr_survivor_04"
+}
+]
+},
+{
+"id": "xenobiologist",
+"nome": "Xenobiologa",
+"tessera": "contr_xenobiologist_tessera",
+"arma": {
+"id": "xeno_gun",
+"img": "contr_xenobiologist_ogg1",
+"nome": "Pistola della Xenobiologa",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica, risultato [!]: infliggi 1 Colpo invece di 4 e scarta 1 carta Azione."
+},
+"ogg": {
+"id": "probe_arm",
+"img": "contr_xenobiologist_ogg0",
+"nome": "Braccio sonda",
+"tipo": "armatura",
+"tratti": [
+"mischia"
+],
+"testo": "Puoi usare questo Oggetto come Arma da mischia. Corpo a corpo: ottieni 1 Tessuto."
+},
+"carte": [
+{
+"id": "overmind",
+"nome": "Mente superiore",
+"testo": "Scarta 1 carta Azione e 1 Tessuto per spostare di uno spazio 1 Intruso della tua Sezione.",
+"nc": true,
+"img": "contr_xenobiologist_00"
+},
+{
+"id": "vivisection",
+"nome": "Vivisezione",
+"testo": "Se hai il Braccio sonda: infliggi 1 Colpo a un Intruso per ogni Tessuto sulla tua plancia, poi attaccalo in Corpo a corpo con il Braccio sonda OPPURE scarta un Malfunzionamento dal Braccio sonda.",
+"img": "contr_xenobiologist_01"
+},
+{
+"id": "field_experience",
+"nome": "Esperienza sul campo",
+"testo": "Metti 1 Tessuto sulla tua plancia.",
+"reazione": "rimetti_sacca",
+"testo_reazione": "REAZIONE: dopo che si pesca un segnalino Intruso dalla sacca, scarta 1 Tessuto per rimetterlo nella sacca e pescarne un altro.",
+"nc": true,
+"img": "contr_xenobiologist_02"
+},
+{
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true,
+"img": "contr_xenobiologist_03"
+},
+{
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando un Intruso ti attacca in una Stanza con un altro Personaggio, attacca invece l'altro Personaggio.",
+"img": "contr_xenobiologist_04"
+}
+]
+}
+],
 "personaggi": [
 {
 "id": "recon",

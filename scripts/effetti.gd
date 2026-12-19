@@ -221,6 +221,15 @@ func prevenire_attacco(x: Dictionary, i: int) -> bool:
 	for c in p.mano:
 		if c.k == "azione" and c.get("reazione", "") == "devia_attacco" and pg_in(p.pos).size() > 1:
 			op.append({"id": "devia", "testo": "Al riparo (reazione): l'Intruso attacca un altro personaggio"})
+	if corrente == i:
+		for c in p.mano:
+			if c.k == "azione" and c.get("reazione", "") == "previeni_turno":
+				if await si_no(i, "Nervi d'acciaio (reazione): previeni l'attacco del %s?" % NOME_INTRUSO[x.t]):
+					p.mano.erase(c)
+					p.scarti.append(c)
+					info("%s non batte ciglio." % p.nome)
+					return true
+				break
 	if not uav.is_empty() and uav.pos == p.pos and uav.pg < pg.size() and pg[uav.pg].stato == "attivo":
 		var op_uav = pg[uav.pg]
 		for c in op_uav.mano:
@@ -351,12 +360,87 @@ func oggetto_usabile(i: int, o: Dictionary) -> bool:
 			return ha_computer(p.pos) and not stanze[p.pos].guasto
 		"portable_device":
 			return ha_computer(p.pos) or stanze[p.pos].def.begins_with("lsc")
+		"six_shooter_cartridge":
+			return armi(p).any(func(a): return a.id == "old_six_shooter" and int(a.get("proiettili", 0)) < 6)
+		"orbital_maneuvering":
+			return lander == "volo" and lander_round - round <= 3 and not stanze_vicine(p.pos).is_empty()
+		"plasma_torch":
+			return not corridoi_di(p.pos).filter(func(k): return not porta_chiusa(k)).is_empty()
+		"cheat_codes":
+			return ha_computer(p.pos)
+		"karcher":
+			return stanze[p.pos].fuoco or not intrusi_in(p.pos).is_empty()
 	return true
 
 func usa_oggetto(i: int, o: Dictionary) -> bool:
 	var p: Dictionary = pg[i]
 	var fatto = true
 	match o.id:
+		"six_shooter_cartridge":
+			for a in armi(p):
+				if a.id == "old_six_shooter":
+					a.proiettili = 6
+			info("La Vecchia sei colpi torna a 6 Proiettili.")
+		"orbital_maneuvering":
+			var z = await scegli_opzione(i, "Sistema di manovra orbitale: dove fai atterrare il Lander?", op_stanze(func(q): return q in stanze_vicine(p.pos)), true)
+			if z == null:
+				return false
+			lander = "atterrato"
+			lander_stanza = z
+			info("Il Lander atterra in %s!" % nome_stanza(z), "fuga")
+			for x in intrusi_in(z):
+				await respingi(x, i)
+			for j in pg_in(z):
+				perdi_salute(j, 2)
+		"plasma_torch":
+			var op = op_corridoi(p.pos, func(k): return not porta_chiusa(k))
+			var k = await scegli_opzione(i, "Torcia al plasma: quale passaggio chiudi?", op, true)
+			if k == null:
+				return false
+			corridoi[k].porta_slot = true
+			corridoi[k].porta_lato = p.pos
+			corridoi[k].porta = "chiusa"
+			info("%s salda una Porta." % p.nome)
+		"cheat_codes":
+			var opz = []
+			for z in stanze:
+				if stanze[z].def.begins_with("lsc") and not supporto_rimosso:
+					opz.append({"id": z, "testo": "Usa " + nome_stanza(z)})
+			opz.append({"id": "porte", "testo": "Apri e/o chiudi quante Porte vuoi"})
+			var sc = await scegli_opzione(i, "Codici trucco:", opz, true)
+			if sc == null:
+				return false
+			if sc == "porte":
+				while true:
+					var op = []
+					for k in ordina_corridoi(corridoi.keys()):
+						if corridoi[k].porta_slot and corridoi[k].porta != "distrutta":
+							op.append({"id": k, "testo": ("Apri" if corridoi[k].porta == "chiusa" else "Chiudi") + " la Porta %s - %s" % [nome_estremo(Mappa.estremi(k)[0]), nome_estremo(Mappa.estremi(k)[1])], "corr": k})
+					op.append({"id": "basta", "testo": "Basta così"})
+					var k = await scegli_opzione(i, "Quale Porta?", op)
+					if k == null or k == "basta":
+						break
+					corridoi[k].porta = "aperta" if corridoi[k].porta == "chiusa" else "chiusa"
+			else:
+				var prima: String = p.pos
+				p.pos = sc
+				await usa_stanza(i, true)
+				if p.pos == sc:
+					p.pos = prima
+		"karcher":
+			var opz = []
+			if stanze[p.pos].fuoco:
+				opz.append({"id": "f", "testo": "Scarta l'Incendio"})
+			if not intrusi_in(p.pos).is_empty():
+				opz.append({"id": "r", "testo": "Respingi 1 Intruso"})
+			var sc = await scegli_opzione(i, "Idropulitrice:", opz, true)
+			if sc == "f":
+				stanze[p.pos].fuoco = false
+			elif sc == "r":
+				await respingi(intruso_da_id(await scegli_opzione(i, "Quale Intruso?", op_intrusi_stanza(p.pos))), i)
+			else:
+				return false
+			o.guasto = true
 		"fire_extinguisher":
 			var c = await scegli_opzione(i, "Estintore:", [{"id": "fuoco", "testo": "Scarta l'Incendio della stanza"}, {"id": "respingi", "testo": "Respingi 1 Intruso"}], true)
 			if c == "fuoco":
@@ -614,6 +698,8 @@ func usa_oggetto(i: int, o: Dictionary) -> bool:
 func stanza_usabile(i: int, s: String, forza := false) -> bool:
 	if not stanze.has(s):
 		return false
+	if lander == "atterrato" and lander_stanza == s:
+		return true
 	if stanze[s].guasto and not forza:
 		return false
 	var id: String = stanze[s].def
@@ -635,10 +721,18 @@ func usa_stanza(i: int, forza := false) -> bool:
 	var s: String = p.pos
 	var id: String = stanze[s].def
 	info("%s usa %s." % [p.nome, nome_stanza(s)])
+	# Lander fatto atterrare dal Pilota in un'altra stanza: ci si sale come dalla Zona d'atterraggio
+	if lander == "atterrato" and lander_stanza == s and id != "landing_zone":
+		if await si_no(i, "Il Lander è atterrato qui: tiri per il Rumore e sali a bordo?"):
+			await tiro_rumore(i)
+			if p.stato == "attivo" and intrusi_in(s).is_empty():
+				p.stato = "lander"
+				info("%s sale sul Lander." % p.nome)
+			return true
 	match id:
 		"landing_zone":
 			var op = [{"id": "rif", "testo": "Riempi la Cintura tattica"}]
-			if lander == "atterrato":
+			if lander == "atterrato" and lander_stanza == s:
 				op.append({"id": "sali", "testo": "Tira per il Rumore e sali sul Lander"})
 			var c = await scegli_opzione(i, "Zona d'atterraggio:", op, true)
 			if c == "rif":
@@ -1051,6 +1145,53 @@ func carta_giocabile(i: int, c: Dictionary) -> bool:
 		"headshot":
 			return carte_pagabili(p).size() >= 2 and armi(p).any(func(a): return a.id == "sniper_rifle" and not a.guasto and munizioni_arma(p, a) > 0) \
 				and stanze_vicine(p.pos).any(func(v): return not intrusi_in(v).is_empty())
+		"nerves_of_steel", "inconspicuous":
+			return false
+		"taking_aim":
+			return (not intrusi_in(p.pos).is_empty() and armi(p).any(func(a): return arma_a_distanza_pronta(p, a))) \
+				or (armi(p).any(func(a): return pronta_raffica(p, a)) and corridoi_di(p.pos).any(func(k): return not porta_chiusa(k)))
+		"fanning":
+			return armi(p).any(func(a): return a.id == "old_six_shooter" and munizioni_arma(p, a) > 0)
+		"fistful_of_bullets":
+			return armi(p).any(func(a): return a.id == "old_six_shooter")
+		"bash_with_barrel":
+			return not intrusi_in(p.pos).is_empty() and armi(p).any(func(a): return a.id == "old_six_shooter")
+		"authority":
+			return pg.any(func(q): return q.i != i and q.stato == "attivo" and (q.pos == p.pos or q.pos in stanze_vicine(p.pos)))
+		"piloting":
+			return robot.pos == p.pos or (lander == "atterrato" and lander_stanza == p.pos) or lander == "volo"
+		"connection":
+			return ha_computer(p.pos) or robot.pos == p.pos
+		"reconnaissance":
+			return corridoi_di(p.pos).any(func(k): return inesplorato(k) and puo_attraversare(i, k))
+		"scavenging":
+			return icone_oggetto(p.pos) != ""
+		"adrenaline_c":
+			return not intrusi_in(p.pos).is_empty()
+		"technical_corridors":
+			return icone_oggetto(p.pos).contains("G") and carte_pagabili(p).size() >= 2
+		"full_auto":
+			return armi(p).any(func(a): return a.id == "soldier_gun" and arma_a_distanza_pronta(p, a))
+		"risk_assessment", "intranet":
+			return ha_computer(p.pos)
+		"blocking_access":
+			return ha_computer(p.pos)
+		"override":
+			return ha_computer(p.pos) or armi(p).any(func(a): return a.id == "smart_gun" and a.guasto)
+		"weird_metabolism":
+			return p.mano.any(func(c2): return c2.k == "contam") or stanze[p.pos].def == "nest"
+		"jury_rigging":
+			return carte_pagabili(p).size() >= 2 and tutti_oggetti(p).any(func(o): return o.get("mazzo", "") == "G")
+		"desperate_attack":
+			return not intrusi_in(p.pos).is_empty()
+		"distraction":
+			return not tutti_oggetti(p).is_empty() or p.cintura.any(func(g): return g != null)
+		"vents":
+			return carte_pagabili(p).size() >= 2
+		"overmind":
+			return carte_pagabili(p).size() >= 2 and p.get("tessuti", 0) > 0
+		"vivisection":
+			return p.armatura != null and p.armatura.id == "probe_arm" and (not intrusi_in(p.pos).is_empty() or p.armatura.guasto)
 		"takeover":
 			return pg.any(func(q): return q.i != i and q.stato == "attivo" and q.get("connessione", false) and Mappa.sezione(q.pos) == Mappa.sezione(p.pos))
 	return true
@@ -1217,6 +1358,422 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 				ok = await esegui_comando(i, c.id)
 			else:
 				ok = false
+		"fanning":
+			var arma = armi(p).filter(func(a): return a.id == "old_six_shooter")[0]
+			while munizioni_arma(p, arma) > 0:
+				var op = []
+				for x in intrusi_in(p.pos):
+					op.append({"id": "x%d" % x.id, "testo": "1 Colpo a %s nella stanza" % NOME_INTRUSO[x.t]})
+				for k in ordina_corridoi(corridoi_di(p.pos)):
+					if not porta_chiusa(k) and not intrusi_corr(k).is_empty():
+						op.append({"id": k, "testo": "1 Colpo nel Corridoio verso " + (nome_stanza(altro_capo(k, p.pos)) if stanze.has(altro_capo(k, p.pos)) else "zona inesplorata"), "corr": k})
+				if op.is_empty():
+					break
+				op.append({"id": "basta", "testo": "Basta così (Proiettili: %d)" % munizioni_arma(p, arma)})
+				var sc = await scegli_opzione(i, "Fuoco a ventaglio: dove spari il prossimo Proiettile?", op)
+				if sc == null or sc == "basta":
+					break
+				spendi_munizioni(p, arma)
+				if str(sc).begins_with("x"):
+					await infliggi(intruso_da_id(int(str(sc).substr(1))), 1, i)
+				else:
+					await colpi_corridoio(sc, 1, i)
+		"fistful_of_bullets":
+			var arma = armi(p).filter(func(a): return a.id == "old_six_shooter")[0]
+			arma.proiettili = mini(6, int(arma.get("proiettili", 0)) + 1)
+			var posti = 6 - int(arma.proiettili)
+			if posti > 0 and carte_pagabili(p).size() > 0:
+				var lst = await chiedi(i, "carte", {"testo": "Per un pugno di proiettili: scarta carte per aggiungere Proiettili (max %d)." % posti, "n": mini(posti, carte_pagabili(p).size()), "min": 0, "filtro": carte_pagabili(p)})
+				if lst != null and not lst.is_empty():
+					var n: int = lst.size()
+					await scarta_indici(i, lst)
+					arma.proiettili = mini(6, int(arma.proiettili) + n)
+			info("La Vecchia sei colpi ha %d Proiettili." % arma.proiettili)
+		"bash_with_barrel":
+			var x = intruso_da_id(await scegli_opzione(i, "Chi colpisci con la canna?", op_intrusi_stanza(p.pos)))
+			var arma = armi(p).filter(func(a): return a.id == "old_six_shooter")[0]
+			await corpo_a_corpo(i, x, arma, {"gratis": true})
+		"authority":
+			var opp = []
+			for q in pg:
+				if q.i != i and q.stato == "attivo" and (q.pos == p.pos or q.pos in stanze_vicine(p.pos)):
+					opp.append({"id": q.i, "testo": q.nome})
+			var j = await scegli_opzione(i, "A chi dai l'ordine?", opp, true)
+			if j == null:
+				ok = false
+			elif not await reazione_comando(int(j)):
+				await ordina_azione(i, int(j))
+		"piloting":
+			var opz = []
+			if robot.pos == p.pos or (lander == "atterrato" and lander_stanza == p.pos):
+				opz.append({"id": "r", "testo": "Tira il dado Raffica in un Corridoio adiacente"})
+			if lander == "volo":
+				opz.append({"id": "l", "testo": "Sposta il Lander di 1 casella (ora al round %d)" % lander_round})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "r":
+				var k = await scegli_opzione(i, "In quale Corridoio?", op_corridoi(p.pos, func(z): return not porta_chiusa(z)), true)
+				if k == null:
+					ok = false
+				else:
+					var v = DADO_RAFFICA[rng.randi_range(0, 5)]
+					dado.emit("raffica", v)
+					var n: int = 4 if v is String else int(v)
+					info("Pilotaggio: %d Colpi nel Corridoio." % n)
+					await colpi_corridoio(k, n, i)
+			elif sc == "l":
+				var d = await scegli_opzione(i, "In che direzione?", [{"id": -1, "testo": "Prima (round %d)" % (lander_round - 1)}, {"id": 1, "testo": "Dopo (round %d)" % (lander_round + 1)}])
+				lander_round = clampi(lander_round + int(d), round + 1, ULTIMO_ROUND)
+				info("Il Lander arriverà al round %d." % lander_round)
+			else:
+				ok = false
+		"connection":
+			var opz = []
+			if ha_computer(p.pos) and robot_attivabile(i):
+				opz.append({"id": "r", "testo": "Attiva il Robot ovunque sia"})
+			if (robot.pos == p.pos or ha_computer(p.pos)) and stanza_usabile(i, p.pos):
+				opz.append({"id": "s", "testo": "Usa la Stanza"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "r":
+				ok = await attiva_robot(i)
+			elif sc == "s":
+				ok = await usa_stanza(i)
+			else:
+				ok = false
+		"reconnaissance":
+			var lst = op_corridoi(p.pos, func(k): return inesplorato(k) and puo_attraversare(i, k))
+			var k = await scegli_opzione(i, "Attraverso quale Corridoio inesplorato?", lst, true)
+			if k == null:
+				ok = false
+			else:
+				# si guardano 2 carte Esplorazione: quella scelta va in cima al mazzo, l'altra torna nel mazzo
+				var a1 = pesca_da("esplorazione")
+				var a2 = pesca_da("esplorazione")
+				var scelta = a1
+				if a1 != null and a2 != null:
+					var op = []
+					for e in [a1, a2]:
+						op.append({"id": [a1, a2].find(e), "testo": "Esplorazione: " + testo_esplorazione(e)})
+					var w = await scegli_opzione(i, "Ricognizione: quale carta Esplorazione usi?", op)
+					scelta = a1 if int(w) == 0 else a2
+					var altra = a2 if scelta == a1 else a1
+					mazzi.esplorazione.append(altra)
+					mescola(mazzi.esplorazione)
+				if scelta != null:
+					mazzi.esplorazione.push_front(scelta)
+				await muovi(i, k)
+		"scavenging":
+			await cerca(i, icone_oggetto(p.pos), 2)
+		"adrenaline_c":
+			pesca(i, 2)
+		"fight_fire":
+			var opz = []
+			if stanze[p.pos].fuoco:
+				opz.append({"id": "via", "testo": "Scarta l'Incendio"})
+			if not tutti_oggetti(p).is_empty() or p.cintura.any(func(g): return g != null):
+				opz.append({"id": "metti", "testo": "Scarta 1 Oggetto o 1 segnalino per mettere un Incendio"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "via":
+				stanze[p.pos].fuoco = false
+			elif sc == "metti":
+				ok = await scarta_oggetto_o_gettone(i)
+				if ok:
+					metti_fuoco(p.pos)
+			else:
+				ok = false
+		"technical_corridors":
+			var op = op_stanze(func(z): return z != p.pos and icone_oggetto(z).contains("G") and not (stanze[z].def == "hibernatorium" and not hib_scoperto))
+			var z = await scegli_opzione(i, "Corridoi tecnici: in quale Stanza ti sposti?", op, true)
+			if z == null or not await paga(i, 1):
+				ok = false
+			else:
+				p.pos = z
+				info("%s passa dai corridoi tecnici e sbuca in %s." % [p.nome, nome_stanza(z)])
+				p.passato = true
+				p.azioni = 2
+		"full_auto":
+			var arma = armi(p).filter(func(a): return a.id == "soldier_gun")[0]
+			while arma_a_distanza_pronta(p, arma):
+				var op = op_corridoi(p.pos, func(k): return not porta_chiusa(k))
+				op.append({"id": "basta", "testo": "Basta così"})
+				var k = await scegli_opzione(i, "Raffica continua: in quale Corridoio?", op)
+				if k == null or k == "basta":
+					break
+				await raffica(i, arma, k)
+		"risk_assessment":
+			if mazzi.eventi.is_empty():
+				info("Il mazzo Eventi è vuoto.")
+			else:
+				var e = mazzi.eventi[0]
+				if await si_no(i, "Valutazione dei rischi: il prossimo Evento è «%s». Lo metti in fondo al mazzo?" % e.nome):
+					mazzi.eventi.pop_front()
+					mazzi.eventi.append(e)
+					info("%s sposta in fondo una carta Evento." % p.nome)
+		"blocking_access":
+			var opz = []
+			if stanza_usabile(i, p.pos):
+				opz.append({"id": "s", "testo": "Usa la Stanza"})
+			opz.append({"id": "g", "testo": "Metti un Malfunzionamento in un'altra Stanza con Computer"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "s":
+				ok = await usa_stanza(i)
+			elif sc == "g":
+				var z = await scegli_opzione(i, "In quale Stanza?", op_stanze(func(q): return q != p.pos and ha_computer(q)), true)
+				if z == null:
+					ok = false
+				else:
+					metti_guasto(z)
+			else:
+				ok = false
+		"intranet":
+			ok = await usa_stanza_remota(i, func(z): return ha_computer(z))
+		"defense_plan":
+			var sc = await scegli_opzione(i, c.nome, [{"id": "s", "testo": "Metti fino a 3 segnalini Sicurezza"}, {"id": "r", "testo": "Scarta 1 carta: rinforza un Corridoio vuoto adiacente"}], true)
+			if sc == "s":
+				metti_sicurezza(p.pos, 3)
+			elif sc == "r":
+				ok = await paga(i, 1) and await rinforza(i, func(k): return p.pos in Mappa.estremi(k))
+			else:
+				ok = false
+		"stun":
+			var opz = []
+			for q in pg:
+				if q.i != i and q.stato == "attivo" and q.pos == p.pos and carte_pagabili(q).size() <= 3 and modo != "coop":
+					opz.append({"id": "p%d" % q.i, "testo": "Stordisci " + q.nome})
+			if not intrusi_in(p.pos).is_empty():
+				opz.append({"id": "r", "testo": "Malfunzionamento sull'Arma e 1 Contaminazione: Respingi 1 Intruso"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "r":
+				var arm = armi(p)
+				if not arm.is_empty():
+					await guasta_oggetto(i, arm[0])
+				aggiungi_contaminazione(i, 1)
+				var x = intruso_da_id(await scegli_opzione(i, "Quale Intruso respingi?", op_intrusi_stanza(p.pos)))
+				await respingi(x, i)
+			elif sc != null:
+				var j = int(str(sc).substr(1))
+				var q2: Dictionary = pg[j]
+				q2.scarti.append_array(q2.mano.filter(func(c2): return c2.k == "azione"))
+				q2.mano = q2.mano.filter(func(c2): return c2.k != "azione")
+				q2.passato = true
+				info("%s stordisce %s, che passa." % [p.nome, q2.nome])
+			else:
+				ok = false
+		"override":
+			var opz = []
+			if ha_computer(p.pos) and not supporto_rimosso:
+				for z in ["A", "B", "C"]:
+					opz.append({"id": z, "testo": ("Spegni" if supporto[z] else "Accendi") + " il Supporto vitale " + z})
+			for a in armi(p):
+				if a.id == "smart_gun" and a.guasto:
+					opz.append({"id": "g", "testo": "Scarta il Malfunzionamento dalla Pistola intelligente"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "g":
+				for a in armi(p):
+					if a.id == "smart_gun":
+						a.guasto = false
+			elif sc != null:
+				supporto[sc] = not supporto[sc]
+				info("Supporto vitale %s %s." % [sc, "ATTIVO" if supporto[sc] else "inattivo"])
+			else:
+				ok = false
+		"neural_link":
+			var opz = []
+			if robot_attivabile(i):
+				opz.append({"id": "r", "testo": "Attiva il Robot ovunque sia"})
+			for a in armi(p):
+				if a.id == "smart_gun" and a.guasto:
+					opz.append({"id": "g", "testo": "Scarta il Malfunzionamento dalla Pistola intelligente"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "r":
+				ok = await attiva_robot(i)
+			elif sc == "g":
+				for a in armi(p):
+					if a.id == "smart_gun":
+						a.guasto = false
+			else:
+				ok = false
+		"weird_metabolism":
+			var opz = []
+			if p.mano.any(func(c2): return c2.k == "contam"):
+				opz.append({"id": "c", "testo": "Scarta 1 Contaminazione per pescare 2 carte"})
+			if stanze[p.pos].def == "nest":
+				opz.append({"id": "s", "testo": "Recupera 2 Salute"})
+				if not p.ferite.is_empty():
+					opz.append({"id": "f", "testo": "Scarta 1 Ferita grave"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			match str(sc):
+				"c":
+					for c2 in p.mano:
+						if c2.k == "contam":
+							p.mano.erase(c2)
+							p.scarti.append(c2)
+							break
+					pesca(i, 2)
+				"s":
+					recupera_salute(i, 2)
+				"f":
+					await scarta_ferita(i)
+				_:
+					ok = false
+		"sensitive_hearing":
+			var sez = Mappa.sezione(p.pos)
+			var con = ordina_corridoi(corridoi.keys().filter(func(k): return corridoi[k].seg and Mappa.estremi(k).any(func(z): return Mappa.sezione(z) == sez)))
+			var senza = ordina_corridoi(corridoi.keys().filter(func(k): return not corridoi[k].seg and intrusi_corr(k).is_empty() and Mappa.estremi(k).any(func(z): return Mappa.sezione(z) == sez)))
+			var opz = []
+			if not con.is_empty():
+				opz.append({"id": "via", "testo": "Scarta un segnalino Rumore"})
+			if not senza.is_empty():
+				opz.append({"id": "metti", "testo": "Metti un segnalino Rumore"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			var lst = con if sc == "via" else senza
+			if sc == null:
+				ok = false
+			else:
+				var op = []
+				for k in lst:
+					op.append({"id": k, "testo": "Corridoio %s - %s" % [nome_estremo(Mappa.estremi(k)[0]), nome_estremo(Mappa.estremi(k)[1])], "corr": k})
+				var k = await scegli_opzione(i, "Quale Corridoio?", op, true)
+				if k == null:
+					ok = false
+				else:
+					corridoi[k].seg = sc == "metti"
+		"clean_up":
+			var opz = []
+			if stanze[p.pos].guasto:
+				opz.append({"id": "g", "testo": "Scarta il Malfunzionamento della stanza"})
+			if stanze[p.pos].fuoco:
+				opz.append({"id": "f", "testo": "Scarta l'Incendio della stanza"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "g":
+				stanze[p.pos].guasto = false
+			elif sc == "f":
+				stanze[p.pos].fuoco = false
+			else:
+				ok = false
+		"it_should_work":
+			var opz = []
+			if stanza_usabile(i, p.pos, true):
+				opz.append({"id": "s", "testo": "Usa la Stanza (anche con un Malfunzionamento)"})
+			for o in tutti_oggetti(p):
+				if o.guasto:
+					opz.append({"id": "o%d" % tutti_oggetti(p).find(o), "testo": "Scarta il Malfunzionamento da " + o.nome})
+			if robot.guasto:
+				opz.append({"id": "r", "testo": "Scarta il Malfunzionamento dal Robot"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "s":
+				ok = await usa_stanza(i, true)
+			elif sc == "r":
+				robot.guasto = false
+			elif sc != null:
+				tutti_oggetti(p)[int(str(sc).substr(1))].guasto = false
+			else:
+				ok = false
+		"jury_rigging":
+			var gialli = tutti_oggetti(p).filter(func(o): return o.get("mazzo", "") == "G")
+			var op = []
+			for o in gialli:
+				op.append({"id": gialli.find(o), "testo": o.nome})
+			var w = await scegli_opzione(i, "Quale Oggetto giallo scarti?", op, true)
+			if w == null or not await paga(i, 1):
+				ok = false
+			else:
+				scarta_oggetto(i, gialli[int(w)])
+				var pescati = []
+				for t in 3:
+					var x = pesca_da("supporto")
+					if x != null:
+						pescati.append(x)
+				if not pescati.is_empty():
+					var op2 = []
+					for e in pescati:
+						op2.append({"id": pescati.find(e), "testo": e.nome + " - " + e.testo, "img": e.img})
+					var k = int(await scegli_opzione(i, "Quale Equipaggiamento di supporto tieni?", op2))
+					await ottieni_oggetto(i, pescati[k])
+		"desperate_attack":
+			var x = intruso_da_id(await scegli_opzione(i, "Quale Intruso?", op_intrusi_stanza(p.pos)))
+			if not await infliggi(x, 2, i):
+				var a = null
+				var m = armi(p).filter(func(o): return "mischia" in o.tratti and not o.guasto)
+				if not m.is_empty():
+					a = m[0]
+				await corpo_a_corpo(i, x, a, {"scarta_oggetto": true})
+		"obstinate":
+			var opz = [{"id": "p", "testo": "Pesca %d carte" % (1 + p.ferite.size())}]
+			if not p.ferite.is_empty() and not tutti_oggetti(p).is_empty():
+				opz.append({"id": "f", "testo": "Scarta 1 Oggetto per scartare 1 Ferita grave"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "p":
+				pesca(i, 1 + p.ferite.size())
+			elif sc == "f":
+				ok = await scarta_un_oggetto(i)
+				if ok:
+					await scarta_ferita(i)
+			else:
+				ok = false
+		"vents":
+			var op = op_stanze(func(z): return z != p.pos and not (stanze[z].def == "hibernatorium" and not hib_scoperto))
+			var z = await scegli_opzione(i, "Condotti: in quale Stanza sbuchi?", op, true)
+			if z == null or not await paga(i, 1):
+				ok = false
+			else:
+				stanze[p.pos].sic = 0
+				stanze[z].sic = 0
+				info("%s striscia nei condotti..." % p.nome)
+				var finto = {"id": -1, "t": "adulto", "st": p.pos, "co": "", "colpi": 0}
+				var cc2 = pesca_da("attacchi")
+				if cc2 != null:
+					info("Nei condotti qualcosa attacca %s: %s." % [p.nome, cc2.nome], "pericolo")
+					scarti.attacchi.append(cc2)
+					intrusi.append(finto)
+					await risolvi_attacco(cc2.adulto, finto, i)
+					intrusi.erase(finto)
+				if p.stato == "attivo":
+					p.pos = z
+					info("%s sbuca in %s." % [p.nome, nome_stanza(z)])
+					for x in intrusi_in(z):
+						await attacco(x, i)
+		"distraction":
+			ok = await scarta_oggetto_o_gettone(i)
+			if ok:
+				ok = await azione_muovi(i, {"previeni": 99})
+		"overmind":
+			var sez = Mappa.sezione(p.pos)
+			var op = []
+			for x in intrusi:
+				var dove: String = x.st if x.st != "" else x.co
+				if x.st != "" and Mappa.sezione(x.st) == sez:
+					op.append({"id": x.id, "testo": NOME_INTRUSO[x.t] + " in " + nome_stanza(x.st), "stanza": x.st})
+			var xid = await scegli_opzione(i, "Mente superiore: quale Intruso sposti?", op, true)
+			if xid == null or not await paga(i, 1):
+				ok = false
+			else:
+				p.tessuti -= 1
+				var x = intruso_da_id(xid)
+				var op2 = op_corridoi(x.st, func(k): return not porta_chiusa(k))
+				var k = await scegli_opzione(i, "In quale Corridoio lo mandi?", op2, true)
+				if k != null:
+					x.st = ""
+					x.co = k
+					x.colpi = 0
+					info("L'Intruso si ritira nel Corridoio.")
+		"vivisection":
+			var opz = []
+			if not intrusi_in(p.pos).is_empty() and not p.armatura.guasto:
+				opz.append({"id": "v", "testo": "%d Colpi e Corpo a corpo con il Braccio sonda" % p.get("tessuti", 0)})
+			if p.armatura.guasto:
+				opz.append({"id": "g", "testo": "Scarta il Malfunzionamento dal Braccio sonda"})
+			var sc = await scegli_opzione(i, c.nome, opz, true)
+			if sc == "v":
+				var x = intruso_da_id(await scegli_opzione(i, "Quale Intruso?", op_intrusi_stanza(p.pos)))
+				if not await infliggi(x, p.get("tessuti", 0), i):
+					await corpo_a_corpo(i, x, p.armatura)
+			elif sc == "g":
+				p.armatura.guasto = false
+			else:
+				ok = false
+		"field_experience":
+			p.tessuti = p.get("tessuti", 0) + 1
+			info("%s ha ora %d Tessuti." % [p.nome, p.tessuti])
 		"uav_autodestruction":
 			var sc = await scegli_opzione(i, c.nome, [{"id": "m", "testo": "Muovi l'UAV fino a 4 volte"}, {"id": "b", "testo": "Fai esplodere l'UAV (%s)" % nome_stanza(uav.pos)}], true)
 			if sc == "m":
@@ -1534,6 +2091,84 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 		p.scarti.append(c)
 	else:
 		p.mano.append(c)
+	return ok
+
+# ---------- Origini dell'Appaltatore ----------
+
+func scarta_una_carta(i: int) -> void:
+	var p: Dictionary = pg[i]
+	var lst = carte_pagabili(p)
+	if lst.is_empty():
+		return
+	await paga(i, 1)
+
+func scarta_indici(i: int, lst: Array) -> void:
+	var p: Dictionary = pg[i]
+	var l = lst.duplicate()
+	l.sort()
+	l.reverse()
+	for j in l:
+		p.scarti.append(p.mano[j])
+		p.mano.remove_at(j)
+
+func scarta_un_oggetto(i: int) -> bool:
+	var lst = tutti_oggetti(pg[i])
+	if lst.is_empty():
+		return false
+	var op = []
+	for o in lst:
+		op.append({"id": lst.find(o), "testo": o.nome})
+	var k = await scegli_opzione(i, "Quale Oggetto scarti?", op, true)
+	if k == null:
+		return false
+	scarta_oggetto(i, lst[int(k)])
+	return true
+
+func scarta_oggetto_o_gettone(i: int) -> bool:
+	var p: Dictionary = pg[i]
+	var op = []
+	var lst = tutti_oggetti(p)
+	for o in lst:
+		op.append({"id": "o%d" % lst.find(o), "testo": "Oggetto: " + o.nome})
+	for j in 4:
+		var g = p.cintura[j]
+		if g != null:
+			op.append({"id": "g%d" % j, "testo": "Segnalino: " + {"M": "Munizioni", "G": "Granata", "O": "Ossigeno", "K": "Medikit"}[g.t]})
+	var k = await scegli_opzione(i, "Cosa scarti?", op, true)
+	if k == null:
+		return false
+	if str(k).begins_with("o"):
+		scarta_oggetto(i, lst[int(str(k).substr(1))])
+	else:
+		p.cintura[int(str(k).substr(1))] = null
+	return true
+
+func nome_estremo(z: String) -> String:
+	return nome_stanza(z) if stanze.has(z) else "zona inesplorata"
+
+func testo_esplorazione(e: Dictionary) -> String:
+	var parti = []
+	if e.rumore.size() > 0:
+		parti.append("Rumore in %d Corridoi" % e.rumore.size())
+	for t in e.stanza:
+		parti.append({"guasto": "Malfunzionamento", "incendio": "Incendio"}.get(t, t))
+	for t in e.ingresso:
+		parti.append({"pericolo": "Pericolo", "silenzio": "Silenzio", "melma": "Melma", "rumore": "Rumore"}.get(t, str(t)))
+	return ", ".join(parti) if not parti.is_empty() else "nessun effetto"
+
+## usa una Stanza diversa dalla propria (Intranet, Codici trucco)
+func usa_stanza_remota(i: int, filtro: Callable) -> bool:
+	var p: Dictionary = pg[i]
+	var vietate = ["hibernatorium", "escape_shuttle", "landing_zone", "nest", "surgery", "emergency"]
+	var op = op_stanze(func(z): return z != p.pos and filtro.call(z) and not stanze[z].def in vietate and not stanze[z].guasto)
+	var z = await scegli_opzione(i, "Quale Stanza usi a distanza?", op, true)
+	if z == null:
+		return false
+	var prima: String = p.pos
+	p.pos = z
+	var ok = await usa_stanza(i)
+	if p.pos == z:
+		p.pos = prima
 	return ok
 
 # ---------- Squadra di supporto: UAV, Connessione ----------

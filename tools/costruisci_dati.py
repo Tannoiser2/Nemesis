@@ -82,6 +82,31 @@ for p, lst in az.items():
         for k, v in base.items():
             c.setdefault(k, v)
 out['azioni'] = az
+# origini dell'Appaltatore (espansione): 5 carte proprie al posto di quelle del Consulente, arma e oggetto propri
+co = leggi('contractor.json')
+# definizioni già presenti nei mazzi dei personaggi (per le carte con lo stesso id)
+noti = {}
+for lst in az.values():
+    for c in lst:
+        if 'nome' in c and c['id'] not in noti:
+            noti[c['id']] = {k: v for k, v in c.items() if k in ('nome', 'testo', 'reazione', 'testo_reazione')}
+origini = []
+for o in co['origini']:
+    o = dict(o)
+    if o['id'] != 'consultant':
+        lst = []
+        for k, c in enumerate(o['carte']):
+            c = dict(c)
+            base = dict(noti.get(c['id'], {}))
+            base.update(comuni.get(c['id'], {}))
+            base.update(co['comuni'].get(c['id'], {}))
+            for kk, v in base.items():
+                c.setdefault(kk, v)
+            c['img'] = 'contr_%s_%02d' % (o['id'], k)
+            lst.append(c)
+        o['carte'] = lst
+    origini.append(o)
+out['origini_appaltatore'] = origini
 out['personaggi'] = leggi('personaggi.json')
 out['stanze'] = leggi('stanze.json')
 out['corridoi'] = leggi('corridoi.json')
@@ -113,6 +138,12 @@ for n in sorted(usate):
     if os.path.exists(dst):
         continue
     im = Image.open(src).convert('RGB')
+    # armi e oggetti pesanti delle origini: la carta è stampata di traverso
+    if n.startswith('contr_') and '_ogg' in n:
+        for o in origini:
+            for it in (o.get('arma'), o.get('ogg')):
+                if it and it['img'] == n and it['tipo'] == 'pesante':
+                    im = im.rotate(90, expand=True)
     lato = max(im.size)
     if lato > 760:
         r = 760 / lato

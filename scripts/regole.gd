@@ -70,6 +70,7 @@ var dati_fuori = 0
 var robot_in_reattore_mai = false
 var finita_partita = false
 var esito = {}
+var lander_stanza = Mappa.ATTERRAGGIO   # dove atterra il Lander (il Sistema di manovra orbitale del Pilota può cambiarla)
 var uav = {}                # UAV dell'Operatrice UAV: {"pos": stanza, "pg": indice}; vuoto se non c'è
 var movimento_dest = ""   # stanza di arrivo durante un Movimento (per "Fiuto del sangue")
 
@@ -224,16 +225,41 @@ func prepara(scelte: Array, opzioni: Dictionary) -> void:
 			"mazzo": [], "mano": [], "scarti": [], "larva": false, "stato": "attivo", "passato": false, "obiettivi": [],
 			"scelto": -1, "uova": 0, "dati": false, "azioni": 0, "adrenalina": false, "fuga": "", "contam_fuori": 0,
 			"nome_giocatore": scelte[i].get("nome", def.nome)}
-		for c in D.azioni[def.id]:
+		# origine dell'Appaltatore (espansione): carte, arma e oggetto propri
+		var orig: Dictionary = {}
+		if def.id == "contractor":
+			for o in D.get("origini_appaltatore", []):
+				if o.id == scelte[i].get("origine", "consultant") and o.id != "consultant":
+					orig = o
+		var carte: Array = D.azioni[def.id]
+		if not orig.is_empty():
+			carte = carte.filter(func(c): return c.img.contains("_s")) + orig.carte
+			p.origine = orig.id
+			p.nome = def.nome + " " + orig.nome
+			p.volto = "contr_" + orig.id
+		for c in carte:
 			var cc: Dictionary = copia(c)
 			cc.k = "azione"
 			cc.pers = def.id
 			p.mazzo.append(cc)
 		mescola(p.mazzo)
-		var arma: Dictionary = nuovo_oggetto(def.arma)
-		p.mani[0] = arma
-		if def.has("arma2"):
-			p.armatura = nuovo_oggetto(def.arma2)
+		if orig.is_empty():
+			p.mani[0] = nuovo_oggetto(def.arma)
+			if def.has("arma2"):
+				p.armatura = nuovo_oggetto(def.arma2)
+		else:
+			var arma: Dictionary = nuovo_oggetto(orig.arma)
+			arma.proiettili = int(orig.arma.get("proiettili", 0))
+			p.mani[0] = arma
+			var it: Dictionary = nuovo_oggetto(orig.ogg)
+			match it.tipo:
+				"armatura":
+					p.armatura = it
+				"pesante":
+					p.mani[1] = it
+				_:
+					p.zaino.append(it)
+		p.tessuti = 0
 		p.connessione = false
 		if def.id == "uav_operator":
 			uav = {"pos": Mappa.ATTERRAGGIO, "pg": i}
@@ -372,6 +398,10 @@ func sicura(s: String) -> bool:
 	return def_stanza(stanze[s].def).get("sempre_sicura", false) or stanze[s].sic > 0
 
 func ha_computer(s: String) -> bool:
+	if corrente >= 0 and corrente < pg.size() and pg[corrente].pos == s and pg[corrente].stato == "attivo":
+		var ar = pg[corrente].armatura
+		if ar != null and ar.id == "wheelchair" and not ar.guasto:
+			return true
 	return stanze.has(s) and def_stanza(stanze[s].def).get("pc", false)
 
 func icone_oggetto(s: String) -> String:
@@ -459,6 +489,11 @@ func aggiungi_ferita(i: int) -> void:
 		if p.armatura.id == "heavy_armor":
 			if await si_no(i, "Armatura pesante: perdere 2 Salute invece di prendere la Ferita grave?"):
 				perdi_salute(i, 2)
+				return
+		if p.armatura.id == "makeshift_armor" and not p.armatura.guasto:
+			if await si_no(i, "Armatura improvvisata: metti un Malfunzionamento e perdi 1 Salute invece di prendere la Ferita grave?"):
+				p.armatura.guasto = true
+				perdi_salute(i, 1)
 				return
 	if p.ferite.size() >= 3:
 		muori(i, "per le troppe Ferite gravi")
@@ -600,11 +635,15 @@ func armi(p: Dictionary) -> Array:
 	for o in p.sotto:
 		if o.id == "bayonet":
 			l.append(o)
+	if p.armatura != null and "mischia" in p.armatura.tratti:
+		l.append(p.armatura)
 	return l
 
 func munizioni_arma(p: Dictionary, a: Dictionary) -> int:
 	if "senza_munizioni" in a.tratti:
 		return 99
+	if "proiettili" in a.tratti:
+		return int(a.get("proiettili", 0))
 	var n = 0
 	for g in a.gettoni:
 		if g != null and g.t == "M":
@@ -624,7 +663,14 @@ func pronta_raffica(p: Dictionary, a: Dictionary) -> bool:
 
 ## spende 1 unità di munizioni (mezzo segnalino)
 func spendi_munizioni(p: Dictionary, a: Dictionary, n := 1) -> void:
+	if "proiettili" in a.tratti:
+		a.proiettili = maxi(0, int(a.get("proiettili", 0)) - n)
+		return
 	if "senza_munizioni" in a.tratti:
+		# Sparachiodi: invece di spendere Munizioni si mette un Malfunzionamento
+		if a.id == "nail_gun":
+			a.guasto = true
+			info("Lo sparachiodi si inceppa.")
 		return
 	for k in n:
 		var fatto = false
@@ -818,12 +864,12 @@ func piazza_intruso(t: String, dove: String, in_corr: bool, attacca := true, ber
 	return x
 
 func controlla_lander_stanza(s: String) -> void:
-	if s != Mappa.ATTERRAGGIO:
+	if s != lander_stanza:
 		return
 	for p in pg:
 		if p.stato == "lander":
 			p.stato = "attivo"
-			p.pos = Mappa.ATTERRAGGIO
+			p.pos = lander_stanza
 			info("%s deve scendere dal Lander: un Intruso è nella Zona d'atterraggio!" % p.nome, "pericolo")
 
 ## un intruso appena entrato (o piazzato) in una stanza con personaggi: segnalino Sicurezza o attacco
@@ -837,6 +883,15 @@ func entra_in_stanza(x: Dictionary, s: String, bersaglio := -1) -> void:
 		info("Il segnalino Sicurezza in %s ferma l'attacco." % nome_stanza(s))
 		return
 	var t = bersaglio if bersaglio in presenti else presenti[0]
+	var ar = pg[t].armatura
+	if ar != null and ar.id == "bloody_camouflage" and not ar.guasto and presenti.size() > 1:
+		var op = []
+		for j in presenti:
+			if j != t:
+				op.append({"id": j, "testo": pg[j].nome})
+		var j = await scegli_opzione(t, "Mimetica insanguinata: chi attacca l'Intruso al tuo posto?", op)
+		info("La mimetica insanguinata di %s inganna l'Intruso." % pg[t].nome)
+		t = int(j)
 	await attacco(x, t)
 
 func rimuovi_intruso(x: Dictionary, perche := "muore") -> void:
@@ -864,6 +919,14 @@ func attacco(x: Dictionary, i: int) -> void:
 		return
 	info("%s attacca %s: %s." % [NOME_INTRUSO[x.t], pg[i].nome, c.nome], "pericolo")
 	await pausa(0.25)
+	var ar = pg[i].armatura
+	if ar != null and ar.id == "soldier_armor" and not ar.guasto and c.get(x.t, c.adulto) != "mancato":
+		if await si_no(i, "Armatura: l'attacco è «%s». Peschi un'altra carta Attacco (devi accettarla)?" % c.nome):
+			scarti.attacchi.append(c)
+			var c2 = pesca_da("attacchi")
+			if c2 != null:
+				c = c2
+				info("Nuovo attacco: %s." % c.nome, "pericolo")
 	var e: String = c.get(x.t, c.adulto)
 	scarti.attacchi.append(c)
 	await risolvi_attacco(e, x, i)
@@ -955,7 +1018,7 @@ func restituisci(t: Dictionary) -> void:
 ## risolve un segnalino Rumore in un corridoio
 func risolvi_rumore(k: String) -> void:
 	corridoi[k].seg = false
-	var t = pesca_sacca()
+	var t = await pesca_sacca_reazione()
 	if t.is_empty():
 		return
 	await pausa(0.2)
@@ -982,10 +1045,40 @@ func risolvi_rumore(k: String) -> void:
 					await attiva_regina()
 	restituisci(t)
 
+## pesca dalla sacca, con la reazione «Esperienza sul campo» della Xenobiologa (scarta 1 Tessuto, rimetti e ripesca)
+func pesca_sacca_reazione() -> Dictionary:
+	var t = pesca_sacca()
+	if t.is_empty():
+		return t
+	for q in pg:
+		if q.stato != "attivo" or q.get("tessuti", 0) <= 0:
+			continue
+		for c in q.mano:
+			if c.k == "azione" and c.get("reazione", "") == "rimetti_sacca":
+				var nome = {"vuoto": "il segnalino vuoto", "larva": "una Larva", "adulto": "un Adulto", "drone": "un Drone", "regina": "la Regina"}.get(t.t, t.t)
+				if await si_no(q.i, "Esperienza sul campo (reazione): dalla sacca esce %s. Scarti 1 Tessuto per rimetterlo e pescarne un altro?" % nome):
+					q.mano.erase(c)
+					q.scarti.append(c)
+					q.tessuti -= 1
+					sacca.append(t)
+					t = pesca_sacca()
+					info("%s rimette il segnalino nella sacca e ne pesca un altro." % q.nome)
+					return t
+				break
+	return t
+
 ## risultato Pericolo del dado Rumore: un intruso piomba nella stanza
 func pericolo(i: int) -> void:
 	var p: Dictionary = pg[i]
-	var t = pesca_sacca()
+	for c in p.mano:
+		if c.k == "azione" and c.get("reazione", "") == "ignora_pericolo":
+			if await si_no(i, "Inosservata (reazione): ignori il Pericolo?"):
+				p.mano.erase(c)
+				p.scarti.append(c)
+				info("%s passa inosservata." % p.nome)
+				return
+			break
+	var t = await pesca_sacca_reazione()
 	if t.is_empty():
 		return
 	info("Pericolo! Qualcosa piomba dal soffitto su %s..." % p.nome, "pericolo")
@@ -1011,6 +1104,11 @@ func tiro_rumore(i: int, scappa := false) -> void:
 	if p.stato != "attivo":
 		return
 	var v = DADO_RUMORE[rng.randi_range(0, 9)]
+	if tutti_oggetti(p).any(func(o): return o.id == "motion_scanner" and not o.guasto) and not carte_pagabili(p).is_empty():
+		if await si_no(i, "Rilevatore di movimento: il Rumore dà %s. Scarti 1 carta per ritirare?" % ("PERICOLO" if v is String else str(v))):
+			await paga(i, 1)
+			v = DADO_RUMORE[rng.randi_range(0, 9)]
+			info("%s ritira il dado Rumore." % p.nome)
 	dado.emit("rumore", v)
 	if v is String:
 		info("%s tira per il Rumore: PERICOLO." % p.nome, "dado")
@@ -1281,6 +1379,12 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 		return
 	info("%s spara con %s a %s." % [p.nome, a.nome, NOME_INTRUSO[x.t]])
 	var extra = 1 if a.id == "auto_shotgun" else 0
+	# armi che spendono sempre 1 Munizione/Proiettile per sparare
+	if a.id in ["old_six_shooter", "soldier_gun"]:
+		spendi_munizioni(p, a)
+	if a.id == "scout_rifle" and munizioni_arma(p, a) > 0 and await si_no(i, "Fucile dell'Esploratrice: spendi 1 Munizione per infliggere 2 Colpi in più?"):
+		spendi_munizioni(p, a)
+		extra += 2
 	if x.t == "larva":
 		rimuovi_intruso(x)
 		return
@@ -1300,13 +1404,26 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 	dado.emit("sparo", v)
 	await pausa(0.3)
 	var ucciso = false
-	if v is String and v == "C":
+	if v is String and v == "C" and a.id == "scientist_pistol":
+		info("Critico, ma la pistola dello Scienziato spende 1 Munizione invece di uccidere.", "dado")
+		spendi_munizioni(p, a)
+	elif v is String and v == "C":
 		info("Colpo critico!", "dado")
 		if x.t == "regina":
 			await colpi_regina(0, true, i)
 		else:
 			rimuovi_intruso(x)
 		ucciso = true
+	elif v is String and v == "M" and a.id in ["old_six_shooter", "mechanic_sawed_off", "soldier_gun"]:
+		info("[proiettili]: con %s è una Ferita mortale!" % a.nome, "dado")
+		if x.t == "regina":
+			await colpi_regina(0, true, i)
+		else:
+			rimuovi_intruso(x)
+		ucciso = true
+	elif v is String and v == "M" and a.id in ["smart_gun", "survivor_favorite"]:
+		info("[proiettili]: %s si inceppa." % a.nome, "dado")
+		a.guasto = true
 	elif v is String and v == "M":
 		info("Troppi proiettili sprecati: si spende 1 Munizione.", "dado")
 		spendi_munizioni(p, a)
@@ -1318,10 +1435,20 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 			val += 1
 		if a.id == "hand_cannon":
 			val -= 1
+		if a.id == "smart_gun":
+			val -= 2
 		info("Sparo: %d (Colpi sull'Intruso: %d)." % [val, x.colpi], "dado")
 		if x.t != "regina" and val <= x.colpi:
 			rimuovi_intruso(x)
 			ucciso = true
+	if ucciso and a.id == "sentry_smg":
+		pesca(i, 1)
+		info("Mitraglietta della Sentinella: %s pesca 1 carta." % p.nome)
+	if a.id == "pilot_shotgun":
+		for y in intrusi_in(p.pos):
+			await infliggi(y, 1, i)
+		if not intrusi_in(p.pos).is_empty():
+			info("Il fucile a pompa del Pilota colpisce tutti gli Intrusi nella stanza.")
 	if not ucciso and intrusi.has(x) and a.id == "carbine" and x.t != "regina":
 		x.colpi += 1
 		info("La carabina infligge 1 Colpo in più.")
@@ -1351,8 +1478,21 @@ func raffica(i: int, a: Dictionary, k: String, gratis := false) -> void:
 		n = 2
 	if a.id in ["hand_cannon", "handgun"]:
 		n = maxi(0, n - 1)
-	if a.id == "pdw" and speciale:
+	if a.id in ["pdw", "xeno_gun"] and speciale:
 		n = 1
+	if a.id == "old_six_shooter":
+		n = 1
+	if a.id == "soldier_gun" and n == 1:
+		n = 2
+	if a.id == "lab_rat_gun" and (n == 3 or n == 4):
+		n = 2
+	if a.id == "survivor_favorite":
+		n += 1
+	if speciale and a.id in ["smart_gun", "survivor_favorite"]:
+		a.guasto = true
+		info("%s si inceppa." % a.nome)
+	if speciale and a.id == "xeno_gun" and eff != null:
+		await eff.scarta_una_carta(i)
 	info("%s spara una Raffica con %s: %d Colpi%s." % [p.nome, a.nome, n, " e [!]" if speciale else ""], "dado")
 	await colpi_corridoio(k, n, i)
 	if speciale and eff != null:
@@ -1388,9 +1528,12 @@ func granata(i: int, k: String) -> void:
 	await colpi_corridoio(k, n, i)
 
 ## Corpo a corpo
-func corpo_a_corpo(i: int, x: Dictionary, a = null) -> void:
+func corpo_a_corpo(i: int, x: Dictionary, a = null, op_extra := {}) -> void:
 	var p: Dictionary = pg[i]
 	aggiungi_contaminazione(i, 1)
+	if a != null and a.id == "probe_arm" and not a.guasto:
+		p.tessuti = p.get("tessuti", 0) + 1
+		info("%s preleva 1 Tessuto (%d)." % [p.nome, p.tessuti])
 	if not intrusi.has(x) or p.stato != "attivo":
 		return
 	info("%s attacca in corpo a corpo %s." % [p.nome, NOME_INTRUSO[x.t]])
@@ -1428,12 +1571,20 @@ func corpo_a_corpo(i: int, x: Dictionary, a = null) -> void:
 				rimuovi_intruso(x)
 				ucciso = true
 	if not ucciso and intrusi.has(x) and p.stato == "attivo":
+		if op_extra.get("gratis", false):
+			info("%s schiva la reazione dell'Intruso." % p.nome)
+			return
 		var arms = armi(p).filter(func(o): return true)
 		var op = [{"id": "subisci", "testo": "Subisci la reazione dell'Intruso"}]
+		if op_extra.get("scarta_oggetto", false) and not tutti_oggetti(p).is_empty():
+			op.append({"id": "oggetto", "testo": "Scarta 1 Oggetto per prevenire l'Attacco"})
 		for o in arms:
 			op.append({"id": arms.find(o), "testo": "Metti un Malfunzionamento su " + o.nome + (" (si distrugge)" if o.guasto else "")})
 		var c = await scegli_opzione(i, "L'Intruso reagisce!", op)
-		if c != null and str(c) != "subisci":
+		if str(c) == "oggetto":
+			if eff != null:
+				await eff.scarta_un_oggetto(i)
+		elif c != null and str(c) != "subisci":
 			await guasta_oggetto(i, arms[int(c)])
 		else:
 			await attacco(x, i)
@@ -1723,7 +1874,7 @@ func calcola_esito() -> Dictionary:
 const VARS_VISTA := ["modo", "round", "lander_round", "lander", "auto_round", "auto_rimossa", "aa", "aa_rimossi",
 	"supporto", "supporto_rimosso", "hib_attivo", "hib_scoperto", "reattore_spento", "distrutta", "stanze", "corridoi",
 	"intrusi", "regina_viva", "regina_colpi", "uova", "nido_distrutto", "robot", "obiettivo_track", "compiti",
-	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti", "uav"]
+	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti", "uav", "lander_stanza"]
 
 ## fotografia dello stato che serve per disegnare il tavolo (senza i mazzi nascosti)
 func stato_vista() -> Dictionary:

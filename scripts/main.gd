@@ -18,7 +18,7 @@ var tema: Theme
 var avvio: Control
 var tavolo: Control
 var mappa: VistaMappa
-var barra: HBoxContainer
+var barra: HFlowContainer
 var pannello_pg: VBoxContainer
 var mano_box: HBoxContainer
 var richiesta_box: PanelContainer
@@ -229,7 +229,7 @@ func aggiorna_avvio() -> void:
 		var h = HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		var tr = TextureRect.new()
-		tr.texture = carica("res://assets/segnalini/ritratto_%s.webp" % s.id)
+		tr.texture = carica("res://assets/segnalini/ritratto_%s.webp" % (s.id if s.get("origine", "consultant") == "consultant" or s.id != "contractor" else "contr_" + s.origine))
 		tr.custom_minimum_size = Vector2(64, 56)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -251,6 +251,21 @@ func aggiorna_avvio() -> void:
 			s.id = id
 			aggiorna_avvio())
 		h.add_child(ob)
+		if s.id == "contractor":
+			# origine dell'Appaltatore (espansione)
+			var oo = OptionButton.new()
+			oo.custom_minimum_size.x = 230
+			oo.add_theme_font_size_override("font_size", 18)
+			var kk = 0
+			for o in dati.get("origini_appaltatore", []):
+				oo.add_item(o.nome, kk)
+				if o.id == s.get("origine", "consultant"):
+					oo.select(kk)
+				kk += 1
+			oo.item_selected.connect(func(x):
+				s.origine = dati.origini_appaltatore[x].id
+				aggiorna_avvio())
+			h.add_child(oo)
 		var tipo_txt = "Computer" if s.ia else ("Telefono / online" if s.get("remoto", false) else "Giocatore qui")
 		var b = bottone(tipo_txt, func():
 			if s.ia:
@@ -306,8 +321,8 @@ func crea_tavolo() -> void:
 	# barra superiore
 	var pb = PanelContainer.new()
 	v.add_child(pb)
-	barra = HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 14)
+	barra = HFlowContainer.new()
+	barra.add_theme_constant_override("h_separation", 14)
 	pb.add_child(barra)
 	# centro: mappa + pannello del personaggio
 	var h = HBoxContainer.new()
@@ -441,7 +456,7 @@ func aggiorna_pannello() -> void:
 	for p in g.pg:
 		var b = Button.new()
 		b.custom_minimum_size = Vector2(76, 60)
-		b.icon = carica("res://assets/segnalini/ritratto_%s.webp" % p.id)
+		b.icon = carica("res://assets/segnalini/ritratto_%s.webp" % p.get("volto", p.id))
 		b.expand_icon = true
 		b.tooltip_text = p.nome
 		var sb = StyleBoxFlat.new()
@@ -473,6 +488,8 @@ func aggiorna_pannello() -> void:
 		extra.append("Dati")
 	if p.get("connessione", false):
 		extra.append("Connessione")
+	if p.get("tessuti", 0) > 0:
+		extra.append("Tessuti %d" % p.tessuti)
 	if p.id == "uav_operator":
 		extra.append("UAV in " + g.nome_stanza(g.uav.pos) if not g.uav.is_empty() else "UAV distrutto")
 	if p.uova > 0:
@@ -608,9 +625,13 @@ func aggiorna_mano() -> void:
 	var in_turno: bool = tipo == "azione" and attesa.pg == i
 	var in_scelta: bool = tipo == "carte" and attesa.pg == i
 	var filtro: Array = attesa.dati.get("filtro", []) if in_scelta else []
+	# le carte si restringono per stare tutte nella fascia della mano (niente barre di scorrimento)
+	var libero: float = get_viewport_rect().size.x - 430.0 - 40.0 - (150.0 if in_scelta else 0.0)
+	var n_carte: int = maxi(1, p.mano.size())
+	var larg: float = clampf((libero - (n_carte - 1) * 8.0) / n_carte, 90.0, 160.0)
 	for j in p.mano.size():
 		var c: Dictionary = p.mano[j]
-		var box = _carta_mano(c, j, in_turno, in_scelta, j in filtro)
+		var box = _carta_mano(c, j, in_turno, in_scelta, j in filtro, larg)
 		mano_box.add_child(box)
 	if in_scelta:
 		var n: int = attesa.dati.get("n", 1)
@@ -619,9 +640,10 @@ func aggiorna_mano() -> void:
 		ok.disabled = carte_scelte.size() < mn or carte_scelte.size() > n
 		mano_box.add_child(ok)
 
-func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezionabile: bool) -> Control:
+func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezionabile: bool, larg := 160.0) -> Control:
+	var k: float = larg / 160.0
 	var box = Control.new()
-	box.custom_minimum_size = Vector2(160, 232)
+	box.custom_minimum_size = Vector2(larg, 232 * k)
 	var b = TextureButton.new()
 	b.ignore_texture_size = true
 	b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
@@ -640,21 +662,21 @@ func _carta_mano(c: Dictionary, j: int, in_turno: bool, in_scelta: bool, selezio
 		sb.content_margin_bottom = 2
 		pn.add_theme_stylebox_override("panel", sb)
 		pn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pn.position = Vector2(0, 118)
-		pn.size = Vector2(160, 114)
+		pn.position = Vector2(0, 118 * k)
+		pn.size = Vector2(larg, 114 * k)
 		var vv = VBoxContainer.new()
 		vv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pn.add_child(vv)
-		var t = etichetta(c.nome.to_upper(), 14, GIALLO, true, 150)
+		var t = etichetta(c.nome.to_upper(), maxi(10, int(14 * k)), GIALLO, true, larg - 10)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vv.add_child(t)
-		var d = etichetta(c.testo, 11, TESTO, false, 150)
+		var d = etichetta(c.testo, maxi(9, int(11 * k)), TESTO, false, larg - 10)
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vv.add_child(d)
 		box.add_child(pn)
 	else:
-		var t = etichetta("CONTAMINAZIONE\n(non si può scartare per pagare)", 13, ROSSO, true, 150)
-		t.position = Vector2(4, 150)
+		var t = etichetta("CONTAMINAZIONE\n(non si può scartare per pagare)", maxi(9, int(13 * k)), ROSSO, true, larg - 10)
+		t.position = Vector2(4, 150 * k)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(t)
 	if in_scelta:
@@ -857,14 +879,19 @@ func prova_automatica(quale: String, args: Array) -> void:
 			foto = a.substr(5)
 	match quale:
 		"avvio":
-			pass
+			for a in args:
+				if a.begins_with("pers="):
+					scelte_avvio = []
+					for id in a.substr(5).split(","):
+						scelte_avvio.append({"id": id, "ia": scelte_avvio.size() > 0, "origine": "captain" if id == "contractor" else "consultant"})
+					aggiorna_avvio()
 		"tavolo", "partita":
 			scelte_avvio = [{"id": "recon", "ia": quale == "partita"}, {"id": "officer", "ia": true}, {"id": "heavy_gun_operator", "ia": true}]
 			for a in args:
 				if a.begins_with("pers="):
 					scelte_avvio = []
 					for id in a.substr(5).split(","):
-						scelte_avvio.append({"id": id, "ia": scelte_avvio.size() > 0 or quale == "partita"})
+						scelte_avvio.append({"id": id, "ia": scelte_avvio.size() > 0 or quale == "partita", "origine": "captain" if id == "contractor" else "consultant"})
 			inizia(7)
 			g.veloce = true
 			var turni = 0

@@ -623,7 +623,7 @@ func _personaggio(q: Dictionary, p: Vector3) -> void:
 	ba.position.y = 0.02
 	ba.material_override = mat(col, 0.7 if r.corrente == q.i else 0.2, 0.4, 0.4)
 	n.add_child(ba)
-	var mesh: Mesh = _modello("pg_" + q.id)
+	var mesh: Mesh = _modello("pg_" + q.id) if not q.has("volto") else null
 	if mesh:
 		# miniatura del modulo (non dipinta): grigia con una velatura del colore del giocatore; ferma, girata verso sud
 		var mi := MeshInstance3D.new()
@@ -644,7 +644,7 @@ func _personaggio(q: Dictionary, p: Vector3) -> void:
 	qm.size = Vector2(0.4, 0.34)
 	sa.mesh = qm
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex("res://assets/segnalini/ritratto_%s.webp" % q.id)
+	m.albedo_texture = tex("res://assets/segnalini/ritratto_%s.webp" % q.get("volto", q.id))
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sa.material_override = m
 	sa.position = Vector3(0, 0.24, 0)

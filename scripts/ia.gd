@@ -88,7 +88,7 @@ func _meta_fuga(r, i: int) -> String:
 	if r.hib_attivo and r.hib_scoperto:
 		opz.append(Mappa.IBERNATORIO)
 	if r.lander == "atterrato" or (r.lander == "volo" and r.lander_round - r.round <= 2 and not r.aa[0]):
-		opz.append(Mappa.ATTERRAGGIO)
+		opz.append(r.lander_stanza)
 	var best = ""
 	var bd = 99
 	for s in opz:
@@ -169,7 +169,8 @@ func scegli_azione(r, i: int, op: Array):
 		return {"tipo": "obiettivo", "k": k}
 	if carte == 0:
 		return {"id": "passa"}
-	if prova_carte and randf() < 0.45:
+	if prova_carte and randf() < 0.45 and p.get("_prove", 0) < 6:
+		p._prove = p.get("_prove", 0) + 1
 		var gioc = []
 		for j in p.mano.size():
 			if r.carta_giocabile(i, p.mano[j]):

@@ -100,6 +100,7 @@ func turno(i: int) -> void:
 	corrente = i
 	turno_di.emit(i)
 	p.azioni = 0
+	p.erase("_prove")
 	p.adrenalina = false
 	cambiato.emit()
 	var limite = 2
@@ -285,6 +286,9 @@ func esegui(i: int, scelta) -> bool:
 
 func passa(i: int) -> void:
 	var p: Dictionary = pg[i]
+	if p.armatura != null and p.armatura.id == "nbc_suit" and not p.armatura.guasto:
+		guadagna_ossigeno(i, 1)
+		info("La tuta NBC dà 1 Ossigeno a %s." % p.nome)
 	# si possono scartare carte (anche Contaminazione) passando
 	if not p.mano.is_empty():
 		var scelte = await chiedi(i, "carte", {"testo": "Passi: scegli le carte da scartare (anche Contaminazioni).", "n": p.mano.size(), "min": 0, "filtro": range(p.mano.size()), "passa": true})

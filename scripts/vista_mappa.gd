@@ -249,7 +249,7 @@ func _disegna_pg(pos: Vector2, p: Dictionary) -> void:
 	var col = Color(p.colore)
 	var morto: bool = p.stato == "morto"
 	draw_circle(pos, 34, Color(0, 0, 0, 0.7))
-	var tx: Texture2D = t("res://assets/segnalini/ritratto_%s.webp" % p.id)
+	var tx: Texture2D = t("res://assets/segnalini/ritratto_%s.webp" % p.get("volto", p.id))
 	if tx:
 		var ts = tx.get_size()
 		var lato = minf(ts.x, ts.y)
