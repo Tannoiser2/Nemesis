@@ -76,3 +76,10 @@ static func dimensione() -> Vector2:
 ## ordine "dall'alto a sinistra, riga per riga" usato dal regolamento per risolvere gli effetti
 static func ordine_lettura(pos: Vector2) -> float:
 	return pos.y * 10000.0 + pos.x
+
+const NOME_DIREZIONE := {"E": "a destra", "W": "a sinistra", "NE": "in alto a destra", "NW": "in alto a sinistra", "SE": "in basso a destra", "SW": "in basso a sinistra"}
+
+## "(in alto a destra)": dove si trova a rispetto a da sulla mappa
+static func dove(da: String, a: String) -> String:
+	var d = direzione(da, a)
+	return " (%s)" % NOME_DIREZIONE[d] if NOME_DIREZIONE.has(d) else ""

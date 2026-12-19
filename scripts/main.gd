@@ -34,6 +34,19 @@ var attesa = {}            # richiesta in corso: {pg, tipo, dati}
 var carte_scelte: Array = []
 var mostra_pg = 0          # personaggio mostrato nel pannello
 var tex = {}
+# --- rete: tavolo che ospita i giocatori online (telefoni o altri schermi) oppure schermo di un ospite
+var rete: Rete
+var par = {}
+var ospite = false          # questo schermo è un giocatore online nella stanza di un altro
+var ospite_slot = -1
+var ospite_req = ""         # richiesta a cui l'ospite ha già risposto
+var ospite_fine = false
+var posti = {}              # slot -> nome di chi si è seduto (telefono o online)
+var req_id = 0
+var da_pubblicare = false
+var t_pubblica = 0.0
+var stanza_box: PanelContainer
+var entra_box: Control
 
 func _ready() -> void:
 	dati = JSON.parse_string(FileAccess.get_file_as_string("res://dati/carte.json"))
@@ -45,7 +58,18 @@ func _ready() -> void:
 	sfondo.color = FONDO
 	sfondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(sfondo)
-	crea_avvio()
+	rete = Rete.new()
+	add_child(rete)
+	rete.evento.connect(_evento_rete)
+	par = rete.parametri()
+	if par.has("s"):
+		crea_entra()
+	else:
+		crea_avvio()
+		if par.get("prova", "") == "online":
+			scelte_avvio = [{"id": "recon", "ia": false, "remoto": true}, {"id": "officer", "ia": true}]
+			modo_avvio = "coop"
+			call_deferred("inizia")
 	var args = OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("prova="):
@@ -224,8 +248,18 @@ func aggiorna_avvio() -> void:
 			s.id = id
 			aggiorna_avvio())
 		h.add_child(ob)
-		var b = bottone("Giocatore umano" if not s.ia else "Computer", func(): s.ia = not s.ia; aggiorna_avvio())
-		b.custom_minimum_size.x = 220
+		var tipo_txt = "Computer" if s.ia else ("Telefono / online" if s.get("remoto", false) else "Giocatore qui")
+		var b = bottone(tipo_txt, func():
+			if s.ia:
+				s.ia = false
+				s.remoto = false
+			elif not s.get("remoto", false):
+				s.remoto = true
+			else:
+				s.remoto = false
+				s.ia = true
+			aggiorna_avvio())
+		b.custom_minimum_size.x = 260
 		h.add_child(b)
 		lista_avvio.add_child(h)
 
@@ -236,6 +270,8 @@ func inizia(seme := -1) -> void:
 	if seme >= 0:
 		op.seme = seme
 	g.prepara(scelte_avvio, op)
+	for j in scelte_avvio.size():
+		g.pg[j].remoto = scelte_avvio[j].get("remoto", false) and not scelte_avvio[j].ia
 	g.richiesta.connect(_su_richiesta)
 	g.cambiato.connect(aggiorna)
 	g.messaggio.connect(_su_messaggio)
@@ -244,9 +280,11 @@ func inizia(seme := -1) -> void:
 	avvio.queue_free()
 	crea_tavolo()
 	for p in g.pg:
-		if not p.ia:
+		if not p.ia and not p.get("remoto", false):
 			mostra_pg = p.i
 			break
+	if g.pg.any(func(p): return p.get("remoto", false)) and rete.web:
+		rete.avvia("")
 	aggiorna()
 	g.gioca()
 
@@ -335,6 +373,9 @@ func _posiziona() -> void:
 func aggiorna() -> void:
 	if g == null or tavolo == null:
 		return
+	da_pubblicare = true
+	if mappa:
+		mappa.queue_redraw()
 	aggiorna_barra()
 	aggiorna_pannello()
 	aggiorna_mano()
@@ -363,6 +404,10 @@ func aggiorna_barra() -> void:
 	var bc = bottone("Missione", mostra_missione, 18)
 	barra.add_child(bc)
 	barra.add_child(bottone("Centra mappa", func(): mappa.adatta(), 18))
+	if not ospite and rete.codice != "":
+		barra.add_child(bottone("STANZA " + rete.codice, mostra_stanza_rete, 18))
+	if ospite:
+		barra.add_child(etichetta("Online: stanza %s" % rete.codice, 18, VERDE))
 
 func pg_attivo_umano() -> int:
 	if not attesa.is_empty() and attesa.pg >= 0 and not g.pg[attesa.pg].ia:
@@ -405,7 +450,7 @@ func aggiorna_pannello() -> void:
 	ho.add_child(etichetta("Mazzo %d  Scarti %d" % [p.mazzo.size(), p.scarti.size()], 17, Color(0.7, 0.8, 0.8)))
 	pannello_pg.add_child(ho)
 	var extra = []
-	if p.larva and (not p.ia or g.finita_partita):
+	if p.larva and mano_visibile(p):
 		extra.append("LARVA")
 	if p.dati:
 		extra.append("Dati")
@@ -429,7 +474,7 @@ func aggiorna_pannello() -> void:
 		cin.add_child(_icona_gettone(gt))
 	pannello_pg.add_child(cin)
 	# obiettivi (solo per l'umano a cui appartengono)
-	if not p.ia or g.finita_partita:
+	if mano_visibile(p):
 		if g.modo != "coop":
 			var hob = HBoxContainer.new()
 			hob.add_theme_constant_override("separation", 6)
@@ -441,7 +486,7 @@ func aggiorna_pannello() -> void:
 				hob.add_child(m)
 			pannello_pg.add_child(hob)
 	# azioni base (solo quando tocca a un umano)
-	if attesa.get("tipo", "") == "azione" and attesa.pg == mostra_pg:
+	if attesa.get("tipo", "") == "azione" and attesa.pg == mostra_pg and decide_qui(mostra_pg):
 		pannello_pg.add_child(etichetta("AZIONI (azioni fatte: %d/2)" % p.azioni, 19, VERDE, true))
 		var gr = GridContainer.new()
 		gr.columns = 2
@@ -534,8 +579,9 @@ func aggiorna_mano() -> void:
 		c.queue_free()
 	var i = pg_attivo_umano()
 	var p: Dictionary = g.pg[i]
-	if p.ia and not g.finita_partita:
-		mano_box.add_child(etichetta("La mano di %s è nascosta." % p.nome, 20, Color(0.6, 0.7, 0.7)))
+	if not mano_visibile(p):
+		var dove = " (è sul telefono)" if p.get("remoto", false) and not ospite else ""
+		mano_box.add_child(etichetta("La mano di %s è nascosta%s." % [p.nome, dove], 20, Color(0.6, 0.7, 0.7)))
 		return
 	var tipo: String = attesa.get("tipo", "")
 	var in_turno: bool = tipo == "azione" and attesa.pg == i
@@ -651,8 +697,12 @@ func mostra_missione() -> void:
 # =====================================================================
 
 func _su_richiesta(i: int, tipo: String, d: Dictionary) -> void:
-	attesa = {"pg": i, "tipo": tipo, "dati": d}
+	req_id += 1
+	attesa = {"pg": i, "tipo": tipo, "dati": d, "id": str(req_id)}
 	carte_scelte = []
+	if g.pg[i].get("remoto", false) and not ospite:
+		_attesa_remota(i)
+		return
 	mostra_pg = i
 	mappa.evidenzia = {}
 	for c in richiesta_opzioni.get_children():
@@ -692,6 +742,16 @@ func _su_richiesta(i: int, tipo: String, d: Dictionary) -> void:
 	call_deferred("_posiziona")
 
 func _rispondi(v) -> void:
+	if ospite:
+		if attesa.is_empty():
+			return
+		ospite_req = attesa.id
+		rete.atto(ospite_slot, "r", JSON.stringify({"id": attesa.id, "v": v}))
+		attesa = {}
+		mappa.evidenzia = {}
+		richiesta_box.visible = false
+		aggiorna()
+		return
 	attesa = {}
 	mappa.evidenzia = {}
 	richiesta_box.visible = false
@@ -800,3 +860,250 @@ func prova_automatica(quale: String, args: Array) -> void:
 	if foto != "":
 		get_viewport().get_texture().get_image().save_png(foto)
 		get_tree().quit()
+
+# =====================================================================
+#  Rete: giocatori online (telefono o altro schermo)
+# =====================================================================
+
+## questo schermo può decidere per il personaggio i?
+func decide_qui(i: int) -> bool:
+	if g == null or i < 0 or i >= g.pg.size():
+		return false
+	if ospite:
+		return i == ospite_slot
+	return not g.pg[i].ia and not g.pg[i].get("remoto", false)
+
+## le carte in mano e gli obiettivi di p si possono mostrare su questo schermo?
+func mano_visibile(p: Dictionary) -> bool:
+	if g.finita_partita:
+		return true
+	if ospite:
+		return p.i == ospite_slot
+	return not p.ia and not p.get("remoto", false)
+
+func _process(d: float) -> void:
+	t_pubblica -= d
+	if da_pubblicare and t_pubblica <= 0.0 and not ospite and g != null and rete.codice != "":
+		da_pubblicare = false
+		t_pubblica = 0.3
+		pubblica()
+
+func remoti() -> Array:
+	var l = []
+	for p in g.pg:
+		if p.get("remoto", false):
+			l.append(p.i)
+	return l
+
+## manda a Firebase quello che serve agli schermi dei giocatori online
+func pubblica() -> void:
+	var req = {}
+	if not attesa.is_empty() and g.pg[attesa.pg].get("remoto", false):
+		req = {"id": attesa.id, "p": attesa.pg, "tipo": attesa.tipo, "dati": attesa.dati}
+		if attesa.tipo == "azione":
+			var gioc = []
+			var p: Dictionary = g.pg[attesa.pg]
+			for j in p.mano.size():
+				if g.carta_giocabile(attesa.pg, p.mano[j]):
+					gioc.append(j)
+			req.giocabili = gioc
+			req.scegli_obiettivo = g.modo != "coop" and p.scelto < 0
+	rete.stato({"fase": "gioco", "remoti": remoti(), "S": g.stato_vista(), "req": req})
+
+func _attesa_remota(i: int) -> void:
+	for c in richiesta_opzioni.get_children():
+		c.queue_free()
+	mappa.evidenzia = {}
+	if attesa.get("tipo", "") == "opzione":
+		for o in attesa.dati.opzioni:
+			if o.get("stanza", "") != "":
+				mappa.evidenzia[o.stanza] = true
+			if o.get("corr", "") != "":
+				mappa.evidenzia[o.corr] = true
+	var p: Dictionary = g.pg[i]
+	if not rete.web:
+		richiesta_testo.text = "%s gioca da un altro schermo, ma la rete c'è solo nella versione web." % p.nome
+	elif posti.has(i):
+		richiesta_testo.text = "Tocca a %s: decide %s dal suo schermo." % [p.nome, posti[i]]
+	else:
+		richiesta_testo.text = "%s aspetta il suo giocatore: inquadra il QR con il telefono." % p.nome
+		richiesta_opzioni.add_child(bottone("Mostra il QR", mostra_stanza_rete, 18))
+	richiesta_box.visible = true
+	aggiorna()
+	call_deferred("_posiziona")
+
+func _evento_rete(e: Dictionary) -> void:
+	match str(e.get("e", "")):
+		"stanza":
+			da_pubblicare = true
+			aggiorna()
+			if g != null and not posti.size() and remoti().size() > 0:
+				mostra_stanza_rete()
+		"posto":
+			var s: int = int(e.get("s", -1))
+			posti[s] = str(e.get("nome", "")) if str(e.get("nome", "")) != "" else "un giocatore"
+			if g != null and s >= 0 and s < g.pg.size():
+				g.info("%s è entrato nella partita come %s." % [posti[s], g.pg[s].nome])
+				if not attesa.is_empty() and attesa.pg == s:
+					_attesa_remota(s)
+			da_pubblicare = true
+		"via":
+			posti.erase(int(e.get("s", -1)))
+		"atto":
+			if ospite or g == null:
+				return
+			var s: int = int(e.get("s", -1))
+			if str(e.get("k", "")) != "r" or attesa.is_empty() or attesa.pg != s:
+				return
+			var v = JSON.parse_string(str(e.get("v", "")))
+			if v is Dictionary and str(v.get("id", "")) == attesa.id:
+				_rispondi(Regole.interi(v.get("v")))
+		"seduto":
+			ospite = true
+			ospite_slot = int(e.get("slot", -1))
+		"errore_stanza":
+			if entra_box:
+				var l = entra_box.find_child("esito", true, false) as Label
+				if l:
+					l.text = str(e.get("msg", ""))
+		"cacciato":
+			if entra_box == null:
+				get_tree().reload_current_scene()
+		"gioco":
+			if ospite:
+				var d = JSON.parse_string(str(e.get("d", "")))
+				if d is Dictionary:
+					_vista_ospite(d)
+
+# ---------- schermo dell'ospite ----------
+
+func crea_entra() -> void:
+	entra_box = Control.new()
+	entra_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(entra_box)
+	var img = TextureRect.new()
+	img.texture = carica("res://assets/segnalini/copertina.webp")
+	img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	img.modulate = Color(0.35, 0.45, 0.45)
+	entra_box.add_child(img)
+	var cc = CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	entra_box.add_child(cc)
+	var pn = PanelContainer.new()
+	cc.add_child(pn)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	pn.add_child(v)
+	var codice: String = str(par.get("s", "")).to_upper()
+	v.add_child(etichetta("NEMESIS - PARTITA ONLINE", 40, VERDE, true))
+	v.add_child(etichetta("Stanza %s" % codice, 26, GIALLO, true))
+	v.add_child(etichetta("Il tuo nome:", 20))
+	var nome = LineEdit.new()
+	nome.custom_minimum_size = Vector2(420, 54)
+	nome.add_theme_font_size_override("font_size", 24)
+	nome.text = rete.carica("nemesis_nome")
+	nome.max_length = 20
+	if par.has("nome"):
+		nome.text = str(par.nome)
+	v.add_child(nome)
+	var esito = etichetta("", 19, ROSSO, false, 520)
+	esito.name = "esito"
+	v.add_child(esito)
+	var b = bottone("ENTRA", func():
+		var n = nome.text.strip_edges()
+		if n == "":
+			n = "Marine"
+		rete.salva("nemesis_nome", n)
+		esito.text = "Mi collego..."
+		esito.add_theme_color_override("font_color", TESTO)
+		rete.entra(codice, n, -1), 28)
+	b.custom_minimum_size.y = 60
+	v.add_child(b)
+	if par.has("nome"):
+		b.call_deferred("emit_signal", "pressed")
+
+func _vista_ospite(d: Dictionary) -> void:
+	if g == null:
+		g = Gioco.new(dati)
+		g.ia = IA.new()
+		g.carica_vista(d.get("S", {}))
+		if entra_box:
+			entra_box.queue_free()
+			entra_box = null
+		crea_tavolo()
+		mostra_pg = ospite_slot
+	else:
+		g.carica_vista(d.get("S", {}))
+	# diario
+	diario_box.clear()
+	for r in g.diario:
+		_su_messaggio(r.t, r.k)
+	# richiesta per questo giocatore
+	var req = Regole.interi(d.get("req", {}))
+	if req is Dictionary and not req.is_empty() and int(req.p) == ospite_slot and str(req.id) != ospite_req:
+		if attesa.get("id", "") != str(req.id):
+			attesa = {"pg": ospite_slot, "tipo": req.tipo, "dati": req.dati, "id": str(req.id)}
+			carte_scelte = []
+			_mostra_richiesta_ospite()
+	elif not (req is Dictionary and not req.is_empty() and int(req.p) == ospite_slot):
+		if not attesa.is_empty():
+			attesa = {}
+			richiesta_box.visible = false
+		var chi = ""
+		if req is Dictionary and not req.is_empty():
+			chi = g.pg[int(req.p)].nome
+		richiesta_testo.text = ("Tocca a %s." % chi) if chi != "" else ""
+		richiesta_box.visible = chi != ""
+		call_deferred("_posiziona")
+	aggiorna()
+	if g.finita_partita and not ospite_fine and not g.esito.is_empty():
+		ospite_fine = true
+		_su_fine(g.esito)
+
+## mostra la richiesta come farebbe il tavolo (senza cambiare attesa)
+func _mostra_richiesta_ospite() -> void:
+	var a = attesa
+	_su_richiesta_vista(a.pg, a.tipo, a.dati)
+
+func _su_richiesta_vista(i: int, tipo: String, d: Dictionary) -> void:
+	var salva = attesa
+	_su_richiesta(i, tipo, d)
+	attesa = salva
+
+# ---------- stanza e QR ----------
+
+func mostra_stanza_rete() -> void:
+	if stanza_box and is_instance_valid(stanza_box):
+		stanza_box.queue_free()
+		stanza_box = null
+		return
+	if tavolo == null or rete.codice == "":
+		return
+	stanza_box = PanelContainer.new()
+	tavolo.add_child(stanza_box)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	stanza_box.add_child(v)
+	v.add_child(etichetta("STANZA " + rete.codice, 36, VERDE, true))
+	v.add_child(etichetta("Inquadra il QR con il telefono: scegli il tuo personaggio e decidi da lì (la mappa resta su questo schermo).", 19, TESTO, false, 560))
+	var qr = Qr.new()
+	qr.bit = rete.qr(rete.url_tel)
+	qr.custom_minimum_size = Vector2(300, 300)
+	var c1 = CenterContainer.new()
+	c1.add_child(qr)
+	v.add_child(c1)
+	v.add_child(etichetta("Chi gioca da casa apre questo link (vede tutta la mappa):", 18, GIALLO, false, 560))
+	v.add_child(etichetta(rete.url_casa, 16, TESTO, false, 560))
+	var h = HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.add_child(bottone("Copia il link", func(): rete.copia(rete.url_casa), 18))
+	h.add_child(bottone("Chiudi", mostra_stanza_rete, 18))
+	v.add_child(h)
+	var elenco = ""
+	for i in remoti():
+		elenco += "%s: %s\n" % [g.pg[i].nome, posti.get(i, "libero")]
+	v.add_child(etichetta(elenco.strip_edges(), 18, Color(0.7, 0.9, 0.85), false, 560))
+	stanza_box.reset_size()
+	stanza_box.position = (size - stanza_box.get_combined_minimum_size()) * 0.5

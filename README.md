@@ -26,3 +26,10 @@ Versione digitale in Godot 4.7 di **Nemesis: Retaliation** (Awaken Realms, Adam 
 - `python3 tools/controlla_glifi.py` controllo dei caratteri dei font.
 
 La pubblicazione parte solo a mano (Actions → Pubblica) o con un commit che contiene `[pubblica]`.
+
+## Partita online e telefoni
+- Nella scelta della squadra ogni personaggio può essere «Giocatore qui», «Computer» o «Telefono / online».
+- Se c'è almeno un personaggio «Telefono / online», il tavolo apre una stanza su Firebase (radice `nemesis`, progetto condiviso della ludoteca) e mostra un QR code (pulsante STANZA in alto).
+- Dal telefono (`telefono.html?s=CODICE`, pagina leggera in HTML/JS) si sceglie il personaggio e si decide tutto: carte in mano, azioni, scelte; la mappa resta sulla TV.
+- Da casa si apre `index.html?s=CODICE`: il gioco intero che mostra la mappa e decide solo per il proprio personaggio.
+- Prove senza Firebase: aggiungere `&rete=locale` (schede dello stesso browser).

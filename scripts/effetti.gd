@@ -16,7 +16,7 @@ func op_corridoi(s: String, filtro := Callable()) -> Array:
 		if filtro.is_valid() and not filtro.call(k):
 			continue
 		var o = altro_capo(k, s)
-		var t = "Corridoio verso " + (nome_stanza(o) if stanze.has(o) else "zona inesplorata")
+		var t = "Corridoio verso " + (nome_stanza(o) if stanze.has(o) else "zona inesplorata") + Mappa.dove(s, o)
 		var n = intrusi_corr(k).size()
 		if n > 0:
 			t += " (%d Intrusi)" % n
@@ -693,7 +693,7 @@ func usa_stanza(i: int, forza := false) -> bool:
 			for d in Mappa.DIREZIONI:
 				var v = Mappa.vicina(base, d)
 				if v != "" and not corridoi.has(Mappa.chiave_corr(base, v)):
-					op.append({"id": v, "testo": "Nuovo Corridoio verso " + (nome_stanza(v) if stanze.has(v) else "zona inesplorata"), "stanza": v})
+					op.append({"id": v, "testo": "Nuovo Corridoio verso " + (nome_stanza(v) if stanze.has(v) else "zona inesplorata") + Mappa.dove(base, v), "stanza": v})
 			if op.is_empty():
 				return false
 			var v = await scegli_opzione(i, "Dove perfori?", op, true)

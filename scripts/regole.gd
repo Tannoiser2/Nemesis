@@ -1173,7 +1173,7 @@ func respingi(x: Dictionary, i: int) -> void:
 	if x.st == s:
 		var op = []
 		for k in corridoi_di(s):
-			op.append({"id": k, "testo": "Corridoio verso " + (nome_stanza(altro_capo(k, s)) if stanze.has(altro_capo(k, s)) else "zona inesplorata"), "corr": k})
+			op.append({"id": k, "testo": "Corridoio verso " + (nome_stanza(altro_capo(k, s)) if stanze.has(altro_capo(k, s)) else "zona inesplorata") + Mappa.dove(s, altro_capo(k, s)), "corr": k})
 		var k = await scegli_opzione(i, "In quale Corridoio respingi l'Intruso?", op)
 		if k == null:
 			return
@@ -1696,3 +1696,44 @@ func calcola_esito() -> Dictionary:
 			vincitori.append(i)
 	esito = {"coop": false, "vivi": vivi, "vincitori": vincitori, "obiettivi": ragioni}
 	return esito
+
+# =====================================================================
+#  Stato per la rete (tavolo -> schermi dei giocatori online)
+# =====================================================================
+
+const VARS_VISTA := ["modo", "round", "lander_round", "lander", "auto_round", "auto_rimossa", "aa", "aa_rimossi",
+	"supporto", "supporto_rimosso", "hib_attivo", "hib_scoperto", "reattore_spento", "distrutta", "stanze", "corridoi",
+	"intrusi", "regina_viva", "regina_colpi", "uova", "nido_distrutto", "robot", "obiettivo_track", "compiti",
+	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti"]
+
+## fotografia dello stato che serve per disegnare il tavolo (senza i mazzi nascosti)
+func stato_vista() -> Dictionary:
+	var d = {}
+	for k in VARS_VISTA:
+		d[k] = get(k)
+	var l = []
+	for p in pg:
+		var q: Dictionary = p.duplicate()
+		q.mazzo = p.mazzo.map(func(_c): return 0)
+		l.append(q)
+	d.pg = l
+	d.diario = diario.slice(maxi(0, diario.size() - 40))
+	return d
+
+func carica_vista(d: Dictionary) -> void:
+	for k in d:
+		if k in VARS_VISTA or k == "pg" or k == "diario":
+			set(k, interi(d[k]))
+
+## JSON trasforma gli interi in decimali: li riporta interi
+static func interi(x):
+	if x is float and x == floorf(x) and absf(x) < 1e15:
+		return int(x)
+	if x is Array:
+		return x.map(func(y): return interi(y))
+	if x is Dictionary:
+		var o = {}
+		for k in x:
+			o[k] = interi(x[k])
+		return o
+	return x

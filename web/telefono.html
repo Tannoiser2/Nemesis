@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#030807">
+<title>Nemesis - telefono</title>
+<link rel="icon" href="img/copertina.webp">
+<style>
+@font-face { font-family: 'Oxanium'; src: url('font/Oxanium.ttf'); }
+@font-face { font-family: 'Exo'; src: url('font/Exo2.ttf'); }
+:root { --verde: #55f2b8; --giallo: #ffd86b; --rosso: #ff5a5f; --testo: #d8f2ec; --fondo: #030807; --pann: #0a1715; --bordo: #1d4a40; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--testo); font-family: 'Exo', sans-serif; font-size: 17px; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; padding: 8px 8px 16px; background: linear-gradient(rgba(3,8,7,.86), rgba(3,8,7,.97)), url('img/copertina.webp') center top / cover fixed; }
+h1, h2, h3, button { font-family: 'Oxanium', sans-serif; }
+h1 { margin: 4px 0 8px; color: var(--verde); font-size: 26px; letter-spacing: .08em; text-align: center; }
+h2 { margin: 6px 0; color: var(--giallo); font-size: 19px; }
+.pann { background: var(--pann); border: 2px solid var(--bordo); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+button { background: #0c3a30; color: #e6fff8; border: 2px solid var(--verde); border-radius: 8px; padding: 10px 12px; font-size: 17px; cursor: pointer; }
+button:disabled { opacity: .35; border-color: #3a5a52; }
+button.sec { background: #1b2622; border-color: #49685f; }
+input { font-size: 20px; padding: 10px; width: 100%; border-radius: 8px; border: 2px solid var(--bordo); background: #071210; color: var(--testo); font-family: 'Exo', sans-serif; }
+.posto { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0; text-align: left; }
+.posto img { width: 64px; height: 56px; object-fit: cover; border-radius: 6px; }
+.testa { display: flex; gap: 10px; align-items: center; }
+.testa img { width: 74px; height: 64px; object-fit: cover; border-radius: 8px; border: 3px solid var(--verde); }
+.nome { font-family: 'Oxanium', sans-serif; font-size: 22px; }
+.salute { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 8px 0 4px; }
+.salute div { height: 18px; border-radius: 3px; background: #24302d; position: relative; }
+.salute div.z0 { background: #1f5a3f; } .salute div.z1 { background: #6b5a1c; } .salute div.z2 { background: #7a3517; } .salute div.z3 { background: #6e1620; }
+.salute div.mark { outline: 3px solid #fff; }
+.salute div.cop::after { content: ''; position: absolute; inset: 4px; background: var(--rosso); border-radius: 2px; }
+.riga { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ogg { width: 22vw; max-width: 120px; border-radius: 6px; }
+.ogg.v { width: 15vw; max-width: 84px; }
+.mano { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; }
+.carta { flex: 0 0 auto; width: 42vw; max-width: 220px; position: relative; scroll-snap-align: start; border-radius: 10px; overflow: hidden; border: 3px solid transparent; }
+.carta img { width: 100%; display: block; }
+.carta .tx { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(2,6,7,.9); padding: 5px 6px; font-size: 12.5px; line-height: 1.25; }
+.carta .tx b { color: var(--giallo); font-family: 'Oxanium', sans-serif; font-size: 14px; display: block; }
+.carta.ok { border-color: var(--verde); box-shadow: 0 0 14px #0f8f6a; }
+.carta.no { opacity: .45; }
+.carta.sel { border-color: var(--giallo); transform: translateY(-6px); }
+#richiesta { border-color: var(--giallo); }
+#richiesta .domanda { font-size: 19px; color: var(--giallo); margin-bottom: 8px; font-family: 'Oxanium', sans-serif; }
+.griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opz { display: flex; flex-direction: column; gap: 8px; }
+.diario { font-size: 14px; color: #a9c9c2; max-height: 9.5em; overflow: hidden; }
+.diario div { margin: 2px 0; }
+#zoom { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; z-index: 5; padding: 14px; flex-direction: column; gap: 10px; }
+#zoom img { max-width: 100%; max-height: 70vh; border-radius: 10px; }
+#zoom div { max-width: 520px; text-align: center; }
+.stato { color: #9fb8b2; font-size: 15px; }
+.avviso { color: var(--rosso); }
+</style>
+</head>
+<body>
+<h1>NEMESIS</h1>
+<div id="app"><div class="pann">Mi collego alla stanza...</div></div>
+<div id="zoom"></div>
+<script type="module" src="js/telefono.js?v=__VERSIONE__"></script>
+</body>
+</html>
