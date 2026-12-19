@@ -1,0 +1,12 @@
+[
+ {"img":"regina_00","scarta":0,"eff":"respingi","testo":"Respingi la Regina."},
+ {"img":"regina_01","scarta":0,"eff":"riserva","testo":"Rimetti la Regina nella riserva."},
+ {"img":"regina_02","scarta":0,"eff":"attiva","testo":"Attiva la Regina."},
+ {"img":"regina_03","scarta":1,"eff":"respingi","testo":"Respingi la Regina.","n":2},
+ {"img":"regina_05","scarta":1,"eff":"regine_sacca","testo":"Aggiungi alla sacca tutti i segnalini Regina."},
+ {"img":"regina_06","scarta":1,"eff":"pesca2","testo":"Ogni Personaggio nella Stanza della Regina pesca 2 carte Azione."},
+ {"img":"regina_07","scarta":2,"eff":"rumore","testo":"Ogni Personaggio nella Stanza della Regina tira per il Rumore."},
+ {"img":"regina_08","scarta":2,"eff":"respingi","testo":"Respingi la Regina."},
+ {"img":"regina_09","scarta":3,"eff":"guasto","testo":"Metti un Malfunzionamento nella Stanza della Regina OPPURE togli il rinforzo al Corridoio della Regina."},
+ {"img":"regina_10","scarta":3,"eff":"attiva","testo":"Attiva la Regina.","n":2}
+]

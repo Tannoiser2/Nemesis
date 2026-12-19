@@ -1,0 +1,14 @@
+[
+ {"img":"esplorazione_00","tipo":"sez","corr":["W","E"],"rumore":[],"stanza":[],"ingresso":["chiudi_porte","pericolo"],"testo":"Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo."},
+ {"img":"esplorazione_01","tipo":"sez","corr":["NE","E","SW"],"rumore":["E"],"stanza":[],"ingresso":["pericolo"],"testo":"Risolvi un Pericolo."},
+ {"img":"esplorazione_02","tipo":"sez","corr":["NW","E","SE"],"rumore":["NW","SE"],"stanza":[],"ingresso":["adulti2","rumore"],"testo":"Metti 2 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore."},
+ {"img":"esplorazione_03","tipo":"sez","corr":["W","E"],"rumore":["E"],"stanza":[],"ingresso":["adulti3","rumore"],"testo":"Metti 3 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore."},
+ {"img":"esplorazione_04","tipo":"sez","corr":["NE","E"],"rumore":["E"],"stanza":["guasto"],"ingresso":["chiudi_porte","rumore"],"testo":"Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."},
+ {"img":"esplorazione_05","tipo":"sez","corr":["NE","E","SW"],"rumore":["NE"],"stanza":["guasto"],"ingresso":["rumore"],"testo":"Tira per il Rumore."},
+ {"img":"esplorazione_06","tipo":"sez","corr":["NE","SE"],"rumore":["SE"],"stanza":["incendio"],"ingresso":["rumore"],"testo":"Tira per il Rumore."},
+ {"img":"esplorazione_07","tipo":"sez","corr":["NE","E","SW"],"rumore":["NE"],"stanza":[],"ingresso":["adulti4","rumore"],"testo":"Metti 4 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore come di consueto."},
+ {"img":"esplorazione_08","tipo":"sez","corr":["E","SW"],"rumore":[],"stanza":["incendio"],"ingresso":["chiudi_porte","rumore"],"testo":"Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."},
+ {"img":"esplorazione_09","tipo":"?","corr":["NE","SW","SE"],"rumore":["NE"],"stanza":[],"ingresso":["pericolo","rimuovi"],"testo":"Risolvi un Pericolo. Togli questa carta dal gioco."},
+ {"img":"esplorazione_10","tipo":"?","corr":["NW","NE","SW","SE"],"rumore":["NE"],"stanza":["guasto","incendio"],"ingresso":["chiudi_porte","rumore","rimuovi"],"testo":"Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore. Togli questa carta dal gioco."},
+ {"img":"esplorazione_11","tipo":"?","corr":["NW","NE","SW","SE"],"rumore":["NW","NE","SW","SE"],"stanza":["guasto"],"ingresso":["chiudi_porte","rimuovi"],"testo":"Chiudi tutte le Porte attorno a questa Stanza. Togli questa carta dal gioco."}
+]

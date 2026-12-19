@@ -1,0 +1,11 @@
+[
+ {"id":"eyes","img":"ferita_00","n":3,"nome":"Occhi","testo":"+1 a tutti i tuoi valori di Sparo."},
+ {"id":"guts","img":"ferita_03","n":3,"nome":"Viscere","testo":"Quando Passi: prendi 1 carta Contaminazione."},
+ {"id":"bleeding","img":"ferita_06","n":3,"nome":"Emorragia","testo":"Quando Passi: perdi 1 Salute."},
+ {"id":"lungs","img":"ferita_09","n":3,"nome":"Polmoni","testo":"Quando Passi: perdi 1 Ossigeno (anche in una Sezione con Supporto vitale attivo). Se hai già 0 Ossigeno, perdi invece 2 Salute."},
+ {"id":"body","img":"ferita_12","n":3,"nome":"Corpo","testo":"La tua mano ha 1 carta in meno."},
+ {"id":"knee","img":"ferita_15","n":3,"nome":"Ginocchio","testo":"\"Muoviti con cautela\" ti costa 1 carta Azione in più."},
+ {"id":"hand","img":"ferita_18","n":3,"nome":"Mano","testo":"L'Azione \"Usa un Oggetto\" ti costa 1 carta Azione in più."},
+ {"id":"leg","img":"ferita_21","n":3,"nome":"Gamba","testo":"L'Azione \"Muoviti\" da una Stanza con Intrusi ti costa 1 carta Azione in più."},
+ {"id":"arm","img":"ferita_24","n":3,"nome":"Braccio","testo":"Hai un solo spazio Mano. Se hai Oggetti in entrambi gli spazi Mano, devi subito scartare l'Oggetto di uno dei due."}
+]

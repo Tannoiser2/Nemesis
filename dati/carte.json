@@ -1,0 +1,3923 @@
+{
+"eventi": [
+{
+"id": "overwhelming",
+"img": "evento_00",
+"nome": "Nemici soverchianti",
+"mov": [
+"/"
+],
+"stanze": true,
+"princ": "Metti 1 Drone in ogni Corridoio con Rumore adiacente a un Personaggio.",
+"sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+"ep": "droni_rumore_adiacenti",
+"es": "pericolo_senza_sicurezza"
+},
+{
+"id": "hatching",
+"img": "evento_01",
+"nome": "Schiusa",
+"mov": [
+"/"
+],
+"stanze": false,
+"princ": "Metti una Larva nel Nido: attacca subito se c'è un Personaggio. Metti 1 Larva in ogni Corridoio inesplorato adiacente a un Personaggio.",
+"sec": "Risolvi ogni Rumore nei Corridoi inesplorati.",
+"ep": "larve_nido",
+"es": "risolvi_rumori_inesplorati"
+},
+{
+"id": "queen_awakens",
+"img": "evento_02",
+"nome": "La Regina si risveglia",
+"mov": [
+"/"
+],
+"stanze": true,
+"princ": "Se la Regina è viva, aggiungi alla sacca tutti i segnalini Regina.",
+"sec": "Metti un Rumore in ogni Corridoio inesplorato che ne è privo.",
+"ep": "regine_in_sacca",
+"es": "rumore_inesplorati"
+},
+{
+"id": "scent_of_prey",
+"img": "evento_03",
+"nome": "Odore di preda",
+"mov": [
+"\\"
+],
+"stanze": true,
+"princ": "Risolvi ogni Rumore adiacente a un Personaggio.",
+"sec": "Ogni Personaggio tira per il Rumore.",
+"ep": "risolvi_rumori_adiacenti",
+"es": "tiro_rumore_tutti"
+},
+{
+"id": "panic",
+"img": "evento_04",
+"nome": "Panico",
+"mov": [
+"-"
+],
+"stanze": true,
+"princ": "Ogni Personaggio in una Stanza con Intrusi o adiacente a un Corridoio con Intrusi perde 1 Ossigeno o scarta 1 carta Azione.",
+"sec": "Risolvi ogni Rumore nei Corridoi inesplorati.",
+"ep": "panico",
+"es": "risolvi_rumori_inesplorati"
+},
+{
+"id": "leaving_shell",
+"img": "evento_05",
+"nome": "Fuori dal guscio",
+"mov": [],
+"stanze": false,
+"princ": "Ogni Personaggio con Larva: prende 1 Contaminazione, scarta tutta la mano e rimescola il mazzo, poi risolve la Procedura di Schiusa. Ogni altro Personaggio: pesca 4 carte e risolve la Procedura di Infezione, poi scarta la mano.",
+"sec": "Rimescola il mazzo Eventi.",
+"ep": "fuori_dal_guscio",
+"es": "rimescola_eventi"
+},
+{
+"id": "breaking_in",
+"img": "evento_06",
+"nome": "Irruzione",
+"mov": [
+"\\"
+],
+"stanze": true,
+"princ": "Togli 1 segnalino Sicurezza da ogni Stanza.",
+"sec": "Risolvi ogni Rumore nei Corridoi inesplorati.",
+"ep": "togli_sicurezza",
+"es": "risolvi_rumori_inesplorati"
+},
+{
+"id": "egg_protection",
+"img": "evento_07",
+"nome": "Difesa delle uova",
+"mov": [
+"\\"
+],
+"stanze": false,
+"princ": "Metti 2 Droni nel Nido: attaccano subito se c'è un Personaggio. Metti 1 Drone in ogni Corridoio inesplorato della Sezione C.",
+"sec": "Ogni Personaggio tira per il Rumore.",
+"ep": "droni_nido",
+"es": "tiro_rumore_tutti"
+},
+{
+"id": "landing_explodes",
+"img": "evento_08",
+"nome": "Esplode la Zona d'atterraggio",
+"mov": [
+"-"
+],
+"stanze": true,
+"princ": "Metti un Incendio e un Malfunzionamento nella Zona d'atterraggio.",
+"sec": "Metti un Rumore in ogni Corridoio inesplorato che ne è privo.",
+"ep": "zona_atterraggio_esplode",
+"es": "rumore_inesplorati"
+},
+{
+"id": "life_support_failure",
+"img": "evento_09",
+"nome": "Guasto al supporto vitale",
+"mov": [
+"/"
+],
+"stanze": true,
+"princ": "Disattiva tutti i Supporti vitali. Metti un Malfunzionamento in ogni Stanza Controllo supporto vitale.",
+"sec": "Metti un Rumore in ogni Corridoio inesplorato che ne è privo.",
+"ep": "guasto_supporto",
+"es": "rumore_inesplorati"
+},
+{
+"id": "damaging_fire",
+"img": "evento_10",
+"nome": "Incendio devastante",
+"mov": [
+"/"
+],
+"stanze": true,
+"princ": "Metti un Malfunzionamento in ogni Stanza con Incendio. Da ogni Stanza con Incendio, l'Incendio si propaga attraverso i Corridoi con il valore di Rumore più basso.",
+"sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+"ep": "incendio_devastante",
+"es": "pericolo_senza_sicurezza"
+},
+{
+"id": "generators_overheat",
+"img": "evento_11",
+"nome": "Generatori surriscaldati",
+"mov": [
+"\\"
+],
+"stanze": true,
+"princ": "Nelle Sezioni con Supporto vitale attivo: metti un Incendio nella Stanza Controllo supporto vitale. Nelle Sezioni con Supporto vitale inattivo: metti un Malfunzionamento nella Stanza Controllo supporto vitale.",
+"sec": "Ogni Personaggio tira per il Rumore.",
+"ep": "generatori",
+"es": "tiro_rumore_tutti"
+},
+{
+"id": "protect_serve",
+"img": "evento_12",
+"nome": "Proteggere e servire",
+"mov": [
+"-"
+],
+"stanze": true,
+"princ": "Metti 2 Droni nella Stanza o nel Corridoio della Regina: non attaccano. Se la Regina non è sulla mappa, aggiungi 2 segnalini Drone a caso alla sacca.",
+"sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+"ep": "proteggi_regina",
+"es": "pericolo_senza_sicurezza"
+},
+{
+"id": "rise_machine",
+"img": "evento_13",
+"nome": "La rivolta della macchina",
+"mov": [
+"\\"
+],
+"stanze": true,
+"princ": "Metti un Malfunzionamento sul Robot e uno nella Stanza del Robot. Ogni Personaggio in quella Stanza perde 2 Salute.",
+"sec": "Metti un Rumore in ogni Corridoio inesplorato che ne è privo.",
+"ep": "rivolta_robot",
+"es": "rumore_inesplorati"
+},
+{
+"id": "system_failure",
+"img": "evento_14",
+"nome": "Guasto ai sistemi",
+"mov": [
+"-"
+],
+"stanze": true,
+"princ": "Metti un Malfunzionamento in ogni Stanza con Computer.",
+"sec": "Risolvi ogni Rumore nei Corridoi inesplorati.",
+"ep": "guasto_computer",
+"es": "risolvi_rumori_inesplorati"
+},
+{
+"id": "reactor_overheating",
+"img": "evento_15",
+"nome": "Reattore surriscaldato",
+"mov": [
+"/",
+"\\",
+"-"
+],
+"stanze": true,
+"princ": "Se c'è un Malfunzionamento nella Stanza Sistema di raffreddamento o nel Reattore, attiva la Procedura di Autodistruzione. Poi metti un Malfunzionamento in ciascuna di queste Stanze.",
+"sec": "Rimescola il mazzo Eventi.",
+"ep": "reattore",
+"es": "rimescola_eventi"
+},
+{
+"id": "fire_breath",
+"img": "evento_16",
+"nome": "Soffio di fuoco",
+"mov": [
+"-"
+],
+"stanze": true,
+"princ": "Da ogni Stanza con Incendio, l'Incendio si propaga alle Stanze vicine nelle Sezioni con Supporto vitale attivo.",
+"sec": "Ogni Personaggio tira per il Rumore.",
+"ep": "soffio_fuoco",
+"es": "tiro_rumore_tutti"
+},
+{
+"id": "damage",
+"img": "evento_17",
+"nome": "Danni",
+"mov": [
+"-"
+],
+"stanze": false,
+"princ": "Metti un Malfunzionamento in ogni Stanza con Intrusi.",
+"sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+"ep": "danni",
+"es": "pericolo_senza_sicurezza"
+},
+{
+"id": "short_circuit",
+"img": "evento_18",
+"nome": "Cortocircuito",
+"mov": [
+"\\"
+],
+"stanze": true,
+"princ": "Nelle Sezioni con Supporto vitale attivo: metti un Incendio in ogni Stanza con Malfunzionamento.",
+"sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+"ep": "cortocircuito",
+"es": "pericolo_senza_sicurezza"
+},
+{
+"id": "no_way_out",
+"img": "evento_19",
+"nome": "Nessuna via d'uscita",
+"mov": [
+"/"
+],
+"stanze": true,
+"princ": "Metti 4 Adulti in ogni Corridoio non rinforzato adiacente alla Zona d'atterraggio.",
+"sec": "Ogni Personaggio tira per il Rumore.",
+"ep": "nessuna_uscita",
+"es": "tiro_rumore_tutti"
+}
+],
+"attacchi": [
+{
+"img": "attacco_00",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_01",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_02",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_03",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_04",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_05",
+"nome": "Morso",
+"adulto": "morso",
+"drone": "morso",
+"regina": "morso"
+},
+{
+"img": "attacco_06",
+"nome": "Fiuto del sangue",
+"adulto": "perdi2",
+"drone": "fiuto",
+"regina": "fiuto"
+},
+{
+"img": "attacco_07",
+"nome": "Artigli letali",
+"adulto": "perdi1",
+"drone": "perdi1",
+"regina": "artigli"
+},
+{
+"img": "attacco_08",
+"nome": "Artigli letali",
+"adulto": "perdi2_contam",
+"drone": "perdi2_contam",
+"regina": "artigli"
+},
+{
+"img": "attacco_09",
+"nome": "Artigli letali",
+"adulto": "perdi3",
+"drone": "perdi3",
+"regina": "artigli"
+},
+{
+"img": "attacco_10",
+"nome": "Furia",
+"adulto": "perdi1_contam",
+"drone": "furia",
+"regina": "furia"
+},
+{
+"img": "attacco_11",
+"nome": "Furia",
+"adulto": "perdi2_contam",
+"drone": "furia",
+"regina": "furia"
+},
+{
+"img": "attacco_12",
+"nome": "Graffio",
+"adulto": "perdi1_contam",
+"drone": "perdi1_contam",
+"regina": "perdi1_contam"
+},
+{
+"img": "attacco_13",
+"nome": "Graffio",
+"adulto": "perdi1",
+"drone": "perdi1",
+"regina": "perdi1"
+},
+{
+"img": "attacco_14",
+"nome": "Graffio",
+"adulto": "contam",
+"drone": "contam",
+"regina": "contam"
+},
+{
+"img": "attacco_15",
+"nome": "Graffio",
+"adulto": "perdi2",
+"drone": "perdi2",
+"regina": "perdi2"
+},
+{
+"img": "attacco_16",
+"nome": "Contagio",
+"adulto": "perdi2",
+"drone": "perdi2",
+"regina": "contagio"
+},
+{
+"img": "attacco_17",
+"nome": "Mancato",
+"adulto": "mancato",
+"drone": "mancato",
+"regina": "mancato"
+},
+{
+"img": "attacco_18",
+"nome": "Colpo di coda",
+"adulto": "perdi1_contam",
+"drone": "perdi1_contam",
+"regina": "coda"
+},
+{
+"img": "attacco_19",
+"nome": "Colpo di coda",
+"adulto": "contam",
+"drone": "contam",
+"regina": "coda"
+}
+],
+"supporto": [
+{
+"id": "gatling",
+"img": "supporto_00",
+"nome": "Mitragliatrice Gatling",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M",
+"M"
+],
+"testo": "Raffica: dopo la Raffica puoi sparare una seconda Raffica nello stesso Corridoio senza spendere Munizioni. [!]: metti un Malfunzionamento su quest'Arma."
+},
+{
+"id": "assault_shotgun",
+"img": "supporto_01",
+"nome": "Fucile d'assalto a pompa",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Quando stai per essere attaccato da un Intruso puoi spendere tutte le Munizioni di quest'Arma: infliggi 1 Colpo a quell'Intruso e previeni l'Attacco."
+},
+{
+"id": "entrenching_tool",
+"img": "supporto_02",
+"nome": "Badile da trincea",
+"tipo": "pesante",
+"tratti": [
+"mischia"
+],
+"slot": [],
+"testo": "Distruggi 1 Porta accessibile OPPURE metti 2 segnalini Sicurezza.",
+"usa": true
+},
+{
+"id": "security_control",
+"img": "supporto_03",
+"nome": "Controllo del sistema di sicurezza",
+"tipo": "pesante",
+"tratti": [],
+"slot": [],
+"testo": "Scarta 1 segnalino Sicurezza da una Stanza della tua Sezione per scegliere un Corridoio adiacente a quella Stanza. Tira il dado Raffica e infliggi Colpi pari al risultato nel Corridoio scelto. [!]: metti un Malfunzionamento su questo Oggetto.",
+"usa": true,
+"nc": true
+},
+{
+"id": "smg",
+"img": "supporto_04",
+"nome": "Mitraglietta",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "[proiettili]: infliggi 1 Colpo."
+},
+{
+"id": "plasma_gun",
+"img": "supporto_05",
+"nome": "Fucile al plasma",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"senza_munizioni"
+],
+"slot": [],
+"testo": "[!], [proiettili]: perdi 2 Salute per ogni segnalino su quest'Arma, poi mettici 1 segnalino."
+},
+{
+"id": "rpg",
+"img": "supporto_06",
+"nome": "Lanciarazzi",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"slot": [],
+"testo": "In una Stanza vicina a tua scelta: distruggi tutte le Porte, infliggi 1 Colpo a tutti gli Intrusi in quella Stanza e in tutti i Corridoi adiacenti, e ogni Personaggio lì perde 3 Salute.",
+"usa": true
+},
+{
+"id": "robot_controller_s",
+"img": "supporto_07",
+"nome": "Controller del robot di supporto",
+"tipo": "pesante",
+"tratti": [],
+"slot": [],
+"testo": "Attiva il Robot ovunque nella Struttura OPPURE porta il Robot nella tua Stanza (anche se l'Ibernatorio non è ancora scoperto: in tal caso rivela la carta Robot).",
+"usa": true,
+"nc": true
+},
+{
+"id": "portable_device",
+"img": "supporto_08",
+"nome": "Dispositivo portatile",
+"tipo": "pesante",
+"tratti": [],
+"slot": [],
+"testo": "Se sei in una Stanza con Computer o in un Controllo supporto vitale, usa la Stanza (anche se ha un Malfunzionamento).",
+"usa": true,
+"nc": true
+},
+{
+"id": "hand_cannon",
+"img": "supporto_09",
+"nome": "Cannone a mano",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica: -1 ai risultati della Raffica. Sparo: -1 ai risultati dello Sparo."
+},
+{
+"id": "tactical_hatchet",
+"img": "supporto_10",
+"nome": "Accetta tattica",
+"tipo": "pesante",
+"tratti": [
+"mischia"
+],
+"slot": [],
+"testo": "Corpo a corpo: infliggi un colpo critico invece di tirare il dado Sparo, poi metti un Malfunzionamento su quest'Arma."
+},
+{
+"id": "combat_motion_tracker",
+"img": "supporto_11",
+"nome": "Rilevatore di movimento da combattimento",
+"tipo": "zaino",
+"tratti": [
+"passivo"
+],
+"slot": [],
+"testo": "Quando scopri una nuova Stanza, ignora tutti i risultati Pericolo, da qualsiasi fonte."
+},
+{
+"id": "engineering_equipment",
+"img": "supporto_12",
+"nome": "Attrezzatura del genio",
+"tipo": "zaino",
+"tratti": [],
+"slot": [],
+"testo": "Scarta un Malfunzionamento o un Incendio OPPURE togli questo Oggetto dal gioco e rinforza un Corridoio vuoto.",
+"usa": true,
+"nc": true
+},
+{
+"id": "sonic_gun",
+"img": "supporto_13",
+"nome": "Pistola sonica",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"senza_munizioni"
+],
+"slot": [],
+"testo": "Raffica: considera 3 e 4 come 2. [!], [proiettili]: metti un Malfunzionamento nella tua Stanza."
+},
+{
+"id": "autoloader_belt",
+"img": "supporto_14",
+"nome": "Cintura con caricatore automatico",
+"tipo": "armatura",
+"tratti": [],
+"slot": [
+"M",
+"M"
+],
+"testo": "Le Munizioni su questa carta valgono come se fossero su una qualsiasi delle tue Armi."
+},
+{
+"id": "flamethrower",
+"img": "supporto_15",
+"nome": "Lanciafiamme",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"senza_munizioni"
+],
+"slot": [],
+"testo": "Raffica e Sparo: se sei in una Sezione con Supporto vitale inattivo, spendi 1 Ossigeno per usare quest'Arma. [!], [proiettili]: metti un Incendio nella tua Stanza."
+},
+{
+"id": "grenade_launcher_rifle",
+"img": "supporto_16",
+"nome": "Fucile lanciagranate",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M",
+"G",
+"G"
+],
+"testo": "Raffica: puoi usare un numero qualsiasi di Granate di quest'Arma prima o invece di una normale Raffica."
+},
+{
+"id": "utility_vest",
+"img": "supporto_17",
+"nome": "Giubbotto multiuso",
+"tipo": "armatura",
+"tratti": [],
+"slot": [
+"Q",
+"Q"
+],
+"testo": "Due spazi Equipaggiamento tattico aggiuntivi."
+},
+{
+"id": "bayonet",
+"img": "supporto_18",
+"nome": "Baionetta",
+"tipo": "pesante",
+"tratti": [
+"mischia"
+],
+"slot": [],
+"testo": "Puoi tenere questo Oggetto nello stesso spazio Mano di un'Arma a distanza. Quando stai per essere attaccato da un Intruso puoi mettere un Malfunzionamento sulla Baionetta per prevenire l'Attacco."
+},
+{
+"id": "tactical_armor",
+"img": "supporto_19",
+"nome": "Armatura tattica",
+"tipo": "armatura",
+"tratti": [],
+"slot": [
+"K"
+],
+"testo": "Quando perdi Salute per un Attacco degli Intrusi, perdi 1 Salute in meno."
+},
+{
+"id": "heavy_armor",
+"img": "supporto_20",
+"nome": "Armatura pesante",
+"tipo": "armatura",
+"tratti": [],
+"slot": [
+"K"
+],
+"testo": "Quando stai per prendere una Ferita grave, puoi invece perdere 2 Salute."
+},
+{
+"id": "drum_mag_rifle",
+"img": "supporto_21",
+"nome": "Fucile a tamburo",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M",
+"M",
+"M"
+],
+"testo": "Nessuna regola speciale."
+},
+{
+"id": "motion_tracker",
+"img": "supporto_22",
+"nome": "Rilevatore di movimento",
+"tipo": "zaino",
+"tratti": [],
+"slot": [],
+"testo": "Togli 1 Rumore da un Corridoio qualsiasi della Struttura. Tira per il Rumore: se il risultato è uguale al numero del Corridoio, lì avviene un Incontro.",
+"usa": true
+},
+{
+"id": "biohazard_armor",
+"img": "supporto_23",
+"nome": "Armatura antibiologica",
+"tipo": "armatura",
+"tratti": [],
+"slot": [
+"K"
+],
+"testo": "Quando prendi una Contaminazione, perdi invece 1 Salute."
+}
+],
+"oggetti": [
+{
+"id": "fire_extinguisher",
+"mazzo": "G",
+"img": "oggetto_a_00",
+"nome": "Estintore",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Scarta un Incendio OPPURE 1 Intruso a scelta nella tua Stanza viene Respinto.",
+"usa": true
+},
+{
+"id": "fire_extinguisher",
+"mazzo": "G",
+"img": "oggetto_a_01",
+"nome": "Estintore",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Scarta un Incendio OPPURE 1 Intruso a scelta nella tua Stanza viene Respinto.",
+"usa": true
+},
+{
+"id": "fire_extinguisher",
+"mazzo": "G",
+"img": "oggetto_a_02",
+"nome": "Estintore",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Scarta un Incendio OPPURE 1 Intruso a scelta nella tua Stanza viene Respinto.",
+"usa": true
+},
+{
+"id": "fire_extinguisher",
+"mazzo": "G",
+"img": "oggetto_a_03",
+"nome": "Estintore",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Scarta un Incendio OPPURE 1 Intruso a scelta nella tua Stanza viene Respinto.",
+"usa": true
+},
+{
+"id": "fire_extinguisher",
+"mazzo": "G",
+"img": "oggetto_a_04",
+"nome": "Estintore",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Scarta un Incendio OPPURE 1 Intruso a scelta nella tua Stanza viene Respinto.",
+"usa": true
+},
+{
+"id": "robot_controller",
+"mazzo": "G",
+"img": "oggetto_a_05",
+"nome": "Controller del robot",
+"tipo": "pesante",
+"tratti": [],
+"testo": "Usa il Robot da qualsiasi punto della Struttura OPPURE scarta questo Oggetto per mettere i segnalini Equipaggiamento tattico corrispondenti negli spazi vuoti del Robot.",
+"usa": true,
+"nc": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_06",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_07",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_08",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_09",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_10",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "tools",
+"mazzo": "G",
+"img": "oggetto_a_11",
+"nome": "Attrezzi",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta.",
+"usa": true
+},
+{
+"id": "phosphates",
+"mazzo": "G",
+"img": "oggetto_a_12",
+"nome": "Fosfati",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Rinforza 1 Corridoio vuoto OPPURE scarta un Incendio.",
+"usa": true
+},
+{
+"id": "phosphates",
+"mazzo": "G",
+"img": "oggetto_a_13",
+"nome": "Fosfati",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Rinforza 1 Corridoio vuoto OPPURE scarta un Incendio.",
+"usa": true
+},
+{
+"id": "phosphates",
+"mazzo": "G",
+"img": "oggetto_a_14",
+"nome": "Fosfati",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Rinforza 1 Corridoio vuoto OPPURE scarta un Incendio.",
+"usa": true
+},
+{
+"id": "phosphates",
+"mazzo": "G",
+"img": "oggetto_a_15",
+"nome": "Fosfati",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Rinforza 1 Corridoio vuoto OPPURE scarta un Incendio.",
+"usa": true
+},
+{
+"id": "phosphates",
+"mazzo": "G",
+"img": "oggetto_a_16",
+"nome": "Fosfati",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Rinforza 1 Corridoio vuoto OPPURE scarta un Incendio.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_17",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_18",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_19",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_20",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_21",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_22",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_23",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "oxygen_tank",
+"mazzo": "G",
+"img": "oggetto_a_24",
+"nome": "Bombola d'ossigeno",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 3 Ossigeno OPPURE ottieni 1 segnalino Ossigeno.",
+"usa": true
+},
+{
+"id": "duct_tape",
+"mazzo": "G",
+"img": "oggetto_a_25",
+"nome": "Nastro americano",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE metti questo Oggetto e un altro Oggetto pesante sotto un Oggetto pesante nello spazio Mano.",
+"usa": true
+},
+{
+"id": "duct_tape",
+"mazzo": "G",
+"img": "oggetto_a_26",
+"nome": "Nastro americano",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE metti questo Oggetto e un altro Oggetto pesante sotto un Oggetto pesante nello spazio Mano.",
+"usa": true
+},
+{
+"id": "duct_tape",
+"mazzo": "G",
+"img": "oggetto_a_27",
+"nome": "Nastro americano",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE metti questo Oggetto e un altro Oggetto pesante sotto un Oggetto pesante nello spazio Mano.",
+"usa": true
+},
+{
+"id": "duct_tape",
+"mazzo": "G",
+"img": "oggetto_a_28",
+"nome": "Nastro americano",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE metti questo Oggetto e un altro Oggetto pesante sotto un Oggetto pesante nello spazio Mano.",
+"usa": true
+},
+{
+"id": "duct_tape",
+"mazzo": "G",
+"img": "oggetto_a_29",
+"nome": "Nastro americano",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta un Malfunzionamento OPPURE metti questo Oggetto e un altro Oggetto pesante sotto un Oggetto pesante nello spazio Mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_00",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_01",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_02",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_03",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_04",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "military_taser",
+"mazzo": "R",
+"img": "oggetto_b_05",
+"nome": "Taser militare",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Respingi 1 Intruso dalla Stanza OPPURE un Personaggio a tua scelta scarta tutte le carte Azione dalla mano.",
+"usa": true
+},
+{
+"id": "remote_detonator",
+"mazzo": "R",
+"img": "oggetto_b_06",
+"nome": "Detonatore a distanza",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 segnalino Sicurezza da una Stanza qualsiasi della tua stessa Sezione per infliggere 1 Colpo a tutti gli Intrusi in quella Stanza. Ogni Personaggio lì perde 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "remote_detonator",
+"mazzo": "R",
+"img": "oggetto_b_07",
+"nome": "Detonatore a distanza",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 segnalino Sicurezza da una Stanza qualsiasi della tua stessa Sezione per infliggere 1 Colpo a tutti gli Intrusi in quella Stanza. Ogni Personaggio lì perde 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "remote_detonator",
+"mazzo": "R",
+"img": "oggetto_b_08",
+"nome": "Detonatore a distanza",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 segnalino Sicurezza da una Stanza qualsiasi della tua stessa Sezione per infliggere 1 Colpo a tutti gli Intrusi in quella Stanza. Ogni Personaggio lì perde 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_09",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_10",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_11",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_12",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_13",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_14",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "ammo_magazine",
+"mazzo": "R",
+"img": "oggetto_b_15",
+"nome": "Caricatore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Ottieni 1 segnalino Munizioni.",
+"usa": true
+},
+{
+"id": "aa_codes",
+"mazzo": "R",
+"img": "oggetto_b_16",
+"nome": "Codici antiaerei",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Solo in una Stanza con Computer senza Malfunzionamento: prendi entrambi i segnalini Antiaereo e rimettili nell'ordine che vuoi.",
+"usa": true
+},
+{
+"id": "exploring_drone",
+"mazzo": "R",
+"img": "oggetto_b_17",
+"nome": "Drone esploratore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Risolvi la sequenza di Esplorazione per una Stanza vicina senza muoverti. Non risolvere l'effetto d'ingresso.",
+"usa": true,
+"nc": true
+},
+{
+"id": "exploring_drone",
+"mazzo": "R",
+"img": "oggetto_b_18",
+"nome": "Drone esploratore",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Risolvi la sequenza di Esplorazione per una Stanza vicina senza muoverti. Non risolvere l'effetto d'ingresso.",
+"usa": true,
+"nc": true
+},
+{
+"id": "flashbang",
+"mazzo": "R",
+"img": "oggetto_b_19",
+"nome": "Granata stordente",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Muoviti. Ignora tutti gli Attacchi di opportunità durante quel Movimento.",
+"usa": true
+},
+{
+"id": "flashbang",
+"mazzo": "R",
+"img": "oggetto_b_20",
+"nome": "Granata stordente",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Muoviti. Ignora tutti gli Attacchi di opportunità durante quel Movimento.",
+"usa": true
+},
+{
+"id": "flashbang",
+"mazzo": "R",
+"img": "oggetto_b_21",
+"nome": "Granata stordente",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Muoviti. Ignora tutti gli Attacchi di opportunità durante quel Movimento.",
+"usa": true
+},
+{
+"id": "grenade",
+"mazzo": "R",
+"img": "oggetto_b_22",
+"nome": "Granata",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Risolvi l'effetto di una Granata in un Corridoio adiacente OPPURE ottieni 1 segnalino Granata.",
+"usa": true
+},
+{
+"id": "grenade",
+"mazzo": "R",
+"img": "oggetto_b_23",
+"nome": "Granata",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Risolvi l'effetto di una Granata in un Corridoio adiacente OPPURE ottieni 1 segnalino Granata.",
+"usa": true
+},
+{
+"id": "grenade",
+"mazzo": "R",
+"img": "oggetto_b_24",
+"nome": "Granata",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Risolvi l'effetto di una Granata in un Corridoio adiacente OPPURE ottieni 1 segnalino Granata.",
+"usa": true
+},
+{
+"id": "grenade",
+"mazzo": "R",
+"img": "oggetto_b_25",
+"nome": "Granata",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Risolvi l'effetto di una Granata in un Corridoio adiacente OPPURE ottieni 1 segnalino Granata.",
+"usa": true
+},
+{
+"id": "grenade",
+"mazzo": "R",
+"img": "oggetto_b_26",
+"nome": "Granata",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"arma_speciale",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Risolvi l'effetto di una Granata in un Corridoio adiacente OPPURE ottieni 1 segnalino Granata.",
+"usa": true
+},
+{
+"id": "log_codes",
+"mazzo": "R",
+"img": "oggetto_b_27",
+"nome": "Codici del registro personale",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Solo in una Stanza con Computer senza Malfunzionamento: guarda tutte le carte Obiettivo di un Personaggio a scelta.",
+"usa": true
+},
+{
+"id": "portable_barrier",
+"mazzo": "R",
+"img": "oggetto_b_28",
+"nome": "Barriera portatile",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Metti una Porta chiusa.",
+"usa": true
+},
+{
+"id": "portable_barrier",
+"mazzo": "R",
+"img": "oggetto_b_29",
+"nome": "Barriera portatile",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Metti una Porta chiusa.",
+"usa": true
+},
+{
+"id": "els_codes",
+"mazzo": "V",
+"img": "oggetto_c_00",
+"nome": "Codici di emergenza del supporto vitale",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Solo in una Stanza con Computer senza Malfunzionamento: attiva o disattiva il Supporto vitale di una Sezione qualsiasi.",
+"usa": true,
+"nc": true
+},
+{
+"id": "caffeine",
+"mazzo": "V",
+"img": "oggetto_c_01",
+"nome": "Pillole di caffeina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 3 carte Azione.",
+"usa": true,
+"nc": true
+},
+{
+"id": "caffeine",
+"mazzo": "V",
+"img": "oggetto_c_02",
+"nome": "Pillole di caffeina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 3 carte Azione.",
+"usa": true,
+"nc": true
+},
+{
+"id": "caffeine",
+"mazzo": "V",
+"img": "oggetto_c_03",
+"nome": "Pillole di caffeina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 3 carte Azione.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit",
+"mazzo": "V",
+"img": "oggetto_c_04",
+"nome": "Kit medico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Recupera 2 Salute OPPURE ottieni 1 segnalino Medikit.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit",
+"mazzo": "V",
+"img": "oggetto_c_05",
+"nome": "Kit medico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Recupera 2 Salute OPPURE ottieni 1 segnalino Medikit.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit",
+"mazzo": "V",
+"img": "oggetto_c_06",
+"nome": "Kit medico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Recupera 2 Salute OPPURE ottieni 1 segnalino Medikit.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit",
+"mazzo": "V",
+"img": "oggetto_c_07",
+"nome": "Kit medico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo",
+"gratis"
+],
+"testo": "Puoi usare questo Oggetto gratis subito dopo averlo ottenuto. Recupera 2 Salute OPPURE ottieni 1 segnalino Medikit.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit_heavy",
+"mazzo": "V",
+"img": "oggetto_c_08",
+"nome": "Cassetta medica",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave e/o recupera 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit_heavy",
+"mazzo": "V",
+"img": "oggetto_c_09",
+"nome": "Cassetta medica",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave e/o recupera 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit_heavy",
+"mazzo": "V",
+"img": "oggetto_c_10",
+"nome": "Cassetta medica",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave e/o recupera 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "medkit_heavy",
+"mazzo": "V",
+"img": "oggetto_c_11",
+"nome": "Cassetta medica",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave e/o recupera 3 Salute.",
+"usa": true,
+"nc": true
+},
+{
+"id": "heavy_oxygen_tank",
+"mazzo": "V",
+"img": "oggetto_c_12",
+"nome": "Bombola d'ossigeno pesante",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Ottieni 7 Ossigeno.",
+"usa": true
+},
+{
+"id": "heavy_oxygen_tank",
+"mazzo": "V",
+"img": "oggetto_c_13",
+"nome": "Bombola d'ossigeno pesante",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Ottieni 7 Ossigeno.",
+"usa": true
+},
+{
+"id": "heavy_oxygen_tank",
+"mazzo": "V",
+"img": "oggetto_c_14",
+"nome": "Bombola d'ossigeno pesante",
+"tipo": "pesante",
+"tratti": [
+"uso_singolo",
+"arma_speciale"
+],
+"testo": "Ottieni 7 Ossigeno.",
+"usa": true
+},
+{
+"id": "adrenaline",
+"mazzo": "V",
+"img": "oggetto_c_15",
+"nome": "Iniezione di adrenalina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 1 carta Azione. In questo Turno puoi compiere un numero qualsiasi di Azioni; l'ultima deve essere Passare.",
+"usa": true
+},
+{
+"id": "adrenaline",
+"mazzo": "V",
+"img": "oggetto_c_16",
+"nome": "Iniezione di adrenalina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 1 carta Azione. In questo Turno puoi compiere un numero qualsiasi di Azioni; l'ultima deve essere Passare.",
+"usa": true
+},
+{
+"id": "adrenaline",
+"mazzo": "V",
+"img": "oggetto_c_17",
+"nome": "Iniezione di adrenalina",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Pesca 1 carta Azione. In questo Turno puoi compiere un numero qualsiasi di Azioni; l'ultima deve essere Passare.",
+"usa": true
+},
+{
+"id": "antiseptic",
+"mazzo": "V",
+"img": "oggetto_c_18",
+"nome": "Antisettico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Togli dal gioco 1 carta Contaminazione dalla tua mano senza scansionarla.",
+"usa": true
+},
+{
+"id": "antiseptic",
+"mazzo": "V",
+"img": "oggetto_c_19",
+"nome": "Antisettico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Togli dal gioco 1 carta Contaminazione dalla tua mano senza scansionarla.",
+"usa": true
+},
+{
+"id": "antiseptic",
+"mazzo": "V",
+"img": "oggetto_c_20",
+"nome": "Antisettico",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Togli dal gioco 1 carta Contaminazione dalla tua mano senza scansionarla.",
+"usa": true
+},
+{
+"id": "contamination_codes",
+"mazzo": "V",
+"img": "oggetto_c_21",
+"nome": "Codici di contaminazione",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Solo in una Stanza con Computer senza Malfunzionamento: scegli una Stanza qualsiasi della Struttura e metti una Porta chiusa in ogni Corridoio adiacente.",
+"usa": true
+},
+{
+"id": "medical_stapler",
+"mazzo": "V",
+"img": "oggetto_c_22",
+"nome": "Suturatrice medica",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave OPPURE recupera 2 Salute.",
+"usa": true
+},
+{
+"id": "medical_stapler",
+"mazzo": "V",
+"img": "oggetto_c_23",
+"nome": "Suturatrice medica",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave OPPURE recupera 2 Salute.",
+"usa": true
+},
+{
+"id": "medical_stapler",
+"mazzo": "V",
+"img": "oggetto_c_24",
+"nome": "Suturatrice medica",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave OPPURE recupera 2 Salute.",
+"usa": true
+},
+{
+"id": "medical_stapler",
+"mazzo": "V",
+"img": "oggetto_c_25",
+"nome": "Suturatrice medica",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave OPPURE recupera 2 Salute.",
+"usa": true
+},
+{
+"id": "medical_stapler",
+"mazzo": "V",
+"img": "oggetto_c_26",
+"nome": "Suturatrice medica",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Scarta 1 Ferita grave OPPURE recupera 2 Salute.",
+"usa": true
+},
+{
+"id": "stimulants",
+"mazzo": "V",
+"img": "oggetto_c_27",
+"nome": "Stimolanti",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Recupera 2 Salute OPPURE pesca 2 carte Azione.",
+"usa": true
+},
+{
+"id": "stimulants",
+"mazzo": "V",
+"img": "oggetto_c_28",
+"nome": "Stimolanti",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Recupera 2 Salute OPPURE pesca 2 carte Azione.",
+"usa": true
+},
+{
+"id": "stimulants",
+"mazzo": "V",
+"img": "oggetto_c_29",
+"nome": "Stimolanti",
+"tipo": "zaino",
+"tratti": [
+"uso_singolo"
+],
+"testo": "Recupera 2 Salute OPPURE pesca 2 carte Azione.",
+"usa": true
+}
+],
+"ferite": [
+{
+"id": "eyes",
+"img": "ferita_00",
+"nome": "Occhi",
+"testo": "+1 a tutti i tuoi valori di Sparo."
+},
+{
+"id": "eyes",
+"img": "ferita_01",
+"nome": "Occhi",
+"testo": "+1 a tutti i tuoi valori di Sparo."
+},
+{
+"id": "eyes",
+"img": "ferita_02",
+"nome": "Occhi",
+"testo": "+1 a tutti i tuoi valori di Sparo."
+},
+{
+"id": "guts",
+"img": "ferita_03",
+"nome": "Viscere",
+"testo": "Quando Passi: prendi 1 carta Contaminazione."
+},
+{
+"id": "guts",
+"img": "ferita_04",
+"nome": "Viscere",
+"testo": "Quando Passi: prendi 1 carta Contaminazione."
+},
+{
+"id": "guts",
+"img": "ferita_05",
+"nome": "Viscere",
+"testo": "Quando Passi: prendi 1 carta Contaminazione."
+},
+{
+"id": "bleeding",
+"img": "ferita_06",
+"nome": "Emorragia",
+"testo": "Quando Passi: perdi 1 Salute."
+},
+{
+"id": "bleeding",
+"img": "ferita_07",
+"nome": "Emorragia",
+"testo": "Quando Passi: perdi 1 Salute."
+},
+{
+"id": "bleeding",
+"img": "ferita_08",
+"nome": "Emorragia",
+"testo": "Quando Passi: perdi 1 Salute."
+},
+{
+"id": "lungs",
+"img": "ferita_09",
+"nome": "Polmoni",
+"testo": "Quando Passi: perdi 1 Ossigeno (anche in una Sezione con Supporto vitale attivo). Se hai già 0 Ossigeno, perdi invece 2 Salute."
+},
+{
+"id": "lungs",
+"img": "ferita_10",
+"nome": "Polmoni",
+"testo": "Quando Passi: perdi 1 Ossigeno (anche in una Sezione con Supporto vitale attivo). Se hai già 0 Ossigeno, perdi invece 2 Salute."
+},
+{
+"id": "lungs",
+"img": "ferita_11",
+"nome": "Polmoni",
+"testo": "Quando Passi: perdi 1 Ossigeno (anche in una Sezione con Supporto vitale attivo). Se hai già 0 Ossigeno, perdi invece 2 Salute."
+},
+{
+"id": "body",
+"img": "ferita_12",
+"nome": "Corpo",
+"testo": "La tua mano ha 1 carta in meno."
+},
+{
+"id": "body",
+"img": "ferita_13",
+"nome": "Corpo",
+"testo": "La tua mano ha 1 carta in meno."
+},
+{
+"id": "body",
+"img": "ferita_14",
+"nome": "Corpo",
+"testo": "La tua mano ha 1 carta in meno."
+},
+{
+"id": "knee",
+"img": "ferita_15",
+"nome": "Ginocchio",
+"testo": "\"Muoviti con cautela\" ti costa 1 carta Azione in più."
+},
+{
+"id": "knee",
+"img": "ferita_16",
+"nome": "Ginocchio",
+"testo": "\"Muoviti con cautela\" ti costa 1 carta Azione in più."
+},
+{
+"id": "knee",
+"img": "ferita_17",
+"nome": "Ginocchio",
+"testo": "\"Muoviti con cautela\" ti costa 1 carta Azione in più."
+},
+{
+"id": "hand",
+"img": "ferita_18",
+"nome": "Mano",
+"testo": "L'Azione \"Usa un Oggetto\" ti costa 1 carta Azione in più."
+},
+{
+"id": "hand",
+"img": "ferita_19",
+"nome": "Mano",
+"testo": "L'Azione \"Usa un Oggetto\" ti costa 1 carta Azione in più."
+},
+{
+"id": "hand",
+"img": "ferita_20",
+"nome": "Mano",
+"testo": "L'Azione \"Usa un Oggetto\" ti costa 1 carta Azione in più."
+},
+{
+"id": "leg",
+"img": "ferita_21",
+"nome": "Gamba",
+"testo": "L'Azione \"Muoviti\" da una Stanza con Intrusi ti costa 1 carta Azione in più."
+},
+{
+"id": "leg",
+"img": "ferita_22",
+"nome": "Gamba",
+"testo": "L'Azione \"Muoviti\" da una Stanza con Intrusi ti costa 1 carta Azione in più."
+},
+{
+"id": "leg",
+"img": "ferita_23",
+"nome": "Gamba",
+"testo": "L'Azione \"Muoviti\" da una Stanza con Intrusi ti costa 1 carta Azione in più."
+},
+{
+"id": "arm",
+"img": "ferita_24",
+"nome": "Braccio",
+"testo": "Hai un solo spazio Mano. Se hai Oggetti in entrambi gli spazi Mano, devi subito scartare l'Oggetto di uno dei due."
+},
+{
+"id": "arm",
+"img": "ferita_25",
+"nome": "Braccio",
+"testo": "Hai un solo spazio Mano. Se hai Oggetti in entrambi gli spazi Mano, devi subito scartare l'Oggetto di uno dei due."
+},
+{
+"id": "arm",
+"img": "ferita_26",
+"nome": "Braccio",
+"testo": "Hai un solo spazio Mano. Se hai Oggetti in entrambi gli spazi Mano, devi subito scartare l'Oggetto di uno dei due."
+}
+],
+"regina": [
+{
+"img": "regina_00",
+"scarta": 0,
+"eff": "respingi",
+"testo": "Respingi la Regina."
+},
+{
+"img": "regina_01",
+"scarta": 0,
+"eff": "riserva",
+"testo": "Rimetti la Regina nella riserva."
+},
+{
+"img": "regina_02",
+"scarta": 0,
+"eff": "attiva",
+"testo": "Attiva la Regina."
+},
+{
+"img": "regina_03",
+"scarta": 1,
+"eff": "respingi",
+"testo": "Respingi la Regina."
+},
+{
+"img": "regina_04",
+"scarta": 1,
+"eff": "respingi",
+"testo": "Respingi la Regina."
+},
+{
+"img": "regina_05",
+"scarta": 1,
+"eff": "regine_sacca",
+"testo": "Aggiungi alla sacca tutti i segnalini Regina."
+},
+{
+"img": "regina_06",
+"scarta": 1,
+"eff": "pesca2",
+"testo": "Ogni Personaggio nella Stanza della Regina pesca 2 carte Azione."
+},
+{
+"img": "regina_07",
+"scarta": 2,
+"eff": "rumore",
+"testo": "Ogni Personaggio nella Stanza della Regina tira per il Rumore."
+},
+{
+"img": "regina_08",
+"scarta": 2,
+"eff": "respingi",
+"testo": "Respingi la Regina."
+},
+{
+"img": "regina_09",
+"scarta": 3,
+"eff": "guasto",
+"testo": "Metti un Malfunzionamento nella Stanza della Regina OPPURE togli il rinforzo al Corridoio della Regina."
+},
+{
+"img": "regina_10",
+"scarta": 3,
+"eff": "attiva",
+"testo": "Attiva la Regina."
+},
+{
+"img": "regina_11",
+"scarta": 3,
+"eff": "attiva",
+"testo": "Attiva la Regina."
+}
+],
+"esplorazione": [
+{
+"img": "esplorazione_00",
+"tipo": "sez",
+"corr": [
+"W",
+"E"
+],
+"rumore": [],
+"stanza": [],
+"ingresso": [
+"chiudi_porte",
+"pericolo"
+],
+"testo": "Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo."
+},
+{
+"img": "esplorazione_01",
+"tipo": "sez",
+"corr": [
+"NE",
+"E",
+"SW"
+],
+"rumore": [
+"E"
+],
+"stanza": [],
+"ingresso": [
+"pericolo"
+],
+"testo": "Risolvi un Pericolo."
+},
+{
+"img": "esplorazione_02",
+"tipo": "sez",
+"corr": [
+"NW",
+"E",
+"SE"
+],
+"rumore": [
+"NW",
+"SE"
+],
+"stanza": [],
+"ingresso": [
+"adulti2",
+"rumore"
+],
+"testo": "Metti 2 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore."
+},
+{
+"img": "esplorazione_03",
+"tipo": "sez",
+"corr": [
+"W",
+"E"
+],
+"rumore": [
+"E"
+],
+"stanza": [],
+"ingresso": [
+"adulti3",
+"rumore"
+],
+"testo": "Metti 3 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore."
+},
+{
+"img": "esplorazione_04",
+"tipo": "sez",
+"corr": [
+"NE",
+"E"
+],
+"rumore": [
+"E"
+],
+"stanza": [
+"guasto"
+],
+"ingresso": [
+"chiudi_porte",
+"rumore"
+],
+"testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."
+},
+{
+"img": "esplorazione_05",
+"tipo": "sez",
+"corr": [
+"NE",
+"E",
+"SW"
+],
+"rumore": [
+"NE"
+],
+"stanza": [
+"guasto"
+],
+"ingresso": [
+"rumore"
+],
+"testo": "Tira per il Rumore."
+},
+{
+"img": "esplorazione_06",
+"tipo": "sez",
+"corr": [
+"NE",
+"SE"
+],
+"rumore": [
+"SE"
+],
+"stanza": [
+"incendio"
+],
+"ingresso": [
+"rumore"
+],
+"testo": "Tira per il Rumore."
+},
+{
+"img": "esplorazione_07",
+"tipo": "sez",
+"corr": [
+"NE",
+"E",
+"SW"
+],
+"rumore": [
+"NE"
+],
+"stanza": [],
+"ingresso": [
+"adulti4",
+"rumore"
+],
+"testo": "Metti 4 Adulti nel Corridoio che hai appena attraversato. Poi tira per il Rumore come di consueto."
+},
+{
+"img": "esplorazione_08",
+"tipo": "sez",
+"corr": [
+"E",
+"SW"
+],
+"rumore": [],
+"stanza": [
+"incendio"
+],
+"ingresso": [
+"chiudi_porte",
+"rumore"
+],
+"testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore."
+},
+{
+"img": "esplorazione_09",
+"tipo": "?",
+"corr": [
+"NE",
+"SW",
+"SE"
+],
+"rumore": [
+"NE"
+],
+"stanza": [],
+"ingresso": [
+"pericolo",
+"rimuovi"
+],
+"testo": "Risolvi un Pericolo. Togli questa carta dal gioco."
+},
+{
+"img": "esplorazione_10",
+"tipo": "?",
+"corr": [
+"NW",
+"NE",
+"SW",
+"SE"
+],
+"rumore": [
+"NE"
+],
+"stanza": [
+"guasto",
+"incendio"
+],
+"ingresso": [
+"chiudi_porte",
+"rumore",
+"rimuovi"
+],
+"testo": "Chiudi tutte le Porte attorno a questa Stanza. Tira per il Rumore. Togli questa carta dal gioco."
+},
+{
+"img": "esplorazione_11",
+"tipo": "?",
+"corr": [
+"NW",
+"NE",
+"SW",
+"SE"
+],
+"rumore": [
+"NW",
+"NE",
+"SW",
+"SE"
+],
+"stanza": [
+"guasto"
+],
+"ingresso": [
+"chiudi_porte",
+"rimuovi"
+],
+"testo": "Chiudi tutte le Porte attorno a questa Stanza. Togli questa carta dal gioco."
+}
+],
+"obiettivi_missione": [
+{
+"id": "official_order",
+"img": "obiettivo_missione_00",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_02",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_03",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_04",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_09",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_01",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "official_order",
+"img": "obiettivo_missione_07",
+"min": 2,
+"nome": "Ordine ufficiale",
+"testo": "Il Compito della missione deve essere completato.",
+"cond": "compito"
+},
+{
+"id": "self_serving",
+"min": 2,
+"nome": "Tornaconto personale",
+"testo": "Devi essere l'unico Sopravvissuto.",
+"cond": "unico",
+"img": "obiettivo_missione_05"
+},
+{
+"id": "self_serving",
+"min": 2,
+"nome": "Tornaconto personale",
+"testo": "Devi essere l'unico Sopravvissuto.",
+"cond": "unico",
+"img": "obiettivo_missione_08"
+},
+{
+"id": "ulterior_motive",
+"min": 2,
+"nome": "Secondo fine",
+"testo": "Il Compito della missione deve restare INCOMPIUTO.",
+"cond": "no_compito",
+"img": "obiettivo_missione_06"
+},
+{
+"id": "ulterior_motive",
+"min": 2,
+"nome": "Secondo fine",
+"testo": "Il Compito della missione deve restare INCOMPIUTO.",
+"cond": "no_compito",
+"img": "obiettivo_missione_10"
+}
+],
+"obiettivi_privati": [
+{
+"id": "great_hunt",
+"img": "obiettivo_privato_00",
+"min": 2,
+"nome": "La grande caccia",
+"testo": "La Regina deve essere morta.",
+"cond": "regina_morta"
+},
+{
+"id": "veni_vidi_vici",
+"img": "obiettivo_privato_01",
+"min": 2,
+"nome": "Veni, vidi, vici",
+"testo": "Il Nido deve essere distrutto.",
+"cond": "nido_distrutto"
+},
+{
+"id": "quarantine",
+"img": "obiettivo_privato_02",
+"min": 3,
+"nome": "Quarantena",
+"testo": "Nessun Personaggio può fuggire dalla Struttura con il Lander.",
+"cond": "nessuno_lander"
+},
+{
+"id": "shutdown",
+"img": "obiettivo_privato_03",
+"min": 2,
+"nome": "Arresto totale",
+"testo": "Devi avere un segnalino Dati (dalla Sala server nella Sezione B) E tutti i segnalini Supporto vitale devono essere inattivi (o tolti dal gioco).",
+"cond": "dati_supporto_off"
+},
+{
+"id": "favourites",
+"img": "obiettivo_privato_04",
+"min": 2,
+"nome": "I preferiti dell'equipaggio",
+"testo": "Tu e il Personaggio di grado più basso dovete sopravvivere (se sei tu il grado più basso devi soddisfare la seconda opzione) OPPURE il Personaggio di grado più alto non deve sopravvivere (se sei tu il grado più alto devi soddisfare la prima opzione).",
+"cond": "preferiti"
+},
+{
+"id": "history",
+"img": "obiettivo_privato_05",
+"min": 4,
+"nome": "Vecchie storie",
+"testo": "Tu e il Personaggio di grado più basso dovete sopravvivere (se sei tu il grado più basso devi soddisfare la seconda opzione) OPPURE il Personaggio di grado più alto non deve sopravvivere (se sei tu il grado più alto devi soddisfare la prima opzione).",
+"cond": "preferiti"
+},
+{
+"id": "right_moment",
+"img": "obiettivo_privato_06",
+"min": 2,
+"nome": "Il momento giusto",
+"testo": "Il Personaggio del Giocatore 1 non può sopravvivere (se sei tu il Giocatore 1 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+"cond": "giocatore_1"
+},
+{
+"id": "greener_pastures",
+"img": "obiettivo_privato_07",
+"min": 2,
+"nome": "Pascoli più verdi",
+"testo": "Il Personaggio del Giocatore 2 non può sopravvivere (se sei tu il Giocatore 2 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+"cond": "giocatore_2"
+},
+{
+"id": "old_feud",
+"img": "obiettivo_privato_08",
+"min": 3,
+"nome": "Una vecchia faida",
+"testo": "Il Personaggio del Giocatore 3 non può sopravvivere (se sei tu il Giocatore 3 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+"cond": "giocatore_3"
+},
+{
+"id": "hostile_takeover",
+"img": "obiettivo_privato_09",
+"min": 4,
+"nome": "Acquisizione ostile",
+"testo": "Il Personaggio del Giocatore 4 non può sopravvivere (se sei tu il Giocatore 4 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+"cond": "giocatore_4"
+},
+{
+"id": "corporate_contract",
+"img": "obiettivo_privato_10",
+"min": 5,
+"nome": "Contratto aziendale",
+"testo": "Il Personaggio del Giocatore 5 non può sopravvivere (se sei tu il Giocatore 5 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+"cond": "giocatore_5"
+},
+{
+"id": "states_evidence",
+"img": "obiettivo_privato_11",
+"min": 3,
+"nome": "Testimone chiave",
+"testo": "Devi essere l'unico Personaggio sopravvissuto con un segnalino Dati della Sala server.",
+"cond": "unico_dati"
+},
+{
+"id": "experimental_subjects",
+"img": "obiettivo_privato_12",
+"min": 3,
+"nome": "Cavie",
+"testo": "Tutti i Personaggi che fuggono dalla Struttura devono avere in totale almeno 3 carte Contaminazione (che sopravvivano o no).",
+"cond": "fuggiti_contam3"
+},
+{
+"id": "insider_information",
+"img": "obiettivo_privato_13",
+"min": 3,
+"nome": "Informazioni riservate",
+"testo": "Devi essere l'unico Personaggio sopravvissuto con un segnalino Dati della Sala server.",
+"cond": "unico_dati"
+},
+{
+"id": "luxurious_offer",
+"img": "obiettivo_privato_14",
+"min": 2,
+"nome": "Un'offerta allettante",
+"testo": "Devi sopravvivere con un Uovo.",
+"cond": "uovo"
+}
+],
+"compiti": [
+{
+"id": "eradication",
+"img": "compito_00",
+"min": 3,
+"nome": "Eradicazione",
+"testo": "La Regina deve essere uccisa E la Struttura non deve essere distrutta.",
+"cond": [
+"regina_morta",
+"struttura_intatta"
+]
+},
+{
+"id": "primary_samples",
+"img": "compito_01",
+"min": 2,
+"nome": "Campioni primari",
+"testo": "Almeno 2 Uova devono essere portate fuori dalla Struttura con il Lander o la Navetta di salvataggio.",
+"cond": [
+"uova_fuori2"
+]
+},
+{
+"id": "facility_restart",
+"img": "compito_02",
+"min": 2,
+"nome": "Riavvio della Struttura",
+"testo": "L'Ibernatorio deve essere attivo E il Reattore deve essere spento.",
+"cond": [
+"ibernatorio_attivo",
+"reattore_spento"
+]
+},
+{
+"id": "perimeter_clearing",
+"img": "compito_03",
+"min": 1,
+"nome": "Bonifica del perimetro",
+"testo": "Il Reattore deve essere spento E tutte le Stanze di Sezione A devono essere esplorate.",
+"cond": [
+"reattore_spento",
+"stanze_A"
+]
+},
+{
+"id": "escort_mission",
+"img": "compito_04",
+"min": 2,
+"nome": "Missione di scorta",
+"testo": "Il Robot deve raggiungere il Reattore (Sezione C) almeno una volta durante la partita E almeno 1 Personaggio con un segnalino Dati (dalla Sala server, Sezione B) deve fuggire dalla Struttura.",
+"cond": [
+"robot_reattore",
+"dati_fuori"
+]
+},
+{
+"id": "essential_data",
+"img": "compito_05",
+"min": 2,
+"nome": "Dati essenziali",
+"testo": "Almeno 1 Personaggio con un segnalino Dati (dalla Sala server, Sezione B) deve fuggire con il Lander (Sezione A) E non devono esserci Corridoi inesplorati nella Sezione A.",
+"cond": [
+"dati_lander",
+"no_inesplorati_A"
+]
+},
+{
+"id": "reconnaissance",
+"img": "compito_06",
+"min": 3,
+"nome": "Ricognizione",
+"testo": "Tutte le Stanze di tipo A, B e C devono essere scoperte.",
+"cond": [
+"stanze_A",
+"stanze_B",
+"stanze_C"
+]
+},
+{
+"id": "supply_route",
+"img": "compito_07",
+"min": 3,
+"nome": "La via dei rifornimenti",
+"testo": "Deve esistere un percorso continuo di Corridoi rinforzati dalla Zona d'atterraggio (Sezione A) al Controllo supporto vitale C E la Struttura non deve essere distrutta.",
+"cond": [
+"via_rinforzata",
+"struttura_intatta"
+]
+}
+],
+"coop": [
+{
+"id": "clean_up",
+"img": "coop_00",
+"nome": "Pulizia",
+"testo": "Il Nido (Sezione C) deve essere distrutto.",
+"cond": [
+"nido_distrutto"
+]
+},
+{
+"id": "crucial_intelligence",
+"img": "coop_01",
+"nome": "Informazioni cruciali",
+"testo": "Almeno 1 Personaggio con un segnalino Dati deve fuggire dalla Struttura con il Lander.",
+"cond": [
+"dati_lander"
+]
+},
+{
+"id": "no_corner",
+"img": "coop_02",
+"nome": "Nessun angolo trascurato",
+"testo": "Tutte le Stanze di tipo B devono essere scoperte.",
+"cond": [
+"stanze_B"
+]
+},
+{
+"id": "culinary_sample",
+"img": "coop_03",
+"nome": "Campione culinario",
+"testo": "Un Personaggio deve fuggire dalla Struttura con un Uovo del Nido (Sezione C).",
+"cond": [
+"uovo_fuori"
+]
+},
+{
+"id": "shutdown_c",
+"img": "coop_04",
+"nome": "Spegnimento",
+"testo": "Il Reattore (Sezione C) deve essere spento (usando la Stanza).",
+"cond": [
+"reattore_spento"
+]
+},
+{
+"id": "deep_search",
+"img": "coop_05",
+"nome": "Ricerca approfondita",
+"testo": "Tutte le Stanze di tipo C devono essere scoperte.",
+"cond": [
+"stanze_C"
+]
+},
+{
+"id": "scientific_sample",
+"img": "coop_06",
+"nome": "Campione scientifico",
+"testo": "Un Personaggio deve fuggire dalla Struttura con un Uovo del Nido (Sezione C).",
+"cond": [
+"uovo_fuori"
+]
+},
+{
+"id": "entrance_inspection",
+"img": "coop_07",
+"nome": "Ispezione dell'ingresso",
+"testo": "Non devono esserci Corridoi inesplorati nella Sezione A.",
+"cond": [
+"no_inesplorati_A"
+]
+},
+{
+"id": "systems_backup",
+"img": "coop_08",
+"nome": "Backup dei sistemi",
+"testo": "Il Robot deve trovarsi nel Reattore (Sezione C).",
+"cond": [
+"robot_nel_reattore"
+]
+},
+{
+"id": "closedown",
+"img": "coop_09",
+"nome": "Chiusura",
+"testo": "Tutti i segnalini Supporto vitale devono essere attivi.",
+"cond": [
+"supporto_tutto_on"
+]
+},
+{
+"id": "faceoff",
+"img": "coop_10",
+"nome": "Resa dei conti",
+"testo": "La Regina deve essere morta.",
+"cond": [
+"regina_morta"
+]
+},
+{
+"id": "safety_procedure",
+"img": "coop_11",
+"nome": "Procedura di sicurezza",
+"testo": "L'Ibernatorio deve essere attivo (usando il Controllo supporto vitale C).",
+"cond": [
+"ibernatorio_attivo"
+]
+}
+],
+"robot": [
+{
+"id": "exploration",
+"img": "robot_00",
+"nome": "Robot esploratore",
+"testo": "Muovi il Robot fino a 2 volte OPPURE muovi il Robot attraverso un Corridoio inesplorato e risolvi una sequenza di Esplorazione (non risolvere l'effetto d'ingresso).",
+"mosse": 2
+},
+{
+"id": "server",
+"img": "robot_01",
+"nome": "Robot server",
+"testo": "Muovi il Robot fino a 3 volte OPPURE, se il Robot è in una Stanza con Computer, usa la Stanza (anche con un Malfunzionamento).",
+"mosse": 3
+},
+{
+"id": "technical",
+"img": "robot_02",
+"nome": "Robot tecnico",
+"testo": "Muovi il Robot fino a 2 volte OPPURE scarta un Malfunzionamento o un Incendio dalla Stanza del Robot.",
+"mosse": 2
+},
+{
+"id": "securing",
+"img": "robot_03",
+"nome": "Robot di sicurezza",
+"testo": "Muovi il Robot fino a 3 volte OPPURE apri o chiudi 1 Porta accessibile al Robot OPPURE metti 2 segnalini Sicurezza nella Stanza del Robot.",
+"mosse": 3
+},
+{
+"id": "medical",
+"img": "robot_04",
+"nome": "Robot medico",
+"testo": "Muovi il Robot fino a 2 volte OPPURE un Personaggio a tua scelta nella Stanza del Robot scarta 1 Ferita grave o recupera 2 Salute.",
+"mosse": 2
+},
+{
+"id": "military",
+"img": "robot_05",
+"nome": "Robot militare",
+"testo": "Muovi il Robot 1 volta OPPURE scegli un Corridoio adiacente al Robot e tira il dado Raffica: infliggi Colpi pari al risultato in quel Corridoio. [!]: metti un Malfunzionamento sul Robot.",
+"mosse": 1
+}
+],
+"azioni": {
+"recon": [
+{
+"img": "azioni_recon_00",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_recon_01",
+"id": "repairs",
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_recon_02",
+"id": "rest",
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_recon_03",
+"id": "sprint",
+"nome": "Scatto",
+"testo": "Muoviti. Puoi perdere 1 Ossigeno per muoverti di nuovo.",
+"nc": true
+},
+{
+"img": "azioni_recon_04",
+"id": "shoot_first",
+"nome": "Spara per primo",
+"testo": "Muoviti attraverso un Corridoio vuoto. Durante quel Movimento puoi fare uno Sparo o una Raffica (anche prima del Movimento o prima di un Attacco degli Intrusi).",
+"nc": true
+},
+{
+"img": "azioni_recon_05",
+"id": "secure",
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_recon_06",
+"id": "chain_of_command",
+"reazione": "cancella_comando",
+"testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo).",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_recon_07",
+"id": "taking_aim",
+"nome": "Prendere la mira",
+"testo": "Sparo o Raffica. Puoi ritirare il primo risultato."
+},
+{
+"img": "azioni_recon_08",
+"id": "scouting",
+"nome": "Esplorazione",
+"testo": "Muoviti con cautela verso una Stanza scoperta OPPURE muoviti attraverso un Corridoio inesplorato per esplorare; poi pesca gli Oggetti della tua Stanza secondo le sue icone, tienine 1 e scarta gli altri.",
+"nc": true
+},
+{
+"img": "azioni_recon_09",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+}
+],
+"officer": [
+{
+"img": "azioni_officer_00",
+"id": "rest",
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_officer_01",
+"id": "secure",
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_officer_02",
+"id": "fire_at_will",
+"nome": "Fuoco a volontà",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli la tua Stanza o una vicina; ogni Personaggio in quella Stanza spara una Raffica in un Corridoio adiacente a tua scelta."
+},
+{
+"img": "azioni_officer_03",
+"id": "officer_channel",
+"nome": "Canale ufficiali",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: gioca una carta Comando scegliendo invece una Stanza qualsiasi della Struttura."
+},
+{
+"img": "azioni_officer_04",
+"id": "stay_calm",
+"nome": "Mantenete la calma",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli la tua Stanza o una vicina; ogni Personaggio in quella Stanza pesca 1 carta Azione.",
+"reazione": "ignora_attacco",
+"testo_reazione": "REAZIONE: quando un Personaggio nella tua Stanza (anche tu) sta per risolvere un Attacco degli Intrusi, ignora quell'Attacco."
+},
+{
+"img": "azioni_officer_05",
+"id": "repairs",
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_officer_06",
+"id": "lets_go",
+"nome": "Andiamo!",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE muoviti insieme a un altro Personaggio; solo tu tiri per il Rumore."
+},
+{
+"img": "azioni_officer_07",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_officer_08",
+"id": "chain_of_command",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_officer_09",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+}
+],
+"medical_support": [
+{
+"img": "azioni_medical_support_00",
+"id": "field_surgery",
+"nome": "Chirurgia da campo",
+"testo": "Scarta 1 carta Azione per far scartare 1 Ferita grave a un Personaggio a tua scelta nella tua Stanza. Scarta 1 segnalino Medikit o quel Personaggio prende 1 Contaminazione.",
+"nc": true
+},
+{
+"img": "azioni_medical_support_01",
+"id": "chain_of_command",
+"reazione": "ignora_comando",
+"testo_reazione": "REAZIONE: quando ti viene impartito un Comando, ignorane l'effetto.",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_medical_support_02",
+"id": "secure",
+"nc": true,
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_medical_support_03",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+},
+{
+"img": "azioni_medical_support_04",
+"id": "rest",
+"nc": true,
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_medical_support_05",
+"id": "repairs",
+"nc": true,
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_medical_support_06",
+"id": "hippocratic_oath",
+"nome": "Giuramento di Ippocrate",
+"testo": "Se nella tua Stanza c'è un altro Personaggio con almeno 1 Ferita grave: infliggi 2 Colpi a un Intruso, poi fai uno Sparo o un Corpo a corpo contro di esso."
+},
+{
+"img": "azioni_medical_support_07",
+"id": "first_aid",
+"nome": "Pronto soccorso",
+"testo": "Recupera 1 Salute OPPURE, se sei in una Stanza con icona Oggetto verde, ottieni 1 segnalino Medikit.",
+"nc": true
+},
+{
+"img": "azioni_medical_support_08",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_medical_support_09",
+"id": "combat_drugs",
+"nome": "Droghe da combattimento",
+"testo": "Scarta 1 segnalino Medikit per scegliere un Personaggio nella tua Stanza: pesca carte Azione finché non ne ha 3 in mano."
+}
+],
+"combat_engineer": [
+{
+"img": "azioni_combat_engineer_00",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_combat_engineer_01",
+"id": "fast_repairs",
+"nome": "Riparazioni rapide",
+"testo": "Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_combat_engineer_02",
+"id": "secure_ce",
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_combat_engineer_03",
+"id": "rest",
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_combat_engineer_04",
+"id": "explosives",
+"nome": "Esplosivi",
+"testo": "Scarta 1 segnalino Granata: metti un nuovo Corridoio tra la tua Stanza e un'altra Stanza esplorata OPPURE, se sei in una Stanza con icona Oggetto gialla, ottieni 1 segnalino Granata."
+},
+{
+"img": "azioni_combat_engineer_05",
+"id": "tactical_retreat",
+"nome": "Ritirata tattica",
+"testo": "Scarta 1 carta Azione e spendi 1 Munizione da un'Arma per muoverti attraverso un Corridoio vuoto. Puoi muovere con te un altro Personaggio che lo accetti: non tirate per il Rumore. Durante quel Movimento previeni tutti gli Attacchi degli Intrusi."
+},
+{
+"img": "azioni_combat_engineer_06",
+"id": "pyrotechnics",
+"nome": "Pirotecnica",
+"testo": "Scarta un Incendio OPPURE scarta 1 segnalino Granata per risolvere l'effetto Granata contro tutti gli Intrusi di un Corridoio adiacente."
+},
+{
+"img": "azioni_combat_engineer_07",
+"id": "computer_skills",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true
+},
+{
+"img": "azioni_combat_engineer_08",
+"id": "chain_of_command",
+"reazione": "cancella_comando",
+"testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo).",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_combat_engineer_09",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+}
+],
+"heavy_gun_operator": [
+{
+"img": "azioni_heavy_gun_operator_00",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_heavy_gun_operator_01",
+"id": "fast_reload",
+"nome": "Ricarica rapida",
+"testo": "Scegli un'Arma e, nell'ordine che vuoi: ricaricala; fai uno Sparo o una Raffica."
+},
+{
+"img": "azioni_heavy_gun_operator_02",
+"id": "repairs",
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_heavy_gun_operator_03",
+"id": "rest",
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_heavy_gun_operator_04",
+"id": "secure",
+"nome": "In sicurezza",
+"testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_heavy_gun_operator_05",
+"id": "continuous_fire",
+"nome": "Fuoco continuo",
+"testo": "Se hai Munizioni sul tuo BF Gun, scarta quante carte Azione vuoi: infliggi 1 Colpo in un Corridoio adiacente per ogni carta. Poi puoi sparare una Raffica con il BF Gun."
+},
+{
+"img": "azioni_heavy_gun_operator_06",
+"id": "forcing_fire",
+"nome": "Fuoco di sbarramento",
+"testo": "Spendi 1 Munizione dalla tua Arma a distanza: Respingi tutti gli Intrusi dalla tua Stanza."
+},
+{
+"img": "azioni_heavy_gun_operator_07",
+"id": "breakthrough",
+"nome": "Sfondamento",
+"testo": "Scegli un'Arma con Munizioni e spara una Raffica. Poi puoi muoverti attraverso il Corridoio colpito, prevenendo gli Attacchi degli Intrusi.",
+"nc": true
+},
+{
+"img": "azioni_heavy_gun_operator_08",
+"id": "chain_of_command",
+"reazione": "cancella_comando",
+"testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo).",
+"nome": "Catena di comando",
+"testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+},
+{
+"img": "azioni_heavy_gun_operator_09",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+}
+],
+"contractor": [
+{
+"img": "azioni_contractor_00",
+"id": "weak_spots",
+"nome": "Punti deboli",
+"testo": "Infliggi 1 Colpo a un Intruso a scelta nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso."
+},
+{
+"img": "azioni_contractor_01",
+"id": "computer_skills_c",
+"nome": "Competenze informatiche",
+"testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+"nc": true
+},
+{
+"img": "azioni_contractor_02",
+"id": "duck_and_cover",
+"nome": "Al riparo",
+"testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+"reazione": "devia_attacco",
+"testo_reazione": "REAZIONE: quando stai per essere attaccato da un Intruso in una Stanza con un altro Personaggio, l'Intruso attacca invece l'altro Personaggio."
+},
+{
+"img": "azioni_contractor_03",
+"id": "move_quietly",
+"nome": "Passo felpato",
+"testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+"nc": true
+},
+{
+"img": "azioni_contractor_04",
+"id": "always_prepared",
+"nome": "Sempre pronta",
+"testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo Oggetti: tienine 1 e scarta l'altro."
+},
+{
+"img": "azioni_contractor_s0",
+"id": "basic_secure",
+"nome": "Messa in sicurezza",
+"testo": "Scarta 1 carta Azione: metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+},
+{
+"img": "azioni_contractor_s1",
+"id": "rest",
+"nome": "Riposo",
+"testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+},
+{
+"img": "azioni_contractor_s2",
+"id": "repairs",
+"nome": "Riparazioni",
+"testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+},
+{
+"img": "azioni_contractor_s3",
+"id": "demolition",
+"nome": "Demolizione",
+"testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+},
+{
+"img": "azioni_contractor_s4",
+"id": "search",
+"nome": "Perquisizione",
+"testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+"nc": true
+}
+]
+},
+"personaggi": [
+{
+"id": "recon",
+"nome": "Ricognitore",
+"rango": 8,
+"colore": "#9b5cff",
+"tessera": "pers_recon_tessera",
+"arma": {
+"id": "assault_rifle",
+"img": "pers_recon_ogg0",
+"nome": "Fucile d'assalto",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: dopo lo Sparo puoi spendere 1 Munizione per sparare una seconda volta allo stesso Intruso."
+}
+},
+{
+"id": "officer",
+"nome": "Ufficiale",
+"rango": 11,
+"colore": "#3a8dff",
+"tessera": "pers_officer_tessera",
+"arma": {
+"id": "sawed_off",
+"img": "pers_officer_ogg2",
+"nome": "Fucile a canne mozze",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: invece di un normale Sparo puoi spendere 1 Munizione per Respingere 1 Adulto dalla Stanza."
+}
+},
+{
+"id": "medical_support",
+"nome": "Supporto medico",
+"rango": 2,
+"colore": "#ff4fa3",
+"tessera": "pers_medical_support_tessera",
+"arma": {
+"id": "carbine",
+"img": "pers_medical_support_ogg0",
+"nome": "Carabina",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: se non uccidi l'Intruso, infliggigli 1 Colpo."
+}
+},
+{
+"id": "combat_engineer",
+"nome": "Genio militare",
+"rango": 9,
+"colore": "#f2a03a",
+"tessera": "pers_combat_engineer_tessera",
+"arma": {
+"id": "auto_shotgun",
+"img": "pers_combat_engineer_ogg0",
+"nome": "Fucile a pompa automatico",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: infliggi 1 Colpo in più. [proiettili]: spendi 1 Munizione."
+}
+},
+{
+"id": "heavy_gun_operator",
+"nome": "Mitragliere pesante",
+"rango": 6,
+"colore": "#e8433a",
+"tessera": "pers_heavy_gun_operator_tessera",
+"arma": {
+"id": "bf_gun",
+"img": "pers_heavy_gun_operator_ogg0",
+"nome": "BF Gun",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M",
+"M"
+],
+"testo": "Raffica: considera 1 come 2. [!]: metti un Malfunzionamento su quest'Arma."
+}
+},
+{
+"id": "contractor",
+"nome": "Contractor",
+"rango": 0,
+"colore": "#c8ced8",
+"tessera": "pers_contractor_tessera",
+"arma": {
+"id": "handgun",
+"img": "pers_contractor_ogg0",
+"nome": "Pistola",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica: -1 ai risultati della Raffica."
+},
+"arma2": {
+"id": "bulletproof_vest",
+"img": "pers_contractor_ogg4",
+"nome": "Giubbotto antiproiettile",
+"tipo": "armatura",
+"tratti": [],
+"slot": [],
+"testo": "Quando stai per prendere una Ferita grave, scarta invece questo Oggetto."
+}
+}
+],
+"stanze": [
+{
+"id": "landing_zone",
+"img": "landing_zone_8e0bfa",
+"nome": "Zona d'atterraggio",
+"sez": "A",
+"ogg": "",
+"pc": false,
+"testo": "Riempi la tua Cintura tattica con i segnalini delle caselle collegate OPPURE tira per il Rumore e sali sul Lander."
+},
+{
+"id": "hibernatorium",
+"img": "",
+"nome": "Ibernatorio",
+"sez": "B",
+"ogg": "",
+"pc": false,
+"testo": "Tira per il Rumore e ibernati."
+},
+{
+"id": "surgery",
+"img": "surgery_room_2384cf",
+"nome": "Sala operatoria",
+"sez": "A",
+"ogg": "VVV",
+"pc": false,
+"testo": "Scarta tutta la mano; togli la Larva dalla tua plancia; scansiona tutte le carte Contaminazione del mazzo e degli scarti, togli dal gioco quelle infette e scarta le altre OPPURE scarta 1 Ferita grave a scelta."
+},
+{
+"id": "drilling",
+"img": "drilling_station_bfa336",
+"nome": "Stazione di perforazione",
+"sez": "A",
+"ogg": "GGG",
+"pc": true,
+"testo": "Metti un nuovo Corridoio dalla Stanza in cui si trova il Robot."
+},
+{
+"id": "lsc_a",
+"img": "life_support_control_a1b2c8",
+"nome": "Controllo supporto vitale \"A\"",
+"sez": "A",
+"ogg": "VR",
+"pc": true,
+"testo": "Attiva o disattiva il Supporto vitale della Sezione A OPPURE togli 1 Incendio da una Stanza qualsiasi della Struttura."
+},
+{
+"id": "lsc_b",
+"img": "life_support_control_98c785",
+"nome": "Controllo supporto vitale \"B\"",
+"sez": "B",
+"ogg": "VR",
+"pc": false,
+"testo": "Attiva o disattiva il Supporto vitale della Sezione B OPPURE guarda entrambi i segnalini Antiaereo e rimettili nell'ordine che vuoi."
+},
+{
+"id": "server",
+"img": "server_room_cc479c",
+"nome": "Sala server",
+"sez": "B",
+"ogg": "RG",
+"pc": true,
+"testo": "Usa una Stanza con Computer esplorata e senza Malfunzionamento OPPURE ottieni un segnalino Dati (se non ne hai già uno)."
+},
+{
+"id": "cooling",
+"img": "cooling_system_44fa2b",
+"nome": "Sistema di raffreddamento",
+"sez": "B",
+"ogg": "GGG",
+"pc": true,
+"testo": "Attiva la Procedura di Autodistruzione."
+},
+{
+"id": "lsc_c",
+"img": "life_support_control_4fb9e2",
+"nome": "Controllo supporto vitale \"C\"",
+"sez": "C",
+"ogg": "VR",
+"pc": false,
+"testo": "Attiva o disattiva il Supporto vitale della Sezione C OPPURE attiva o disattiva l'Ibernatorio."
+},
+{
+"id": "nest",
+"img": "nest_3d34ba",
+"nome": "Nido",
+"sez": "C",
+"ogg": "",
+"pc": false,
+"no_sicurezza": true,
+"no_guasto": true,
+"testo": "Prendi 1 Uovo di Intruso e tira per il Rumore."
+},
+{
+"id": "escape_shuttle",
+"img": "escape_shuttle_8a5608",
+"nome": "Navetta di salvataggio",
+"sez": "C",
+"ogg": "VR",
+"pc": false,
+"testo": "Tira per il Rumore. Sali sulla Navetta di salvataggio."
+},
+{
+"id": "reactor",
+"img": "reactor_3e4b9b",
+"nome": "Reattore",
+"sez": "C",
+"ogg": "RG",
+"pc": false,
+"testo": "Togli dal gioco tutti i segnalini Supporto vitale, il segnalino Autodistruzione ed entrambi i segnalini Antiaereo."
+},
+{
+"id": "security_robot",
+"img": "security_robot_room_f4e834",
+"nome": "Sala del robot di sicurezza",
+"sez": "?",
+"ogg": "RG",
+"pc": true,
+"testo": "Metti 1 segnalino Sicurezza nella Stanza del Robot OPPURE rinforza 1 Corridoio vuoto adiacente alla Stanza del Robot."
+},
+{
+"id": "alarm",
+"img": "alarm_room_beb755",
+"nome": "Sala allarmi",
+"sez": "?",
+"ogg": "VR",
+"pc": true,
+"testo": "Risolvi OPPURE togli un Rumore a scelta nella Struttura."
+},
+{
+"id": "door_control",
+"img": "door_control_room_632dc8",
+"nome": "Sala controllo porte",
+"sez": "?",
+"ogg": "RG",
+"pc": true,
+"testo": "Apri e/o chiudi quante Porte vuoi nella Struttura."
+},
+{
+"id": "decontamination",
+"img": "decontamination_room_852fab",
+"nome": "Sala di decontaminazione",
+"sez": "?",
+"ogg": "VVV",
+"pc": false,
+"testo": "Scarta tutta la mano e perdi 2 Ossigeno. Togli dal gioco tutte le carte Contaminazione del tuo mazzo."
+},
+{
+"id": "shelter",
+"img": "shelter_4c4230",
+"nome": "Rifugio",
+"sez": "?",
+"ogg": "VR",
+"pc": false,
+"sempre_sicura": true,
+"testo": "Solo se non hai una Larva sulla plancia: togli dal gioco tutte le carte Contaminazione dalla tua mano senza scansionarle."
+},
+{
+"id": "emergency",
+"img": "emergency_room_f2f101",
+"nome": "Pronto soccorso",
+"sez": "?",
+"ogg": "VVV",
+"pc": false,
+"testo": "Recupera 2 Salute OPPURE scarta 1 Ferita grave a scelta."
+},
+{
+"id": "military_lab",
+"img": "experimental_military_lab_e03dad",
+"nome": "Laboratorio militare sperimentale",
+"sez": "?",
+"ogg": "RG",
+"pc": false,
+"testo": "Ottieni quanti segnalini Munizioni vuoi OPPURE pesca 2 Equipaggiamenti di supporto a caso: tienine 1 e scarta l'altro."
+},
+{
+"id": "sprinklers",
+"img": "sprinklers_control_ca973b",
+"nome": "Controllo irrigatori",
+"sez": "?",
+"ogg": "VG",
+"pc": true,
+"testo": "Togli tutti gli Incendi da una Sezione a scelta."
+},
+{
+"id": "armory",
+"img": "armory_220bf7",
+"nome": "Armeria",
+"sez": "?",
+"ogg": "RRR",
+"pc": false,
+"testo": "Ottieni quanti segnalini Munizioni e Granata vuoi."
+},
+{
+"id": "technical_corridor",
+"img": "technical_corridor_entrance_1acef7",
+"nome": "Ingresso del corridoio tecnico",
+"sez": "?",
+"ogg": "GGG",
+"pc": false,
+"no_sicurezza": true,
+"testo": "Sposta il tuo Personaggio in una Stanza. Risolvi una carta Attacco degli Intrusi (come Attacco di un Adulto)."
+},
+{
+"id": "supply",
+"img": "supply_room_98e49e",
+"nome": "Magazzino",
+"sez": "?",
+"ogg": "VRG",
+"pc": false,
+"no_sicurezza": true,
+"testo": "Pesca 1 Oggetto da ogni mazzo Oggetti: tienine 2 e scarta l'altro."
+},
+{
+"id": "gunnery",
+"img": "gunnery_room_8ae18c",
+"nome": "Sala artiglieria",
+"sez": "?",
+"ogg": "RRR",
+"pc": true,
+"testo": "Scegli una Stanza con icona Oggetto rossa e senza Malfunzionamento: risolvi un tiro di Raffica in un Corridoio adiacente a quella Stanza."
+},
+{
+"id": "pressure",
+"img": "pressure_control_fa7f37",
+"nome": "Controllo pressione",
+"sez": "?",
+"ogg": "GGG",
+"pc": true,
+"testo": "Muovi 1 Intruso in un punto qualsiasi della Struttura."
+}
+],
+"corridoi": [
+{
+"img": "c00",
+"rumore": 1,
+"porta": false,
+"id": 11
+},
+{
+"img": "c00",
+"rumore": 1,
+"porta": false,
+"id": 12
+},
+{
+"img": "c00",
+"rumore": 1,
+"porta": false,
+"id": 13
+},
+{
+"img": "c01",
+"rumore": 2,
+"porta": true,
+"id": 21
+},
+{
+"img": "c01",
+"rumore": 2,
+"porta": true,
+"id": 22
+},
+{
+"img": "c01",
+"rumore": 2,
+"porta": true,
+"id": 23
+},
+{
+"img": "c02",
+"rumore": 2,
+"porta": false,
+"id": 24
+},
+{
+"img": "c02",
+"rumore": 2,
+"porta": false,
+"id": 25
+},
+{
+"img": "c02",
+"rumore": 2,
+"porta": false,
+"id": 26
+},
+{
+"img": "c03",
+"rumore": 1,
+"porta": false,
+"id": 14
+},
+{
+"img": "c04",
+"rumore": 2,
+"porta": false,
+"id": 27
+},
+{
+"img": "c04",
+"rumore": 2,
+"porta": false,
+"id": 28
+},
+{
+"img": "c04",
+"rumore": 2,
+"porta": false,
+"id": 29
+},
+{
+"img": "c05",
+"rumore": 1,
+"porta": false,
+"id": 15
+},
+{
+"img": "c05",
+"rumore": 1,
+"porta": false,
+"id": 16
+},
+{
+"img": "c05",
+"rumore": 1,
+"porta": false,
+"id": 17
+},
+{
+"img": "c06",
+"rumore": 1,
+"porta": true,
+"id": 18
+},
+{
+"img": "c06",
+"rumore": 1,
+"porta": true,
+"id": 19
+},
+{
+"img": "c06",
+"rumore": 1,
+"porta": true,
+"id": 20
+},
+{
+"img": "c07",
+"rumore": 2,
+"porta": false,
+"id": 30
+},
+{
+"img": "c08",
+"rumore": 3,
+"porta": true,
+"id": 31
+},
+{
+"img": "c08",
+"rumore": 3,
+"porta": true,
+"id": 32
+},
+{
+"img": "c08",
+"rumore": 3,
+"porta": true,
+"id": 33
+},
+{
+"img": "c09",
+"rumore": 4,
+"porta": false,
+"id": 41
+},
+{
+"img": "c09",
+"rumore": 4,
+"porta": false,
+"id": 42
+},
+{
+"img": "c09",
+"rumore": 4,
+"porta": false,
+"id": 43
+},
+{
+"img": "c10",
+"rumore": 3,
+"porta": false,
+"id": 34
+},
+{
+"img": "c10",
+"rumore": 3,
+"porta": false,
+"id": 35
+},
+{
+"img": "c10",
+"rumore": 3,
+"porta": false,
+"id": 36
+},
+{
+"img": "c11",
+"rumore": 4,
+"porta": true,
+"id": 44
+},
+{
+"img": "c11",
+"rumore": 4,
+"porta": true,
+"id": 45
+},
+{
+"img": "c11",
+"rumore": 4,
+"porta": true,
+"id": 46
+},
+{
+"img": "c12",
+"rumore": 4,
+"porta": false,
+"id": 47
+},
+{
+"img": "c12",
+"rumore": 4,
+"porta": false,
+"id": 48
+},
+{
+"img": "c12",
+"rumore": 4,
+"porta": false,
+"id": 49
+},
+{
+"img": "c13",
+"rumore": 3,
+"porta": false,
+"id": 37
+},
+{
+"img": "c14",
+"rumore": 3,
+"porta": false,
+"id": 38
+},
+{
+"img": "c14",
+"rumore": 3,
+"porta": false,
+"id": 39
+},
+{
+"img": "c14",
+"rumore": 3,
+"porta": false,
+"id": 40
+},
+{
+"img": "c15",
+"rumore": 4,
+"porta": false,
+"id": 50
+},
+{
+"img": "c16",
+"rumore": 1,
+"porta": true,
+"id": 21
+},
+{
+"img": "c17",
+"rumore": 2,
+"porta": true,
+"id": 31
+},
+{
+"img": "c18",
+"rumore": 3,
+"porta": true,
+"id": 41
+},
+{
+"img": "c19",
+"rumore": 4,
+"porta": false,
+"id": 51
+}
+],
+"contaminazione": [
+{
+"img": "contaminazione_00",
+"infetta": false
+},
+{
+"img": "contaminazione_01",
+"infetta": true
+},
+{
+"img": "contaminazione_02",
+"infetta": true
+},
+{
+"img": "contaminazione_03",
+"infetta": false
+},
+{
+"img": "contaminazione_04",
+"infetta": true
+},
+{
+"img": "contaminazione_05",
+"infetta": true
+},
+{
+"img": "contaminazione_06",
+"infetta": true
+},
+{
+"img": "contaminazione_07",
+"infetta": false
+},
+{
+"img": "contaminazione_08",
+"infetta": true
+},
+{
+"img": "contaminazione_09",
+"infetta": true
+},
+{
+"img": "contaminazione_10",
+"infetta": false
+},
+{
+"img": "contaminazione_11",
+"infetta": false
+},
+{
+"img": "contaminazione_12",
+"infetta": false
+},
+{
+"img": "contaminazione_13",
+"infetta": false
+},
+{
+"img": "contaminazione_14",
+"infetta": false
+},
+{
+"img": "contaminazione_15",
+"infetta": false
+},
+{
+"img": "contaminazione_16",
+"infetta": false
+},
+{
+"img": "contaminazione_17",
+"infetta": false
+},
+{
+"img": "contaminazione_18",
+"infetta": false
+},
+{
+"img": "contaminazione_19",
+"infetta": false
+},
+{
+"img": "contaminazione_20",
+"infetta": false
+},
+{
+"img": "contaminazione_21",
+"infetta": false
+},
+{
+"img": "contaminazione_22",
+"infetta": false
+},
+{
+"img": "contaminazione_23",
+"infetta": false
+},
+{
+"img": "contaminazione_24",
+"infetta": false
+},
+{
+"img": "contaminazione_25",
+"infetta": false
+},
+{
+"img": "contaminazione_26",
+"infetta": false
+}
+]
+}

@@ -1,0 +1,159 @@
+{
+ "missione": [
+  {
+   "id": "official_order",
+   "img": "obiettivo_missione_00",
+   "imgs": [
+    "obiettivo_missione_00",
+    "obiettivo_missione_01",
+    "obiettivo_missione_07"
+   ],
+   "min": 2,
+   "nome": "Ordine ufficiale",
+   "testo": "Il Compito della missione deve essere completato.",
+   "cond": "compito"
+  },
+  {
+   "id": "self_serving",
+   "imgs": [
+    "obiettivo_missione_05"
+   ],
+   "min": 2,
+   "nome": "Tornaconto personale",
+   "testo": "Devi essere l'unico Sopravvissuto.",
+   "cond": "unico"
+  },
+  {
+   "id": "ulterior_motive",
+   "imgs": [
+    "obiettivo_missione_06"
+   ],
+   "min": 2,
+   "nome": "Secondo fine",
+   "testo": "Il Compito della missione deve restare INCOMPIUTO.",
+   "cond": "no_compito"
+  }
+ ],
+ "privato": [
+  {
+   "id": "great_hunt",
+   "img": "obiettivo_privato_00",
+   "min": 2,
+   "nome": "La grande caccia",
+   "testo": "La Regina deve essere morta.",
+   "cond": "regina_morta"
+  },
+  {
+   "id": "veni_vidi_vici",
+   "img": "obiettivo_privato_01",
+   "min": 2,
+   "nome": "Veni, vidi, vici",
+   "testo": "Il Nido deve essere distrutto.",
+   "cond": "nido_distrutto"
+  },
+  {
+   "id": "quarantine",
+   "img": "obiettivo_privato_02",
+   "min": 3,
+   "nome": "Quarantena",
+   "testo": "Nessun Personaggio può fuggire dalla Struttura con il Lander.",
+   "cond": "nessuno_lander"
+  },
+  {
+   "id": "shutdown",
+   "img": "obiettivo_privato_03",
+   "min": 2,
+   "nome": "Arresto totale",
+   "testo": "Devi avere un segnalino Dati (dalla Sala server nella Sezione B) E tutti i segnalini Supporto vitale devono essere inattivi (o tolti dal gioco).",
+   "cond": "dati_supporto_off"
+  },
+  {
+   "id": "favourites",
+   "img": "obiettivo_privato_04",
+   "min": 2,
+   "nome": "I preferiti dell'equipaggio",
+   "testo": "Tu e il Personaggio di grado più basso dovete sopravvivere (se sei tu il grado più basso devi soddisfare la seconda opzione) OPPURE il Personaggio di grado più alto non deve sopravvivere (se sei tu il grado più alto devi soddisfare la prima opzione).",
+   "cond": "preferiti"
+  },
+  {
+   "id": "history",
+   "img": "obiettivo_privato_05",
+   "min": 4,
+   "nome": "Vecchie storie",
+   "testo": "Tu e il Personaggio di grado più basso dovete sopravvivere (se sei tu il grado più basso devi soddisfare la seconda opzione) OPPURE il Personaggio di grado più alto non deve sopravvivere (se sei tu il grado più alto devi soddisfare la prima opzione).",
+   "cond": "preferiti"
+  },
+  {
+   "id": "right_moment",
+   "img": "obiettivo_privato_06",
+   "min": 2,
+   "nome": "Il momento giusto",
+   "testo": "Il Personaggio del Giocatore 1 non può sopravvivere (se sei tu il Giocatore 1 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+   "cond": "giocatore_1"
+  },
+  {
+   "id": "greener_pastures",
+   "img": "obiettivo_privato_07",
+   "min": 2,
+   "nome": "Pascoli più verdi",
+   "testo": "Il Personaggio del Giocatore 2 non può sopravvivere (se sei tu il Giocatore 2 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+   "cond": "giocatore_2"
+  },
+  {
+   "id": "old_feud",
+   "img": "obiettivo_privato_08",
+   "min": 3,
+   "nome": "Una vecchia faida",
+   "testo": "Il Personaggio del Giocatore 3 non può sopravvivere (se sei tu il Giocatore 3 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+   "cond": "giocatore_3"
+  },
+  {
+   "id": "hostile_takeover",
+   "img": "obiettivo_privato_09",
+   "min": 4,
+   "nome": "Acquisizione ostile",
+   "testo": "Il Personaggio del Giocatore 4 non può sopravvivere (se sei tu il Giocatore 4 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+   "cond": "giocatore_4"
+  },
+  {
+   "id": "corporate_contract",
+   "img": "obiettivo_privato_10",
+   "min": 5,
+   "nome": "Contratto aziendale",
+   "testo": "Il Personaggio del Giocatore 5 non può sopravvivere (se sei tu il Giocatore 5 devi soddisfare la seconda opzione) OPPURE devi essere l'unico Sopravvissuto.",
+   "cond": "giocatore_5"
+  },
+  {
+   "id": "states_evidence",
+   "img": "obiettivo_privato_11",
+   "min": 3,
+   "nome": "Testimone chiave",
+   "testo": "Devi essere l'unico Personaggio sopravvissuto con un segnalino Dati della Sala server.",
+   "cond": "unico_dati"
+  },
+  {
+   "id": "experimental_subjects",
+   "img": "obiettivo_privato_12",
+   "min": 3,
+   "nome": "Cavie",
+   "testo": "Tutti i Personaggi che fuggono dalla Struttura devono avere in totale almeno 3 carte Contaminazione (che sopravvivano o no).",
+   "cond": "fuggiti_contam3"
+  },
+  {
+   "id": "insider_information",
+   "img": "obiettivo_privato_13",
+   "min": 3,
+   "nome": "Informazioni riservate",
+   "testo": "Devi essere l'unico Personaggio sopravvissuto con un segnalino Dati della Sala server.",
+   "cond": "unico_dati"
+  },
+  {
+   "id": "luxurious_offer",
+   "img": "obiettivo_privato_14",
+   "min": 2,
+   "nome": "Un'offerta allettante",
+   "testo": "Devi sopravvivere con un Uovo.",
+   "cond": "uovo"
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+[
+{
+"id": "recon",
+"nome": "Ricognitore",
+"rango": 8,
+"colore": "#9b5cff",
+"tessera": "pers_recon_tessera",
+"arma": {
+"id": "assault_rifle",
+"img": "pers_recon_ogg0",
+"nome": "Fucile d'assalto",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: dopo lo Sparo puoi spendere 1 Munizione per sparare una seconda volta allo stesso Intruso."
+}
+},
+{
+"id": "officer",
+"nome": "Ufficiale",
+"rango": 11,
+"colore": "#3a8dff",
+"tessera": "pers_officer_tessera",
+"arma": {
+"id": "sawed_off",
+"img": "pers_officer_ogg2",
+"nome": "Fucile a canne mozze",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: invece di un normale Sparo puoi spendere 1 Munizione per Respingere 1 Adulto dalla Stanza."
+}
+},
+{
+"id": "medical_support",
+"nome": "Supporto medico",
+"rango": 2,
+"colore": "#ff4fa3",
+"tessera": "pers_medical_support_tessera",
+"arma": {
+"id": "carbine",
+"img": "pers_medical_support_ogg0",
+"nome": "Carabina",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: se non uccidi l'Intruso, infliggigli 1 Colpo."
+}
+},
+{
+"id": "combat_engineer",
+"nome": "Genio militare",
+"rango": 9,
+"colore": "#f2a03a",
+"tessera": "pers_combat_engineer_tessera",
+"arma": {
+"id": "auto_shotgun",
+"img": "pers_combat_engineer_ogg0",
+"nome": "Fucile a pompa automatico",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M"
+],
+"testo": "Sparo: infliggi 1 Colpo in più. [proiettili]: spendi 1 Munizione."
+}
+},
+{
+"id": "heavy_gun_operator",
+"nome": "Mitragliere pesante",
+"rango": 6,
+"colore": "#e8433a",
+"tessera": "pers_heavy_gun_operator_tessera",
+"arma": {
+"id": "bf_gun",
+"img": "pers_heavy_gun_operator_ogg0",
+"nome": "BF Gun",
+"tipo": "pesante",
+"tratti": [
+"distanza",
+"fucile"
+],
+"slot": [
+"M",
+"M"
+],
+"testo": "Raffica: considera 1 come 2. [!]: metti un Malfunzionamento su quest'Arma."
+}
+},
+{
+"id": "contractor",
+"nome": "Contractor",
+"rango": 0,
+"colore": "#c8ced8",
+"tessera": "pers_contractor_tessera",
+"arma": {
+"id": "handgun",
+"img": "pers_contractor_ogg0",
+"nome": "Pistola",
+"tipo": "pesante",
+"tratti": [
+"distanza"
+],
+"slot": [
+"M"
+],
+"testo": "Raffica: -1 ai risultati della Raffica."
+},
+"arma2": {
+"id": "bulletproof_vest",
+"img": "pers_contractor_ogg4",
+"nome": "Giubbotto antiproiettile",
+"tipo": "armatura",
+"tratti": [],
+"slot": [],
+"testo": "Quando stai per prendere una Ferita grave, scarta invece questo Oggetto."
+}
+}
+]

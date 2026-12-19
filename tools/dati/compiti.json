@@ -1,0 +1,24 @@
+{"compiti":[
+ {"id":"eradication","img":"compito_00","min":3,"nome":"Eradicazione","testo":"La Regina deve essere uccisa E la Struttura non deve essere distrutta.","cond":["regina_morta","struttura_intatta"]},
+ {"id":"primary_samples","img":"compito_01","min":2,"nome":"Campioni primari","testo":"Almeno 2 Uova devono essere portate fuori dalla Struttura con il Lander o la Navetta di salvataggio.","cond":["uova_fuori2"]},
+ {"id":"facility_restart","img":"compito_02","min":2,"nome":"Riavvio della Struttura","testo":"L'Ibernatorio deve essere attivo E il Reattore deve essere spento.","cond":["ibernatorio_attivo","reattore_spento"]},
+ {"id":"perimeter_clearing","img":"compito_03","min":1,"nome":"Bonifica del perimetro","testo":"Il Reattore deve essere spento E tutte le Stanze di Sezione A devono essere esplorate.","cond":["reattore_spento","stanze_A"]},
+ {"id":"escort_mission","img":"compito_04","min":2,"nome":"Missione di scorta","testo":"Il Robot deve raggiungere il Reattore (Sezione C) almeno una volta durante la partita E almeno 1 Personaggio con un segnalino Dati (dalla Sala server, Sezione B) deve fuggire dalla Struttura.","cond":["robot_reattore","dati_fuori"]},
+ {"id":"essential_data","img":"compito_05","min":2,"nome":"Dati essenziali","testo":"Almeno 1 Personaggio con un segnalino Dati (dalla Sala server, Sezione B) deve fuggire con il Lander (Sezione A) E non devono esserci Corridoi inesplorati nella Sezione A.","cond":["dati_lander","no_inesplorati_A"]},
+ {"id":"reconnaissance","img":"compito_06","min":3,"nome":"Ricognizione","testo":"Tutte le Stanze di tipo A, B e C devono essere scoperte.","cond":["stanze_A","stanze_B","stanze_C"]},
+ {"id":"supply_route","img":"compito_07","min":3,"nome":"La via dei rifornimenti","testo":"Deve esistere un percorso continuo di Corridoi rinforzati dalla Zona d'atterraggio (Sezione A) al Controllo supporto vitale C E la Struttura non deve essere distrutta.","cond":["via_rinforzata","struttura_intatta"]}
+],
+"coop":[
+ {"id":"clean_up","img":"coop_00","nome":"Pulizia","testo":"Il Nido (Sezione C) deve essere distrutto.","cond":["nido_distrutto"]},
+ {"id":"crucial_intelligence","img":"coop_01","nome":"Informazioni cruciali","testo":"Almeno 1 Personaggio con un segnalino Dati deve fuggire dalla Struttura con il Lander.","cond":["dati_lander"]},
+ {"id":"no_corner","img":"coop_02","nome":"Nessun angolo trascurato","testo":"Tutte le Stanze di tipo B devono essere scoperte.","cond":["stanze_B"]},
+ {"id":"culinary_sample","img":"coop_03","nome":"Campione culinario","testo":"Un Personaggio deve fuggire dalla Struttura con un Uovo del Nido (Sezione C).","cond":["uovo_fuori"]},
+ {"id":"shutdown_c","img":"coop_04","nome":"Spegnimento","testo":"Il Reattore (Sezione C) deve essere spento (usando la Stanza).","cond":["reattore_spento"]},
+ {"id":"deep_search","img":"coop_05","nome":"Ricerca approfondita","testo":"Tutte le Stanze di tipo C devono essere scoperte.","cond":["stanze_C"]},
+ {"id":"scientific_sample","img":"coop_06","nome":"Campione scientifico","testo":"Un Personaggio deve fuggire dalla Struttura con un Uovo del Nido (Sezione C).","cond":["uovo_fuori"]},
+ {"id":"entrance_inspection","img":"coop_07","nome":"Ispezione dell'ingresso","testo":"Non devono esserci Corridoi inesplorati nella Sezione A.","cond":["no_inesplorati_A"]},
+ {"id":"systems_backup","img":"coop_08","nome":"Backup dei sistemi","testo":"Il Robot deve trovarsi nel Reattore (Sezione C).","cond":["robot_nel_reattore"]},
+ {"id":"closedown","img":"coop_09","nome":"Chiusura","testo":"Tutti i segnalini Supporto vitale devono essere attivi.","cond":["supporto_tutto_on"]},
+ {"id":"faceoff","img":"coop_10","nome":"Resa dei conti","testo":"La Regina deve essere morta.","cond":["regina_morta"]},
+ {"id":"safety_procedure","img":"coop_11","nome":"Procedura di sicurezza","testo":"L'Ibernatorio deve essere attivo (usando il Controllo supporto vitale C).","cond":["ibernatorio_attivo"]}
+]}

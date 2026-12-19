@@ -1,0 +1,8 @@
+[
+ {"id":"exploration","img":"robot_00","nome":"Robot esploratore","testo":"Muovi il Robot fino a 2 volte OPPURE muovi il Robot attraverso un Corridoio inesplorato e risolvi una sequenza di Esplorazione (non risolvere l'effetto d'ingresso).","mosse":2},
+ {"id":"server","img":"robot_01","nome":"Robot server","testo":"Muovi il Robot fino a 3 volte OPPURE, se il Robot è in una Stanza con Computer, usa la Stanza (anche con un Malfunzionamento).","mosse":3},
+ {"id":"technical","img":"robot_02","nome":"Robot tecnico","testo":"Muovi il Robot fino a 2 volte OPPURE scarta un Malfunzionamento o un Incendio dalla Stanza del Robot.","mosse":2},
+ {"id":"securing","img":"robot_03","nome":"Robot di sicurezza","testo":"Muovi il Robot fino a 3 volte OPPURE apri o chiudi 1 Porta accessibile al Robot OPPURE metti 2 segnalini Sicurezza nella Stanza del Robot.","mosse":3},
+ {"id":"medical","img":"robot_04","nome":"Robot medico","testo":"Muovi il Robot fino a 2 volte OPPURE un Personaggio a tua scelta nella Stanza del Robot scarta 1 Ferita grave o recupera 2 Salute.","mosse":2},
+ {"id":"military","img":"robot_05","nome":"Robot militare","testo":"Muovi il Robot 1 volta OPPURE scegli un Corridoio adiacente al Robot e tira il dado Raffica: infliggi Colpi pari al risultato in quel Corridoio. [!]: metti un Malfunzionamento sul Robot.","mosse":1}
+]

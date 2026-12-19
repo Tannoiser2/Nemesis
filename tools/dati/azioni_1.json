@@ -1,0 +1,136 @@
+{
+ "comuni": {
+  "demolition": {
+   "nome": "Demolizione",
+   "testo": "Distruggi 1 Porta accessibile OPPURE metti un Malfunzionamento nella tua Stanza."
+  },
+  "repairs": {
+   "nome": "Riparazioni",
+   "testo": "Scarta 1 carta Azione e scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."
+  },
+  "rest": {
+   "nome": "Riposo",
+   "testo": "Risolvi la Procedura di Infezione. Togli dal gioco tutte le carte non infette. (Procedura di Infezione: scansiona tutte le carte Contaminazione in mano; se una è infetta, metti una Larva sulla tua plancia.)"
+  },
+  "secure": {
+   "nome": "In sicurezza",
+   "testo": "Metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+  },
+  "search": {
+   "nome": "Perquisizione",
+   "testo": "Pesca 1 Oggetto per ogni icona Oggetto della tua Stanza. Puoi tenerne 1 e scartare gli altri.",
+   "nc": true
+  },
+  "chain_of_command": {
+   "nome": "Catena di comando",
+   "testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli un Personaggio di grado inferiore nella tua Stanza o in una vicina e fagli fare Muoviti, Sparo o Raffica (decidi tu)."
+  }
+ },
+ "recon": [
+  {
+   "img": "azioni_recon_00",
+   "id": "demolition"
+  },
+  {
+   "img": "azioni_recon_01",
+   "id": "repairs"
+  },
+  {
+   "img": "azioni_recon_02",
+   "id": "rest"
+  },
+  {
+   "img": "azioni_recon_03",
+   "id": "sprint",
+   "nome": "Scatto",
+   "testo": "Muoviti. Puoi perdere 1 Ossigeno per muoverti di nuovo.",
+   "nc": true
+  },
+  {
+   "img": "azioni_recon_04",
+   "id": "shoot_first",
+   "nome": "Spara per primo",
+   "testo": "Muoviti attraverso un Corridoio vuoto. Durante quel Movimento puoi fare uno Sparo o una Raffica (anche prima del Movimento o prima di un Attacco degli Intrusi).",
+   "nc": true
+  },
+  {
+   "img": "azioni_recon_05",
+   "id": "secure"
+  },
+  {
+   "img": "azioni_recon_06",
+   "id": "chain_of_command",
+   "reazione": "cancella_comando",
+   "testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo)."
+  },
+  {
+   "img": "azioni_recon_07",
+   "id": "taking_aim",
+   "nome": "Prendere la mira",
+   "testo": "Sparo o Raffica. Puoi ritirare il primo risultato."
+  },
+  {
+   "img": "azioni_recon_08",
+   "id": "scouting",
+   "nome": "Esplorazione",
+   "testo": "Muoviti con cautela verso una Stanza scoperta OPPURE muoviti attraverso un Corridoio inesplorato per esplorare; poi pesca gli Oggetti della tua Stanza secondo le sue icone, tienine 1 e scarta gli altri.",
+   "nc": true
+  },
+  {
+   "img": "azioni_recon_09",
+   "id": "search"
+  }
+ ],
+ "officer": [
+  {
+   "img": "azioni_officer_00",
+   "id": "rest"
+  },
+  {
+   "img": "azioni_officer_01",
+   "id": "secure"
+  },
+  {
+   "img": "azioni_officer_02",
+   "id": "fire_at_will",
+   "nome": "Fuoco a volontà",
+   "testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli la tua Stanza o una vicina; ogni Personaggio in quella Stanza spara una Raffica in un Corridoio adiacente a tua scelta."
+  },
+  {
+   "img": "azioni_officer_03",
+   "id": "officer_channel",
+   "nome": "Canale ufficiali",
+   "testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: gioca una carta Comando scegliendo invece una Stanza qualsiasi della Struttura."
+  },
+  {
+   "img": "azioni_officer_04",
+   "id": "stay_calm",
+   "nome": "Mantenete la calma",
+   "testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE COMANDO: scegli la tua Stanza o una vicina; ogni Personaggio in quella Stanza pesca 1 carta Azione.",
+   "reazione": "ignora_attacco",
+   "testo_reazione": "REAZIONE: quando un Personaggio nella tua Stanza (anche tu) sta per risolvere un Attacco degli Intrusi, ignora quell'Attacco."
+  },
+  {
+   "img": "azioni_officer_05",
+   "id": "repairs"
+  },
+  {
+   "img": "azioni_officer_06",
+   "id": "lets_go",
+   "nome": "Andiamo!",
+   "testo": "Sposta il Lander di 1 casella in qualsiasi direzione OPPURE muoviti insieme a un altro Personaggio; solo tu tiri per il Rumore."
+  },
+  {
+   "img": "azioni_officer_07",
+   "id": "demolition"
+  },
+  {
+   "img": "azioni_officer_08",
+   "id": "chain_of_command"
+  },
+  {
+   "img": "azioni_officer_09",
+   "id": "search"
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+ "heavy_gun_operator": [
+  {
+   "img": "azioni_heavy_gun_operator_00",
+   "id": "demolition"
+  },
+  {
+   "img": "azioni_heavy_gun_operator_01",
+   "id": "fast_reload",
+   "nome": "Ricarica rapida",
+   "testo": "Scegli un'Arma e, nell'ordine che vuoi: ricaricala; fai uno Sparo o una Raffica."
+  },
+  {
+   "img": "azioni_heavy_gun_operator_02",
+   "id": "repairs"
+  },
+  {
+   "img": "azioni_heavy_gun_operator_03",
+   "id": "rest"
+  },
+  {
+   "img": "azioni_heavy_gun_operator_04",
+   "id": "secure"
+  },
+  {
+   "img": "azioni_heavy_gun_operator_05",
+   "id": "continuous_fire",
+   "nome": "Fuoco continuo",
+   "testo": "Se hai Munizioni sul tuo BF Gun, scarta quante carte Azione vuoi: infliggi 1 Colpo in un Corridoio adiacente per ogni carta. Poi puoi sparare una Raffica con il BF Gun."
+  },
+  {
+   "img": "azioni_heavy_gun_operator_06",
+   "id": "forcing_fire",
+   "nome": "Fuoco di sbarramento",
+   "testo": "Spendi 1 Munizione dalla tua Arma a distanza: Respingi tutti gli Intrusi dalla tua Stanza."
+  },
+  {
+   "img": "azioni_heavy_gun_operator_07",
+   "id": "breakthrough",
+   "nome": "Sfondamento",
+   "testo": "Scegli un'Arma con Munizioni e spara una Raffica. Poi puoi muoverti attraverso il Corridoio colpito, prevenendo gli Attacchi degli Intrusi.",
+   "nc": true
+  },
+  {
+   "img": "azioni_heavy_gun_operator_08",
+   "id": "chain_of_command",
+   "reazione": "cancella_comando",
+   "testo_reazione": "REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo)."
+  },
+  {
+   "img": "azioni_heavy_gun_operator_09",
+   "id": "search"
+  }
+ ],
+ "contractor": [
+  {
+   "img": "azioni_contractor_00",
+   "id": "weak_spots",
+   "nome": "Punti deboli",
+   "testo": "Infliggi 1 Colpo a un Intruso a scelta nella tua Stanza, poi fai uno Sparo o un Corpo a corpo contro di esso."
+  },
+  {
+   "img": "azioni_contractor_01",
+   "id": "computer_skills_c",
+   "nome": "Competenze informatiche",
+   "testo": "Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.",
+   "nc": true
+  },
+  {
+   "img": "azioni_contractor_02",
+   "id": "duck_and_cover",
+   "nome": "Al riparo",
+   "testo": "Scarta 1 carta Azione per muoverti. Durante quel Movimento previeni 1 Attacco degli Intrusi.",
+   "reazione": "devia_attacco",
+   "testo_reazione": "REAZIONE: quando stai per essere attaccato da un Intruso in una Stanza con un altro Personaggio, l'Intruso attacca invece l'altro Personaggio."
+  },
+  {
+   "img": "azioni_contractor_03",
+   "id": "move_quietly",
+   "nome": "Passo felpato",
+   "testo": "Muoviti verso una Stanza scoperta senza tirare per il Rumore.",
+   "nc": true
+  },
+  {
+   "img": "azioni_contractor_04",
+   "id": "always_prepared",
+   "nome": "Sempre pronta",
+   "testo": "Usa la Stanza; poi tutti gli Intrusi nella tua Stanza ti attaccano OPPURE scarta 1 carta Azione per pescare 2 Oggetti da un mazzo Oggetti: tienine 1 e scarta l'altro."
+  },
+  {
+   "img": "azioni_contractor_s0",
+   "id": "basic_secure",
+   "nome": "Messa in sicurezza",
+   "testo": "Scarta 1 carta Azione: metti 2 segnalini Sicurezza OPPURE scarta 1 carta Azione: rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."
+  },
+  {
+   "img": "azioni_contractor_s1",
+   "id": "rest"
+  },
+  {
+   "img": "azioni_contractor_s2",
+   "id": "repairs"
+  },
+  {
+   "img": "azioni_contractor_s3",
+   "id": "demolition"
+  },
+  {
+   "img": "azioni_contractor_s4",
+   "id": "search"
+  }
+ ]
+}

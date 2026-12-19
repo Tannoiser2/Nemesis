@@ -1,0 +1,17 @@
+[
+ {"img":"attacco_00","nome":"Morso","n":6,"adulto":"morso","drone":"morso","regina":"morso"},
+ {"img":"attacco_06","nome":"Fiuto del sangue","n":1,"adulto":"perdi2","drone":"fiuto","regina":"fiuto"},
+ {"img":"attacco_07","nome":"Artigli letali","n":1,"adulto":"perdi1","drone":"perdi1","regina":"artigli"},
+ {"img":"attacco_08","nome":"Artigli letali","n":1,"adulto":"perdi2_contam","drone":"perdi2_contam","regina":"artigli"},
+ {"img":"attacco_09","nome":"Artigli letali","n":1,"adulto":"perdi3","drone":"perdi3","regina":"artigli"},
+ {"img":"attacco_10","nome":"Furia","n":1,"adulto":"perdi1_contam","drone":"furia","regina":"furia"},
+ {"img":"attacco_11","nome":"Furia","n":1,"adulto":"perdi2_contam","drone":"furia","regina":"furia"},
+ {"img":"attacco_12","nome":"Graffio","n":1,"adulto":"perdi1_contam","drone":"perdi1_contam","regina":"perdi1_contam"},
+ {"img":"attacco_13","nome":"Graffio","n":1,"adulto":"perdi1","drone":"perdi1","regina":"perdi1"},
+ {"img":"attacco_14","nome":"Graffio","n":1,"adulto":"contam","drone":"contam","regina":"contam"},
+ {"img":"attacco_15","nome":"Graffio","n":1,"adulto":"perdi2","drone":"perdi2","regina":"perdi2"},
+ {"img":"attacco_16","nome":"Contagio","n":1,"adulto":"perdi2","drone":"perdi2","regina":"contagio"},
+ {"img":"attacco_17","nome":"Mancato","n":1,"adulto":"mancato","drone":"mancato","regina":"mancato"},
+ {"img":"attacco_18","nome":"Colpo di coda","n":1,"adulto":"perdi1_contam","drone":"perdi1_contam","regina":"coda"},
+ {"img":"attacco_19","nome":"Colpo di coda","n":1,"adulto":"contam","drone":"contam","regina":"coda"}
+]

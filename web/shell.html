@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#030807">
+<title>Nemesis</title>
+<link rel="icon" href="img/copertina.webp">
+<style>
+@font-face { font-family: 'Oxanium'; src: url('font/Oxanium.ttf'); }
+@font-face { font-family: 'Exo'; src: url('font/Exo2.ttf'); }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #d8f2ec; background: #030807; overflow: hidden; touch-action: none; font-family: 'Exo', sans-serif; }
+#canvas { display: block; width: 100vw; height: 100vh; }
+#canvas:focus { outline: none; }
+#avvio { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: linear-gradient(rgba(3, 10, 9, .45), rgba(3, 10, 9, .94)), url('img/copertina.webp') center top / cover; z-index: 10; text-align: center; padding: 20px; }
+#avvio h1 { font-family: 'Oxanium', sans-serif; font-size: min(110px, 13vw); margin: 0; color: #55f2b8; letter-spacing: .1em; text-shadow: 0 0 24px #0f8f6a, 0 6px 18px #000; }
+#avvio h2 { font-family: 'Oxanium', sans-serif; font-size: min(36px, 6vw); margin: -14px 0 0 0; color: #b5e8dc; letter-spacing: .3em; }
+#avvio p { font-size: 22px; margin: 0; max-width: 880px; }
+#avvio button { font-family: 'Oxanium', sans-serif; font-size: 34px; color: #e6fff8; background: #0c3a30; border: 3px solid #55f2b8; box-shadow: 0 0 22px #0f8f6a;
+  border-radius: 8px; padding: 12px 48px; cursor: pointer; }
+#stato { font-size: 22px; min-height: 30px; }
+#stato progress { width: 360px; height: 18px; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Il tuo browser non supporta i canvas.</canvas>
+<div id="avvio">
+  <h1>NEMESIS</h1>
+  <h2>RETALIATION</h2>
+  <p>Una squadra di marine entra in una Struttura infestata dagli Intrusi.<br>C'è una missione da compiere, ma ognuno ha i suoi obiettivi segreti. Prima di tutto bisogna sopravvivere.</p>
+  <button id="apri">GIOCA</button>
+  <div id="stato"></div>
+</div>
+<div id="versione" style="position:fixed;right:8px;bottom:4px;color:#3d5a54;font-size:12px;z-index:11">versione __VERSIONE__</div>
+<script src="$GODOT_URL?v=__VERSIONE__"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const VERSIONE = '__VERSIONE__';
+GODOT_CONFIG.mainPack = (GODOT_CONFIG.mainPack || 'index.pck') + '?v=' + VERSIONE;
+const engine = new Engine(GODOT_CONFIG);
+const stato = document.getElementById('stato');
+let partito = false;
+async function parti() {
+  if (partito) return;
+  partito = true;
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) { /* ok */ }
+  const d = document.documentElement;
+  try { await (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); } catch (e) { /* ok */ }
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) { stato.textContent = 'Questo browser non riesce ad aprire il gioco: ' + missing.join(', '); return; }
+  stato.innerHTML = 'Preparo la Struttura... <progress id="pr"></progress>';
+  const pr = document.getElementById('pr');
+  try {
+    await engine.startGame({ onProgress(cur, tot) { if (cur > 0 && tot > 0) { pr.value = cur; pr.max = tot; } } });
+    document.getElementById('avvio').remove();
+  } catch (e) { console.error(e); stato.textContent = 'Errore: ' + (e?.message || e); }
+}
+document.getElementById('apri').addEventListener('click', parti);
+</script>
+</body>
+</html>

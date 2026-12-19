@@ -1,0 +1,26 @@
+{
+"medical_support":[
+ {"img":"azioni_medical_support_00","id":"field_surgery","nome":"Chirurgia da campo","testo":"Scarta 1 carta Azione per far scartare 1 Ferita grave a un Personaggio a tua scelta nella tua Stanza. Scarta 1 segnalino Medikit o quel Personaggio prende 1 Contaminazione.","nc":true},
+ {"img":"azioni_medical_support_01","id":"chain_of_command","reazione":"ignora_comando","testo_reazione":"REAZIONE: quando ti viene impartito un Comando, ignorane l'effetto."},
+ {"img":"azioni_medical_support_02","id":"secure","nc":true},
+ {"img":"azioni_medical_support_03","id":"search"},
+ {"img":"azioni_medical_support_04","id":"rest","nc":true},
+ {"img":"azioni_medical_support_05","id":"repairs","nc":true},
+ {"img":"azioni_medical_support_06","id":"hippocratic_oath","nome":"Giuramento di Ippocrate","testo":"Se nella tua Stanza c'è un altro Personaggio con almeno 1 Ferita grave: infliggi 2 Colpi a un Intruso, poi fai uno Sparo o un Corpo a corpo contro di esso."},
+ {"img":"azioni_medical_support_07","id":"first_aid","nome":"Pronto soccorso","testo":"Recupera 1 Salute OPPURE, se sei in una Stanza con icona Oggetto verde, ottieni 1 segnalino Medikit.","nc":true},
+ {"img":"azioni_medical_support_08","id":"demolition"},
+ {"img":"azioni_medical_support_09","id":"combat_drugs","nome":"Droghe da combattimento","testo":"Scarta 1 segnalino Medikit per scegliere un Personaggio nella tua Stanza: pesca carte Azione finché non ne ha 3 in mano."}
+],
+"combat_engineer":[
+ {"img":"azioni_combat_engineer_00","id":"demolition"},
+ {"img":"azioni_combat_engineer_01","id":"fast_repairs","nome":"Riparazioni rapide","testo":"Scarta un Malfunzionamento OPPURE apri o chiudi 1 Porta."},
+ {"img":"azioni_combat_engineer_02","id":"secure_ce","nome":"In sicurezza","testo":"Metti 2 segnalini Sicurezza OPPURE rinforza 1 Corridoio vuoto che porta a una Stanza con un Personaggio o con il Robot."},
+ {"img":"azioni_combat_engineer_03","id":"rest"},
+ {"img":"azioni_combat_engineer_04","id":"explosives","nome":"Esplosivi","testo":"Scarta 1 segnalino Granata: metti un nuovo Corridoio tra la tua Stanza e un'altra Stanza esplorata OPPURE, se sei in una Stanza con icona Oggetto gialla, ottieni 1 segnalino Granata."},
+ {"img":"azioni_combat_engineer_05","id":"tactical_retreat","nome":"Ritirata tattica","testo":"Scarta 1 carta Azione e spendi 1 Munizione da un'Arma per muoverti attraverso un Corridoio vuoto. Puoi muovere con te un altro Personaggio che lo accetti: non tirate per il Rumore. Durante quel Movimento previeni tutti gli Attacchi degli Intrusi."},
+ {"img":"azioni_combat_engineer_06","id":"pyrotechnics","nome":"Pirotecnica","testo":"Scarta un Incendio OPPURE scarta 1 segnalino Granata per risolvere l'effetto Granata contro tutti gli Intrusi di un Corridoio adiacente."},
+ {"img":"azioni_combat_engineer_07","id":"computer_skills","nome":"Competenze informatiche","testo":"Se sei in una Stanza con Computer, usa la Stanza OPPURE, se sei in una Stanza con Computer, apri o chiudi 1 Porta qualsiasi della Struttura.","nc":true},
+ {"img":"azioni_combat_engineer_08","id":"chain_of_command","reazione":"cancella_comando","testo_reazione":"REAZIONE: quando un Personaggio di grado superiore ti impartisce un Comando, annulla l'effetto di quel Comando (paga comunque il costo)."},
+ {"img":"azioni_combat_engineer_09","id":"search"}
+]
+}
