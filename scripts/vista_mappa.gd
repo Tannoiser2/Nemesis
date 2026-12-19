@@ -18,8 +18,7 @@ var trascina = false
 var ultimo = Vector2.ZERO
 var tempo = 0.0
 
-const R_STANZA := 132.0
-const L_CORR := 70.0
+const R_STANZA := Mappa.R_STANZA
 const COL_SEZ := {"A": Color(0.25, 0.85, 0.6), "B": Color(0.35, 0.55, 1.0), "C": Color(0.95, 0.3, 0.45)}
 const COL_INTRUSO := Color(0.55, 0.9, 0.75)
 
@@ -90,36 +89,30 @@ func _disegna_griglia() -> void:
 		var c = Mappa.centro(s)
 		var col: Color = COL_SEZ[Mappa.sezione(s)]
 		col.a = 0.18
-		var pts = hex_punti(c, R_STANZA * 0.95)
+		var pts = hex_punti(c, Mappa.raggio(s) * 0.95)
 		pts.append(pts[0])
 		draw_polyline(pts, col, 3.0, true)
 
 func _disegna_corridoio(k: String) -> void:
-	var e = Mappa.estremi(k)
-	var a = Mappa.centro(e[0])
-	var b = Mappa.centro(e[1])
 	var c: Dictionary = r.corridoi[k]
+	var tr = Mappa.tratto_corr(k)
+	var a: Vector2 = tr[0]
+	var b: Vector2 = tr[1]
 	var ang = (b - a).angle()
 	var lung = a.distance_to(b)
 	var m = (a + b) * 0.5
 	var tx: Texture2D = t("res://assets/corridoi/rinforzato.webp" if c.rinf else ("res://assets/corridoi/%s.webp" % c.img if c.img != "" else ""))
+	# la tessera ha il corridoio in orizzontale: copre il tratto fra le due stanze, con le punte di lato
 	draw_set_transform_matrix(trasf() * Transform2D(ang, m))
-	var w = 112.0
-	var rect = Rect2(-lung * 0.5, -w * 0.5, lung, w)
+	var alto = lung * Mappa.ASPETTO_CORR
 	if tx:
-		# la tessera del corridoio ha l'asse lungo in verticale: la si ruota di 90 gradi
-		draw_set_transform_matrix(trasf() * Transform2D(ang + PI * 0.5, m))
-		draw_texture_rect(tx, Rect2(-w * 0.5, -lung * 0.5, w, lung), false)
+		draw_texture_rect(tx, Rect2(-lung * 0.5, -alto * 0.5, lung, alto), false)
 	else:
-		draw_rect(rect, Color(0.12, 0.16, 0.18))
-		draw_rect(Rect2(-lung * 0.5, -w * 0.22, lung, w * 0.44), Color(0.2, 0.26, 0.28))
+		draw_rect(Rect2(-lung * 0.5, -alto * 0.3, lung, alto * 0.6), Color(0.12, 0.16, 0.18))
 	draw_set_transform_matrix(trasf())
-	# valore di Rumore
-	var cm = m + Vector2(0, -46).rotated(0)
-	var v: int = 0 if c.rinf else c.rumore
-	_targhetta(m, str(v), Color(0.98, 0.82, 0.15), Color(0.05, 0.05, 0.05))
-	if r.inesplorato(k) and not (c.hib and not r.hib_scoperto):
-		pass
+	# valore di Rumore (il corridoio rinforzato vale 0)
+	if c.rinf:
+		_targhetta(m, "0", Color(0.98, 0.82, 0.15), Color(0.05, 0.05, 0.05))
 
 func _targhetta(p: Vector2, txt: String, fondo: Color, testo: Color, rr := 18.0) -> void:
 	draw_circle(p, rr, fondo)
@@ -132,7 +125,8 @@ func _disegna_stanza(s: String) -> void:
 	var st: Dictionary = r.stanze[s]
 	var def: Dictionary = r.def_stanza(st.def)
 	var col: Color = COL_SEZ[Mappa.sezione(s)]
-	var pts = hex_punti(c, R_STANZA)
+	var rr = Mappa.raggio(s)
+	var pts = hex_punti(c, rr)
 	if st.def == "hibernatorium" and not r.hib_scoperto:
 		draw_colored_polygon(pts, Color(0.06, 0.1, 0.16))
 		var p2 = pts.duplicate()
@@ -164,12 +158,12 @@ func _disegna_contenuto_corridoio(k: String) -> void:
 	var e = Mappa.estremi(k)
 	var a = Mappa.centro(e[0])
 	var b = Mappa.centro(e[1])
-	var m = (a + b) * 0.5
+	var m = Mappa.centro_tunnel(k)
 	var dirv = (b - a).normalized()
 	# porta
 	if c.porta_slot:
 		var lato: String = c.porta_lato
-		var pp: Vector2 = Mappa.centro(lato) + (m - Mappa.centro(lato)).normalized() * (R_STANZA * 0.88)
+		var pp: Vector2 = Mappa.centro(lato) + (m - Mappa.centro(lato)).normalized() * (Mappa.raggio(lato) * 0.88)
 		var col = Color(0.4, 0.8, 1.0)
 		if c.porta == "chiusa":
 			col = Color(1.0, 0.55, 0.15)
@@ -180,14 +174,14 @@ func _disegna_contenuto_corridoio(k: String) -> void:
 		draw_line(pp - nrm, pp + nrm, col, 10.0 if c.porta == "chiusa" else 4.0)
 	# segnalino Rumore
 	if c.seg:
-		var q = m + dirv.orthogonal() * 34.0
+		var q = m + dirv.orthogonal() * 62.0
 		_icona_rumore(q)
 	# intrusi
 	var lst: Array = r.intrusi_corr(k)
 	for j in lst.size():
 		var x: Dictionary = lst[j]
-		var off = dirv * ((j - (lst.size() - 1) * 0.5) * 34.0) - dirv.orthogonal() * 8.0
-		_disegna_intruso(m + off, x, 0.55)
+		var off = dirv * ((j - (lst.size() - 1) * 0.5) * 46.0) - dirv.orthogonal() * 6.0
+		_disegna_intruso(m + off, x, 0.7)
 
 func _icona_rumore(q: Vector2) -> void:
 	var tri = PackedVector2Array([q + Vector2(0, -24), q + Vector2(22, 16), q + Vector2(-22, 16)])
@@ -302,14 +296,14 @@ func _disegna_evidenze() -> void:
 		if r.stanze.has(k) or Mappa.cr(k) != Vector2i.ZERO and not k.contains("|"):
 			if k.contains("|"):
 				continue
-			var pts = hex_punti(Mappa.centro(k), R_STANZA * 1.04)
+			var pts = hex_punti(Mappa.centro(k), Mappa.raggio(k) * 1.04)
 			pts.append(pts[0])
 			draw_polyline(pts, Color(1, 0.95, 0.3, a), 10.0, true)
 		if k.contains("|"):
 			var e = Mappa.estremi(k)
 			var p0 = Mappa.centro(e[0])
 			var p1 = Mappa.centro(e[1])
-			var m = (p0 + p1) * 0.5
+			var m = Mappa.centro_tunnel(k)
 			var dirv = (p1 - p0).normalized()
 			draw_line(m - dirv * 60, m + dirv * 60, Color(1, 0.95, 0.3, a), 18.0)
 
@@ -376,14 +370,14 @@ func _clic(p: Vector2) -> void:
 	var best = ""
 	var bd = 1e9
 	for k in r.corridoi:
-		var d = q.distance_to(Mappa.centro_corr(k))
-		if d < 55 and d < bd:
+		var d = q.distance_to(Mappa.centro_tunnel(k))
+		if d < 90 and d < bd:
 			bd = d
 			best = k
 	if best != "":
 		cliccato.emit("corr", best)
 		return
 	for s in Mappa.tutte():
-		if q.distance_to(Mappa.centro(s)) < R_STANZA:
+		if q.distance_to(Mappa.centro(s)) < Mappa.raggio(s):
 			cliccato.emit("stanza", s)
 			return

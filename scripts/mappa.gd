@@ -11,8 +11,17 @@ const OPPOSTA := {"E": "W", "W": "E", "NE": "SW", "SW": "NE", "NW": "SE", "SE": 
 const ORIENTAMENTO := {"E": "-", "W": "-", "NE": "/", "SW": "/", "NW": "\\", "SE": "\\"}
 const IBERNATORIO := "4,0"
 const ATTERRAGGIO := "0,2"
-## distanza in pixel (mappa logica) fra i centri di due stanze vicine in orizzontale
-const PASSO := 300.0
+## Misure prese dal modulo TTS (tileImportedSize e corridorImportedSize di global.lua):
+## la stanza è larga 2,864 fra due lati opposti, il corridoio (con le punte orizzontali) è lungo 2,95,
+## quindi fra i centri di due stanze vicine ci sono 5,81 unità. Qui la stanza ha raggio 132 px.
+const R_STANZA := 132.0
+const R_IBER := 160.0                     # l'Ibernatorio è più grande delle altre stanze (scala 1,79 contro 1,48)
+const APOTEMA := R_STANZA * 0.8660254     # metà della larghezza fra due lati opposti (114,3 px)
+const UNITA := APOTEMA * 2.0 / 2.864      # pixel per unità di TTS
+## distanza in pixel (mappa logica) fra i centri di due stanze vicine
+const PASSO := UNITA * (2.95 + 2.864)
+## la tessera del corridoio (512x478) ha il corridoio in orizzontale e i valori di Rumore sulle punte in alto e in basso
+const ASPETTO_CORR := 478.0 / 512.0
 
 static func chiave(c: int, r: int) -> String:
 	return "%d,%d" % [c, r]
@@ -69,6 +78,22 @@ static func centro(k: String) -> Vector2:
 static func centro_corr(kc: String) -> Vector2:
 	var e = estremi(kc)
 	return (centro(e[0]) + centro(e[1])) * 0.5
+
+static func raggio(k: String) -> float:
+	return R_IBER if k == IBERNATORIO else R_STANZA
+
+## tratto scoperto del corridoio fra i bordi delle due stanze: [inizio, fine] (dal primo al secondo estremo)
+static func tratto_corr(kc: String) -> Array:
+	var e = estremi(kc)
+	var a = centro(e[0])
+	var b = centro(e[1])
+	var d = (b - a).normalized()
+	return [a + d * raggio(e[0]) * 0.8660254, b - d * raggio(e[1]) * 0.8660254]
+
+## centro del tratto scoperto del corridoio (dove si disegnano tessera, Intrusi e Rumore)
+static func centro_tunnel(kc: String) -> Vector2:
+	var t = tratto_corr(kc)
+	return (t[0] + t[1]) * 0.5
 
 static func dimensione() -> Vector2:
 	return Vector2(PASSO * 0.6 * 2 + (COLONNE - 1) * PASSO * 0.5, PASSO * 0.55 * 2 + (RIGHE - 1) * PASSO * 0.866)
