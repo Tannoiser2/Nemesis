@@ -12,7 +12,7 @@ const R_BASE := Mappa.R_STANZA * SCALA   # raggio di una stanza normale
 const H_MURO := 0.42
 const APERTURA := 0.62              # parte del lato della stanza lasciata aperta verso il corridoio
 const COL_SEZ := {"A": Color(0.25, 0.85, 0.6), "B": Color(0.35, 0.55, 1.0), "C": Color(0.95, 0.3, 0.45)}
-const SCALA_INTRUSO := {"larva": 0.36, "adulto": 0.34, "drone": 0.33, "regina": 0.3}
+const SCALA_INTRUSO := {"larva": 0.42, "adulto": 0.45, "drone": 0.42, "regina": 0.36}
 
 var r = null                        # Regole (o copia per l'ospite)
 var evidenzia = {}
@@ -551,18 +551,30 @@ func _intruso(x: Dictionary, p: Vector3, sc: float) -> void:
 		var s: float = SCALA_INTRUSO[x.t] * sc
 		mi.scale = Vector3(s, s, s)
 		# il modulo ha le miniature non dipinte: si dà il colore della chitina degli Intrusi
-		var tinta = {"larva": Color(0.78, 0.74, 0.62), "adulto": Color(0.36, 0.44, 0.47), "drone": Color(0.34, 0.4, 0.5), "regina": Color(0.42, 0.34, 0.48)}[x.t]
-		mi.material_override = mat(tinta, 0.0, 0.45, 0.32, tex("res://assets/modelli/%s.webp" % x.t))
+		var tinta = {"larva": Color(0.9, 0.86, 0.7), "adulto": Color(0.62, 0.78, 0.74), "drone": Color(0.6, 0.72, 0.86), "regina": Color(0.78, 0.6, 0.86)}[x.t]
+		var mm := StandardMaterial3D.new()
+		mm.albedo_texture = tex("res://assets/modelli/%s.webp" % x.t)
+		mm.albedo_color = tinta
+		mm.metallic = 0.35
+		mm.roughness = 0.35
+		# un filo di luce propria verde acido e un bordo luminoso: si vedono anche sul pavimento scuro
+		mm.emission_enabled = true
+		mm.emission = Color(0.25, 0.9, 0.55)
+		mm.emission_energy_multiplier = 0.18
+		mm.rim_enabled = true
+		mm.rim = 0.6
+		mm.rim_tint = 0.3
+		mi.material_override = mm
 		n.add_child(mi)
 	# basetta
 	var bm := CylinderMesh.new()
-	bm.top_radius = 0.16 * sc * (1.6 if x.t == "regina" else 1.0)
+	bm.top_radius = 0.2 * sc * (1.6 if x.t == "regina" else 1.0)
 	bm.bottom_radius = bm.top_radius
 	bm.height = 0.02
 	var ba := MeshInstance3D.new()
 	ba.mesh = bm
 	ba.position.y = 0.01
-	ba.material_override = mat(Color(0.12, 0.3, 0.22), 0.3, 0.3, 0.5)
+	ba.material_override = mat(Color(0.2, 0.95, 0.5), 1.2, 0.3, 0.5)
 	n.add_child(ba)
 	if x.colpi > 0:
 		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
