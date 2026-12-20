@@ -60,3 +60,11 @@ Nota: «Risolvi un Rumore in ogni Corridoio inesplorato» si applica ai Corridoi
 `tools/traduci_carte.py` ricompone tutte le carte e le tessere Stanza originali con il testo italiano
 (cartelle `assets/carte_it` e `assets/stanze_it`); il gioco usa la versione italiana quando esiste e nell'esportazione
 lascia fuori gli originali tradotti. `tools/genera_ui.py` disegna cornici, icone delle azioni e pareti 3D.
+
+## Xyrian (espansione)
+
+Si attivano nella schermata iniziale con «+ Xyrian» e si combinano con gli Intrusi base o con i Neoflesh.
+Terza fazione imprevedibile: Tracce nelle Stanze, segnalino Xyrian nella sacca, Fase Xyrian prima della carta Evento
+con le carte Attivazione, Status (Intrappolato, Segnato, Avvelenato), Oggetti Xyrian (armature), Alleanza,
+3 Esplorazioni e 1 Evento Xyrian nei mazzi. Codice in `scripts/xyriani.gd`, dati in `tools/dati/xyrian.json`.
+Interpretazioni: l'«Attacco Xyrian» contro gli Intrusi è un colpo critico; «sposta il Lander in su» lo anticipa di un round.
