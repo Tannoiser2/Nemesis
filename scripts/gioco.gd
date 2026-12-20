@@ -611,6 +611,9 @@ func fase_pulizia() -> void:
 			info("Il Lander atterra nella Zona d'atterraggio!", "fuga")
 		else:
 			lander = "distrutto"
+			if OS.has_environment("DIAG_OSS"):
+				var lb = stanze.keys().filter(func(k): return stanze[k].def == "lsc_b")
+				print("DIAG abbattuto R%d lscb=%s visto=%s stanze=%d" % [round, ("guasto" if stanze[lb[0]].guasto else "ok") if not lb.is_empty() else "no", str(aa_visto), stanze.size()])
 			info("La contraerea abbatte il Lander!", "morte")
 	cambiato.emit()
 

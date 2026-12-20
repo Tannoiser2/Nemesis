@@ -197,7 +197,7 @@ func _meta_obiettivo(r, i: int) -> String:
 #  assegnati al personaggio più vicino; chi non ha lavori pensa a fuggire
 # =====================================================================
 
-const SQUADRA := ["aa", "lsvA", "spegni", "hib", "esploraB_aa"]
+const SQUADRA := ["aa", "lsvA", "spegni", "hib", "esploraB_aa", "esploraLSA"]
 const STANZA_COND := {"reattore_spento": "reactor", "ibernatorio_attivo": "lsc_c", "nido_distrutto": "nest"}
 
 func _lander_sicuro(r) -> bool:
@@ -232,6 +232,9 @@ const DIFF_COND := {"stanze_A": 2, "no_inesplorati_A": 2, "struttura_intatta": 0
 	"dati_fuori": 3, "dati_lander": 3, "via_rinforzata": 5, "ibernatorio_attivo": 6, "supporto_tutto_on": 6,
 	"reattore_spento": 8, "stanze_C": 9, "regina_morta": 9, "uova_fuori2": 10, "uovo_fuori": 8,
 	"robot_reattore": 10, "nido_distrutto": 9}
+
+func _tutte_scoperte(r, z: String) -> bool:
+	return not r.corridoi.keys().any(func(k): return r.inesplorato(k) and z in r.sezioni_corr(k))
 
 ## l'obiettivo a cui il personaggio lavora: quello scelto, altrimenti il più fattibile dei due
 func _obiettivo_mira(r, i: int) -> Dictionary:
@@ -393,7 +396,12 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 	if not r.supporto_rimosso and not r.supporto.A:
 		var s := _stanza_def(r, "lsc_a")
 		if s != "":
-			l.append({"id": "lsvA", "stanza": s, "uso": "lsv", "prio": 1, "max": 6.0})
+			l.append({"id": "lsvA", "stanza": s, "uso": "lsv", "prio": opz.get("prio_lsa", 1), "max": opz.get("max_lsa", 6)})
+		elif r.round <= opz.get("cerca_lsa", 0) and not _tutte_scoperte(r, "A"):
+			# il Controllo supporto vitale A non è ancora scoperto: lo si cerca nella Sezione A
+			var e := _esplorazione_sez(r, i, "A")
+			if not e.is_empty():
+				l.append({"id": "esploraLSA", "stanza": e.stanza, "corr": e.corr, "prio": 1, "max": 5.0})
 	# accendere l'Ibernatorio se non c'è un'altra via sicura
 	var navetta := _stanza_def(r, "escape_shuttle")
 	var altra_via: bool = (navetta != "" and not r.stanze[navetta].guasto) or _lander_possibile(r)
@@ -1430,6 +1438,12 @@ func _passa_o_difendi(r, i: int, ok: Dictionary, carte: int) -> Dictionary:
 			minaccia += 2
 		elif r.corridoi[k].seg:
 			minaccia += 1
+	# risparmiare Ossigeno: ogni turno in più costa 1 Ossigeno senza Supporto vitale;
+	# alla seconda azione del turno si passa invece di dover giocare un altro turno
+	var aria_opz: int = opz.get("aria", 0)
+	if aria_opz > 0 and _azioni_round(r, i) % 2 == 1 and not r.supporto_attivo(Mappa.sezione(s)) and not r.in_combattimento(i):
+		if aria_opz == 2 or r.stanze[s].sic >= aria_opz - 1 + 1 or minaccia == 0:
+			return {"id": "passa"}
 	# Mantenere la posizione: con 2 segnalini Sicurezza si pescano 2 carte
 	if opz.get("altrecarte", 1) == 1 and r.stanze[s].sic >= 2:
 		var ch = _carta(r, i, ["hold_position"])

@@ -563,6 +563,8 @@ func perdi_ossigeno(i: int, n := 1) -> void:
 		if p.oss > 0:
 			p.oss -= 1
 		elif p.soffoca:
+			if OS.has_environment("DIAG_OSS"):
+				print("DIAG soffoca R%d pos=%s sez=%s lsA=%s O_cint=%d lander=%s lsca=%s rim=%s" % [round, str(stanze[p.pos].def) if stanze.has(p.pos) else "?", Mappa.sezione(p.pos), str(supporto.A), conta_gettoni(p, "O"), lander, ("guasto" if stanze[stanze.keys().filter(func(k): return stanze[k].def == "lsc_a")[0]].guasto else "ok") if stanze.keys().any(func(k): return stanze[k].def == "lsc_a") else "no", str(supporto_rimosso)])
 			muori(i, "per soffocamento")
 			return
 		else:
