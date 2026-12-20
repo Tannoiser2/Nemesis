@@ -1276,7 +1276,7 @@ func scegli_euristica(r, i: int, op: Array):
 			piano[i] = {"lander": true}
 			return {"tipo": "carta", "carta": cl}
 	# ritardare il Lander: chi ha ancora lavoro per il compito/obiettivo guadagna tempo
-	if r.lander == "volo" and opz.get("ritarda", 1) == 1 and r.lander_round <= r.round + 2 and r.lander_round < opz.get("ritarda_max", 11) and not _niente_da_fare(r, i) and r.stato_salute(p) != "pesante":
+	if r.lander == "volo" and opz.get("ritarda", 0) == 1 and r.lander_round <= r.round + 2 and r.lander_round < opz.get("ritarda_max", 11) and not _niente_da_fare(r, i) and r.stato_salute(p) != "pesante":
 		var cr = _carta(r, i, ["chain_of_command", "fire_at_will", "officer_channel", "stay_calm", "lets_go", "piloting"])
 		if cr >= 0:
 			piano[i] = {"lander": true, "dir": 1}
