@@ -733,8 +733,39 @@ func _costruisci_evidenze() -> void:
 				var li := box(Vector3(a.distance_to(b), 0.05, 0.08), (a + b) * 0.5 + Vector3(0, H_MURO + 0.04, 0), mat(Color(1, 0.92, 0.3), 1.6), evid, -atan2(b.z - a.z, b.x - a.x))
 				li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+var meta_bers = null          # inquadratura automatica in corso (regia)
+var meta_dist := 0.0
+var ultimo_tocco := -100.0     # quando l'utente ha mosso la vista a mano
+
+## porta un luogo (stanza o corridoio) al centro della vista, avvicinandosi se si è troppo lontani
+func vai_a(luogo: String, dist_max := 9.0) -> void:
+	if r == null or luogo == "":
+		return
+	meta_bers = (w(Mappa.centro_tunnel(luogo)) if luogo.contains("|") else centro(luogo)) + Vector3(0, 0, 0.3)
+	meta_dist = minf(dist, dist_max)
+
+## stanza più vicina al centro della vista
+func luogo_al_centro() -> String:
+	if r == null:
+		return ""
+	var best := ""
+	var bd := 1e9
+	for k in r.stanze:
+		var dd := Vector2(bersaglio.x, bersaglio.z).distance_to(Vector2(centro(k).x, centro(k).z))
+		if dd < bd:
+			bd = dd
+			best = k
+	return best if bd < 4.0 else ""
+
 func _process(d: float) -> void:
 	tempo += d
+	if meta_bers != null:
+		var f := 1.0 - exp(-d * 3.5)
+		bersaglio = bersaglio.lerp(meta_bers, f)
+		dist = lerpf(dist, meta_dist, f)
+		aggiorna_camera()
+		if bersaglio.distance_to(meta_bers) < 0.02 and absf(dist - meta_dist) < 0.02:
+			meta_bers = null
 	for k in anim.keys():
 		_applica_anim(k)
 	for l in _fuochi:
@@ -742,6 +773,7 @@ func _process(d: float) -> void:
 			l.light_energy = 0.4 + 0.15 * sin(tempo * 13.0 + l.get_instance_id()) * sin(tempo * 7.3)
 	if evid.get_child_count() > 0:
 		evid.position.y = 0.02 * sin(tempo * 4.0)
+	_anima_aria()
 
 # ------------------------------------------------------------------ camera e tocco
 
@@ -784,6 +816,8 @@ func ingresso(e: InputEvent) -> bool:
 	if not g.is_empty():
 		if g["dita"] >= 2 or (g["sposta"] as Vector2) != Vector2.ZERO:
 			toccata = true
+			meta_bers = null
+			ultimo_tocco = tempo
 			if g["dita"] >= 2:
 				dist /= maxf(0.5, g["zoom"])
 				yaw += g["ruota"]
@@ -798,10 +832,14 @@ func ingresso(e: InputEvent) -> bool:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
 			dist *= 0.9
+			meta_bers = null
+			ultimo_tocco = tempo
 			aggiorna_camera()
 			return true
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
 			dist *= 1.1
+			meta_bers = null
+			ultimo_tocco = tempo
 			aggiorna_camera()
 			return true
 		if e.pressed:
@@ -818,6 +856,8 @@ func ingresso(e: InputEvent) -> bool:
 			_trascina = true
 		if _trascina:
 			toccata = true
+			meta_bers = null
+			ultimo_tocco = tempo
 			if _tasto == MOUSE_BUTTON_LEFT and not e.shift_pressed:
 				_sposta_schermo(e.relative)
 			else:
@@ -1019,11 +1059,23 @@ func _fuoco(p: Vector3, rr := 0.6) -> void:
 	_fuochi.append(luce)
 
 ## aria del supporto vitale: refoli azzurri leggeri che scorrono nei corridoi e girano nelle stanze
+var refoli := []                # aria del supporto vitale: trattini che scorrono nei corridoi e girano nelle stanze
+var _mat_refolo: StandardMaterial3D
+
 func _costruisci_aria() -> void:
 	for c in aria.get_children():
 		c.queue_free()
+	refoli.clear()
 	if r.supporto_rimosso:
 		return
+	if _mat_refolo == null:
+		_mat_refolo = StandardMaterial3D.new()
+		_mat_refolo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_refolo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_refolo.albedo_color = Color(0.35, 0.85, 1.0, 0.85)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.42, 0.012, 0.028)
+	bm.material = _mat_refolo
 	for k in r.corridoi:
 		var e = Mappa.estremi(k)
 		var ok := false
@@ -1035,49 +1087,41 @@ func _costruisci_aria() -> void:
 		var a := centro(e[0])
 		var b := centro(e[1])
 		var dv := (b - a).normalized()
-		var lun := a.distance_to(b)
-		var pt := _particelle(aria, a + dv * 0.3 + Vector3(0, 0.12, 0), 10, lun / 0.45, 0.07, Color(0.55, 0.85, 1.0, 0.35))
-		pt.mesh.size = Vector2(0.2, 0.03)
-		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		pt.emission_box_extents = Vector3(0.12, 0.08, 0.12)
-		pt.direction = dv
-		pt.spread = 4.0
-		pt.gravity = Vector3.ZERO
-		pt.initial_velocity_min = 0.38
-		pt.initial_velocity_max = 0.5
-		pt.particle_flag_align_y = false
-		(pt.mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
-		pt.rotation.y = 0.0
-		var ra := Gradient.new()
-		ra.set_color(0, Color(0.6, 0.9, 1.0, 0.0))
-		ra.add_point(0.3, Color(0.6, 0.9, 1.0, 0.3))
-		ra.add_point(0.7, Color(0.6, 0.9, 1.0, 0.3))
-		ra.set_color(ra.get_point_count() - 1, Color(0.6, 0.9, 1.0, 0.0))
-		pt.color_ramp = ra
-		# i trattini sono orientati lungo il corridoio
-		var m := pt.mesh as QuadMesh
-		m.orientation = PlaneMesh.FACE_Y
-		pt.rotation.y = -atan2(dv.z, dv.x)
-		pt.direction = Vector3(1, 0, 0)
+		var a2 := a + dv * raggio(e[0]) * 0.8 + Vector3(0, 0.1, 0)
+		var b2 := b - dv * raggio(e[1]) * 0.8 + Vector3(0, 0.1, 0)
+		var lat := Vector3(-dv.z, 0, dv.x)
+		for jj in 7:
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.rotation.y = -atan2(dv.z, dv.x)
+			aria.add_child(mi)
+			refoli.append({"n": mi, "tipo": "corr", "a": a2, "b": b2, "lat": lat * ((jj % 4) - 1.5) * 0.12, "u0": jj / 7.0 + randf() * 0.05})
 	for s in r.stanze:
 		if not r.supporto_attivo(Mappa.sezione(s)):
 			continue
-		var pt := _particelle(aria, centro(s) + Vector3(0, 0.15, 0), 12, 3.0, 0.06, Color(0.6, 0.9, 1.0, 0.25))
-		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-		pt.emission_ring_axis = Vector3(0, 1, 0)
-		pt.emission_ring_radius = raggio(s) * 0.6
-		pt.emission_ring_inner_radius = raggio(s) * 0.3
-		pt.emission_ring_height = 0.1
-		pt.gravity = Vector3.ZERO
-		pt.initial_velocity_min = 0.0
-		pt.initial_velocity_max = 0.05
-		pt.tangential_accel_min = 0.12
-		pt.tangential_accel_max = 0.2
-		var ra := Gradient.new()
-		ra.set_color(0, Color(0.6, 0.9, 1.0, 0.0))
-		ra.add_point(0.5, Color(0.6, 0.9, 1.0, 0.25))
-		ra.set_color(ra.get_point_count() - 1, Color(0.6, 0.9, 1.0, 0.0))
-		pt.color_ramp = ra
+		var c := centro(s) + Vector3(0, 0.17, 0)
+		for jj in 6:
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			aria.add_child(mi)
+			refoli.append({"n": mi, "tipo": "giro", "c": c, "rr": raggio(s) * (0.3 + 0.1 * jj), "u0": jj * 1.7 + randf(), "vel": 0.45 + 0.07 * jj})
+
+func _anima_aria() -> void:
+	for f in refoli:
+		var n: MeshInstance3D = f.n
+		if not is_instance_valid(n):
+			continue
+		if f.tipo == "corr":
+			var u := fmod(tempo * 0.16 + f.u0, 1.0)
+			n.position = f.a.lerp(f.b, u) + f.lat + f.lat.normalized() * sin(tempo * 2.0 + f.u0 * 9.0) * 0.03
+			n.scale = Vector3(maxf(0.05, sin(u * PI)), 1, 1)
+		else:
+			var ang: float = tempo * f.vel + f.u0
+			n.position = f.c + Vector3(cos(ang), 0, sin(ang)) * f.rr
+			n.rotation.y = -ang - PI * 0.5
+			n.scale = Vector3(0.6 + 0.3 * sin(tempo + f.u0), 1, 1)
 
 func _pos_pg(i: int, dove: String) -> Vector3:
 	return pos_vista.get("pg%d" % i, centro(dove) if r.stanze.has(dove) else Vector3.ZERO) + Vector3(0, 0.25, 0)
@@ -1110,6 +1154,21 @@ func fx(tipo: String, d: Dictionary) -> void:
 			_lampo(_pos_pg(d.pg, d.get("dove", "")), Color(1.0, 0.15, 0.1), 1.6, 0.25)
 		"morte":
 			_schizzo(_pos_x(d.id, d.get("dove", "")), Color(0.4, 0.95, 0.3), 30)
+		"rumore":
+			# i corridoi col numero uscito lampeggiano; con Pericolo lampo rosso sul personaggio
+			if d.v is String:
+				_lampo(_pos_pg(d.pg, d.get("dove", "")), Color(1.0, 0.15, 0.1), 3.0, 0.9)
+			for k in d.get("corridoi", []):
+				var c := w(Mappa.centro_tunnel(k)) + Vector3(0, 0.3, 0)
+				_lampo(c, Color(1.0, 0.85, 0.2), 3.0, 1.6)
+				var sp := _particelle(effetti3d, c, 26, 1.2, 0.08, Color(1.0, 0.85, 0.3, 0.9))
+				sp.one_shot = true
+				sp.explosiveness = 0.8
+				sp.initial_velocity_min = 0.3
+				sp.initial_velocity_max = 0.8
+				get_tree().create_timer(2.0).timeout.connect(sp.queue_free)
+		"segnale":
+			_lampo(w(Mappa.centro_tunnel(d.corr)) + Vector3(0, 0.3, 0), Color(1.0, 0.85, 0.2), 2.5, 1.0)
 		"comparsa", "regina":
 			_lampo(_pos_x(d.get("id", -1), d.get("dove", "")), Color(0.4, 1.0, 0.5) if tipo == "comparsa" else Color(0.8, 0.4, 1.0), 2.0, 0.5)
 

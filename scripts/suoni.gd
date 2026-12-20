@@ -4,6 +4,7 @@ extends Node
 ## e la ventilazione del supporto vitale (suoni CC0, vedi assets/suoni/CREDITI.md).
 
 var attivo := true
+var fuoco_qui := false      # la vista è su una stanza in fiamme (lo decide la regia del tavolo)
 var volume_db := 0.0
 var _pool: Array[AudioStreamPlayer] = []
 var _cache := {}
@@ -93,7 +94,7 @@ func _process(d: float) -> void:
 	for s in r.stanze:
 		if r.stanze[s].fuoco:
 			fuochi += 1
-	_ciclo("fuoco_loop", fuochi > 0 and attivo, -14.0 + minf(fuochi, 4) * 2.5)
+	_ciclo("fuoco_loop", fuochi > 0 and fuoco_qui and attivo, -9.0)
 	var aria: bool = r.supporto.values().any(func(v): return v) and not r.supporto_rimosso
 	_ciclo("vento_loop", aria and attivo, -17.0)
 	_ciclo("ronzio_loop", aria and attivo, -22.0)

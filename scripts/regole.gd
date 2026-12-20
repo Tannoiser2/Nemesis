@@ -872,6 +872,7 @@ func piazza_intruso(t: String, dove: String, in_corr: bool, attacca := true, ber
 	prossimo_id += 1
 	intrusi.append(x)
 	fx.emit("comparsa", {"id": x.id, "t": t, "dove": dove})
+	await pausa(0.8)   # il tempo di vedere dove compare
 	info("Compare %s %s." % [{"regina": "la ", "larva": "una ", "drone": "un ", "adulto": "un "}[t] + NOME_INTRUSO[t], ("in un Corridoio" if in_corr else "in " + nome_stanza(dove))], "intruso")
 	if not in_corr:
 		controlla_lander_stanza(dove)
@@ -1140,6 +1141,13 @@ func tiro_rumore(i: int, scappa := false) -> void:
 			v = DADO_RUMORE[rng.randi_range(0, 9)]
 			info("%s ritira il dado Rumore." % p.nome)
 	dado.emit("rumore", v)
+	var colpiti := []
+	if not v is String:
+		for k0 in corridoi_di(p.pos):
+			if (0 if corridoi[k0].rinf else corridoi[k0].rumore) == v:
+				colpiti.append(k0)
+	fx.emit("rumore", {"pg": i, "v": v, "dove": p.pos, "corridoi": colpiti})
+	await pausa(0.9)
 	if v is String:
 		info("%s tira per il Rumore: PERICOLO." % p.nome, "dado")
 		await pericolo(i)
@@ -1169,6 +1177,7 @@ func tiro_rumore(i: int, scappa := false) -> void:
 			await risolvi_rumore(k)
 		elif not (c.hib and not hib_scoperto):
 			c.seg = true
+			fx.emit("segnale", {"corr": k, "dove": k})
 
 # ---------- movimento degli Intrusi ----------
 

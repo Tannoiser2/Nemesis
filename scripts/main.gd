@@ -1149,7 +1149,7 @@ func _prova_effetti(args: Array, foto := "") -> void:
 	var s: String = p.pos
 	if tipo != "aria":
 		g.metti_fuoco(s)
-	g.supporto.A = true
+	g.supporto.A = not args.has("senza_aria")
 	var x = await g.piazza_intruso("adulto", s, false, false)
 	var k := ""
 	for kk in g.corridoi_di(s):
@@ -1175,6 +1175,12 @@ func _prova_effetti(args: Array, foto := "") -> void:
 			g.fx.emit("granata", {"pg": 0, "corr": k, "dove": s})
 		"ferita", "attacco":
 			g.fx.emit(tipo, {"pg": 0, "id": x.id, "t": "adulto", "n": 2, "dove": s})
+		"rumore":
+			g.fx.emit("rumore", {"pg": 0, "v": g.corridoi[k].rumore if k != "" else 2, "dove": s, "corridoi": [k] if k != "" else []})
+		"pericolo":
+			g.fx.emit("rumore", {"pg": 0, "v": "P", "dove": s, "corridoi": []})
+		"segnale":
+			g.fx.emit("segnale", {"corr": k, "dove": k})
 		"morte":
 			g.rimuovi_intruso(x)
 			g.cambiato.emit()
@@ -1214,6 +1220,8 @@ func mano_visibile(p: Dictionary) -> bool:
 	return not p.ia and not p.get("remoto", false)
 
 func _process(d: float) -> void:
+	if g != null and tavolo != null:
+		_regia_process(d)
 	t_pubblica -= d
 	if carta_box and carta_box.visible:
 		carta_t -= d
@@ -1643,6 +1651,113 @@ func _su_fx(tipo: String, dati: Dictionary) -> void:
 	if vista3d:
 		vista3d.fx(tipo, dati)
 	suoni.fx(tipo, dati)
+	_regia_fx(tipo, dati)
+
+# ---------------------------------------------------------------------
+#  Regia: la vista segue l'azione in corso, mostra per qualche secondo dove
+#  compaiono gli Intrusi e poi torna sul personaggio che sta agendo.
+# ---------------------------------------------------------------------
+var regia_pg := -1
+var regia_fino := 0.0
+var regia_torna := false
+var orologio := 0.0
+var rumore_box: PanelContainer = null
+var rumore_t := 0.0
+var t_suono_fuoco := 0.0
+
+func _regia_fx(tipo: String, d: Dictionary) -> void:
+	if g == null:
+		return
+	match tipo:
+		"passi":
+			regia_pg = d.pg
+			_inquadra(d.a)
+			if g.stanze.has(d.a) and g.stanze[d.a].fuoco:
+				suoni.suona("fiamma", -2.0)
+		"sparo", "raffica", "granata":
+			regia_pg = d.get("pg", regia_pg)
+			_inquadra(d.get("dove", ""))
+		"attacco", "ferita":
+			_inquadra(d.get("dove", ""))
+		"rumore":
+			regia_pg = d.pg
+			_inquadra(d.dove, 1.3, true)
+			if in_3d:
+				_mostra_rumore(d.v)
+		"segnale":
+			_inquadra(d.dove, 1.0, true)
+		"comparsa", "regina":
+			_inquadra(d.get("dove", ""), 2.4, true)
+
+## inquadra un luogo; con «tenere» lo si guarda per qualche secondo e poi si torna sul personaggio
+func _inquadra(luogo: String, tenere := 0.0, forte := false) -> void:
+	if luogo == "" or tavolo == null:
+		return
+	if orologio < regia_fino and not forte:
+		return
+	# chi ha appena mosso la mappa a mano non viene disturbato per qualche secondo
+	if in_3d and vista3d:
+		if vista3d.tempo - vista3d.ultimo_tocco < 6.0:
+			return
+		vista3d.vai_a(luogo, 7.0 if forte else 9.0)
+	else:
+		if mappa.tempo - mappa.ultimo_tocco < 6.0:
+			return
+		mappa.vai_a(luogo, 0.75 if forte else 0.55)
+	if tenere > 0.0:
+		regia_fino = orologio + tenere
+		regia_torna = true
+
+func _regia_process(d: float) -> void:
+	orologio += d
+	if regia_torna and orologio >= regia_fino:
+		regia_torna = false
+		if regia_pg >= 0 and regia_pg < g.pg.size() and g.pg[regia_pg].stato == "attivo":
+			_inquadra(g.pg[regia_pg].pos)
+	if rumore_box and rumore_box.visible:
+		rumore_t -= d
+		rumore_box.modulate.a = clampf(rumore_t / 0.4, 0.0, 1.0)
+		if rumore_t <= 0.0:
+			rumore_box.visible = false
+	# il crepitio del fuoco si sente solo guardando da vicino una stanza in fiamme
+	t_suono_fuoco -= d
+	if t_suono_fuoco <= 0.0:
+		t_suono_fuoco = 0.25
+		var qui := ""
+		var vicino := false
+		if in_3d and vista3d:
+			qui = vista3d.luogo_al_centro()
+			vicino = vista3d.dist <= 12.0
+		else:
+			qui = mappa.luogo_al_centro()
+			vicino = mappa.zoom >= 0.4
+		var f: bool = vicino and qui != "" and g.stanze.has(qui) and g.stanze[qui].fuoco
+		if not f and regia_pg >= 0 and regia_pg < g.pg.size():
+			var pp: Dictionary = g.pg[regia_pg]
+			f = pp.stato == "attivo" and g.stanze.has(pp.pos) and g.stanze[pp.pos].fuoco
+		suoni.fuoco_qui = f
+
+## risultato del dado Rumore in grande (vista 3D)
+func _mostra_rumore(v) -> void:
+	if area_mappa == null:
+		return
+	if rumore_box == null:
+		rumore_box = PanelContainer.new()
+		rumore_box.add_theme_stylebox_override("panel", stile("pannello_chiaro", 18, 14))
+		rumore_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		area_mappa.add_child(rumore_box)
+		var l := etichetta("", 46, GIALLO, true)
+		l.name = "testo"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rumore_box.add_child(l)
+	var lab: Label = rumore_box.get_node("testo")
+	lab.text = "RUMORE: PERICOLO!" if v is String else "RUMORE: %d" % v
+	lab.add_theme_color_override("font_color", ROSSO if v is String else GIALLO)
+	rumore_box.visible = true
+	rumore_box.modulate.a = 1.0
+	rumore_box.reset_size()
+	rumore_box.position = Vector2((area_mappa.size.x - rumore_box.size.x) * 0.5, area_mappa.size.y * 0.12)
+	rumore_t = 2.2
 
 func _su_carta(img: String, titolo: String) -> void:
 	if tavolo == null or area_mappa == null:

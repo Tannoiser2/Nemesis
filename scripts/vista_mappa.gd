@@ -40,8 +40,40 @@ func _ready() -> void:
 var _adattata := false
 var mossa_utente := false   # dopo un pan/zoom a mano la mappa non si reinquadra da sola
 
+var meta_offset = null      # inquadratura automatica in corso (regia)
+var meta_zoom := 0.0
+var ultimo_tocco := -100.0   # quando l'utente ha mosso la mappa a mano
+
+## porta un luogo (stanza o corridoio) al centro della mappa, con uno zoom leggibile
+func vai_a(luogo: String, zoom_min := 0.55) -> void:
+	if r == null or luogo == "" or size.x < 50:
+		return
+	meta_zoom = maxf(zoom, zoom_min)
+	meta_offset = size * 0.5 - _centro_luogo(luogo) * meta_zoom
+
+## stanza più vicina al centro della mappa (per il suono del fuoco)
+func luogo_al_centro() -> String:
+	if r == null:
+		return ""
+	var q: Vector2 = trasf().affine_inverse() * (size * 0.5)
+	var best := ""
+	var bd := 1e9
+	for k in r.stanze:
+		var dd := q.distance_to(Mappa.centro(k))
+		if dd < bd:
+			bd = dd
+			best = k
+	return best if bd < 400.0 else ""
+
 func _process(d: float) -> void:
 	tempo += d
+	if meta_offset != null:
+		var f := 1.0 - exp(-d * 4.0)
+		offset = offset.lerp(meta_offset, f)
+		zoom = lerpf(zoom, meta_zoom, f)
+		if offset.distance_to(meta_offset) < 1.0 and absf(zoom - meta_zoom) < 0.002:
+			meta_offset = null
+		queue_redraw()
 	effetti = effetti.filter(func(e): return tempo - e.t0 < e.dur)
 	var vivo := not evidenzia.is_empty() or not anim.is_empty() or not effetti.is_empty()
 	if r != null and not vivo:
@@ -85,7 +117,7 @@ func _pos(chiave: String, bersaglio: Vector2, luogo: String) -> Vector2:
 
 ## evento grafico dal motore (spari, ferite, morti...)
 func fx(tipo: String, dati: Dictionary) -> void:
-	var dur := {"sparo": 0.35, "raffica": 0.75, "granata": 0.8, "attacco": 0.5, "ferita": 0.8, "morte": 0.9, "comparsa": 0.7, "regina": 0.9, "morte_pg": 1.2}.get(tipo, 0.0)
+	var dur := {"sparo": 0.35, "raffica": 0.75, "granata": 0.8, "attacco": 0.5, "ferita": 0.8, "morte": 0.9, "comparsa": 1.6, "regina": 0.9, "morte_pg": 1.2, "rumore": 2.4, "segnale": 1.6}.get(tipo, 0.0)
 	if dur <= 0.0:
 		return
 	var e := {"tipo": tipo, "t0": tempo, "dur": dur, "dati": dati.duplicate(), "seme": randi()}
@@ -465,6 +497,8 @@ func _gui_input(e: InputEvent) -> void:
 		if g.dita >= 2 or g.sposta != Vector2.ZERO:
 			_adattata = true
 			mossa_utente = true
+			meta_offset = null
+			ultimo_tocco = tempo
 			offset += _ruota_inv(g.sposta)
 			if g.zoom != 1.0:
 				_zoom_su(g.centro, g.zoom)
@@ -496,6 +530,8 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 	elif e is InputEventMouseMotion and trascina:
 		mossa_utente = true
+		meta_offset = null
+		ultimo_tocco = tempo
 		offset += _ruota_inv(e.position - ultimo)
 		ultimo = e.position
 		queue_redraw()
@@ -509,6 +545,8 @@ func _ruota_inv(v: Vector2) -> Vector2:
 func _zoom_su(p: Vector2, f: float) -> void:
 	_adattata = true
 	mossa_utente = true
+	meta_offset = null
+	ultimo_tocco = tempo
 	var prima = trasf().affine_inverse() * p
 	zoom = clampf(zoom * f, 0.2, 3.0)
 	var dopo = trasf().affine_inverse() * p
@@ -619,12 +657,14 @@ func _disegna_aria() -> void:
 		var dv := (b - a).normalized()
 		var nr := dv.orthogonal()
 		var seme := float(hash(k) % 997)
-		for j in 5:
-			var u := fmod(tempo * 0.2 + j * 0.2 + seme * 0.01, 1.0)
-			var lat := (j - 2.0) * 10.0 + sin(tempo * 1.7 + j + seme) * 6.0
-			var p0 := a.lerp(b, 0.12 + 0.76 * u) + nr * lat
+		for j in 8:
+			var u := fmod(tempo * 0.22 + j * 0.125 + seme * 0.01, 1.0)
+			var lat := (j % 4 - 1.5) * 14.0 + sin(tempo * 1.7 + j + seme) * 8.0
+			var ta: float = Mappa.raggio(e[0]) * 0.8 / a.distance_to(b)
+			var tb: float = 1.0 - Mappa.raggio(e[1]) * 0.8 / a.distance_to(b) - 70.0 / a.distance_to(b)
+			var p0 := a.lerp(b, ta + (tb - ta) * u) + nr * lat
 			var al := sin(u * PI)
-			var coda := dv * 46.0 + nr * sin(tempo * 3.0 + j) * 4.0
+			var coda := dv * 70.0 + nr * sin(tempo * 3.0 + j) * 6.0
 			_refolo(p0, coda, al)
 	for s in r.stanze:
 		if not r.supporto_attivo(Mappa.sezione(s)) or r.supporto_rimosso:
@@ -633,17 +673,20 @@ func _disegna_aria() -> void:
 		var rr: float = Mappa.raggio(s)
 		var seme := float(hash(s) % 997)
 		# vortice leggero: archi che girano piano
-		for j in 4:
-			var raggio := rr * (0.35 + j * 0.13)
-			var a0 := tempo * (0.5 + 0.1 * j) + seme + j * 1.7
-			var lung := 0.7 + 0.2 * sin(tempo + j)
-			draw_arc(c, raggio, a0, a0 + lung, 14, Color(0.02, 0.15, 0.25, 0.5), 6.0, true)
-			draw_arc(c, raggio, a0, a0 + lung, 14, Color(0.3, 0.8, 1.0, 0.75), 2.5, true)
+		for j in 6:
+			var raggio := rr * (0.3 + j * 0.11)
+			var a0 := tempo * (0.55 + 0.1 * j) + seme + j * 1.7
+			var lung := 0.9 + 0.25 * sin(tempo + j)
+			for g2 in 2:
+				var a1 := a0 + g2 * PI
+				draw_arc(c, raggio, a1, a1 + lung, 16, Color(0.01, 0.1, 0.2, 0.6), 10.0, true)
+				draw_arc(c, raggio, a1, a1 + lung, 16, Color(0.35, 0.85, 1.0, 0.95), 4.0, true)
+				draw_circle(c + Vector2.from_angle(a1 + lung) * raggio, 4.0, Color(0.85, 0.98, 1.0, 0.95))
 
 func _refolo(p0: Vector2, coda: Vector2, al: float) -> void:
-	draw_line(p0, p0 + coda, Color(0.02, 0.15, 0.25, 0.45 * al), 6.0, true)
-	draw_line(p0, p0 + coda, Color(0.4, 0.88, 1.0, 0.85 * al), 2.5, true)
-	draw_circle(p0 + coda, 2.5, Color(0.85, 0.97, 1.0, 0.8 * al))
+	draw_line(p0, p0 + coda, Color(0.01, 0.1, 0.2, 0.6 * al), 10.0, true)
+	draw_line(p0, p0 + coda, Color(0.4, 0.9, 1.0, 1.0 * al), 4.0, true)
+	draw_circle(p0 + coda, 4.5, Color(0.9, 0.99, 1.0, 1.0 * al))
 
 func _disegna_effetti() -> void:
 	for e in effetti:
@@ -708,6 +751,55 @@ func _disegna_effetti() -> void:
 			"morte_pg":
 				var c: Vector2 = d.get("p_pg", Vector2.ZERO)
 				draw_circle(c, 60.0 * u + 20.0, Color(0.5, 0.0, 0.0, 0.5 * (1.0 - u)))
+			"rumore":
+				_effetto_rumore(d, u)
+			"segnale":
+				var c: Vector2 = Mappa.centro_tunnel(d.corr)
+				var al := 1.0 - u
+				for k in 2:
+					var uk := clampf(u * 1.4 - k * 0.3, 0.0, 1.0)
+					draw_arc(c, 30.0 + 70.0 * uk, 0, TAU, 32, Color(1.0, 0.85, 0.2, 0.8 * (1.0 - uk)), 6.0, true)
+				_scritta(c + Vector2(0, -62), "RUMORE", 30, Color(1.0, 0.86, 0.3, al))
+
+## tiro del dado Rumore: il risultato in grande sul personaggio e i corridoi che risponde
+func _effetto_rumore(d: Dictionary, u: float) -> void:
+	var c: Vector2 = d.get("p_pg", Mappa.centro(d.dove) if r.stanze.has(d.dove) else Vector2.ZERO)
+	var pericolo: bool = d.v is String
+	var entra := clampf(u / 0.12, 0.0, 1.0)
+	var al := clampf((1.0 - u) / 0.25, 0.0, 1.0)
+	var sc := 0.6 + 0.4 * (1.0 - pow(1.0 - entra, 3.0))
+	var col := Color(1.0, 0.25, 0.2) if pericolo else Color(1.0, 0.85, 0.25)
+	# i corridoi col numero uscito lampeggiano
+	for k in d.get("corridoi", []):
+		if not r.corridoi.has(k):
+			continue
+		var e = Mappa.estremi(k)
+		var a: Vector2 = Mappa.centro(e[0])
+		var b: Vector2 = Mappa.centro(e[1])
+		var dv := (b - a).normalized()
+		var p0 := a + dv * Mappa.raggio(e[0]) * 0.8
+		var p1 := b - dv * Mappa.raggio(e[1]) * 0.8
+		var lamp := 0.5 + 0.5 * sin(tempo * 14.0)
+		draw_line(p0, p1, Color(col.r, col.g, col.b, 0.35 * al), 70.0)
+		draw_line(p0, p1, Color(1, 1, 0.8, 0.8 * al * lamp), 8.0)
+	# il dado
+	var lato := 92.0 * sc
+	var q := Rect2(c + Vector2(-lato * 0.5, -Mappa.raggio(d.dove) * 0.95 - lato * 0.5), Vector2(lato, lato))
+	if pericolo:
+		q = q.grow_individual(lato * 0.9, 0, lato * 0.9, 0)
+	draw_rect(q.grow(6), Color(0, 0, 0, 0.75 * al))
+	draw_rect(q, Color(0.08, 0.07, 0.04, 0.95 * al))
+	draw_rect(q, Color(col.r, col.g, col.b, al), false, 6.0)
+	_scritta(q.get_center() + Vector2(0, 2), "PERICOLO" if pericolo else str(int(d.v)), int((40 if pericolo else 70) * sc), Color(col.r, col.g, col.b, al))
+	if not pericolo and d.get("corridoi", []).is_empty():
+		_scritta(q.get_center() + Vector2(0, lato * 0.75), "nessun corridoio", 24, Color(0.8, 0.9, 0.85, al))
+
+func _scritta(centro: Vector2, testo: String, dim: int, col: Color) -> void:
+	var f: Font = font_titoli if font_titoli else ThemeDB.fallback_font
+	var w := f.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, dim).x
+	var pos := centro + Vector2(-w * 0.5, dim * 0.35)
+	draw_string_outline(f, pos, testo, HORIZONTAL_ALIGNMENT_LEFT, -1, dim, 8, Color(0, 0, 0, col.a))
+	draw_string(f, pos, testo, HORIZONTAL_ALIGNMENT_LEFT, -1, dim, col)
 
 func _tracciante(a: Vector2, b: Vector2, u: float, forza: float) -> void:
 	# lampo alla bocca dell'arma
