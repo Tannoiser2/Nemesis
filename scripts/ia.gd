@@ -15,6 +15,8 @@ var solo_fuga = false       # prove: ignora i lavori e pensa solo a fuggire
 var opz := {}               # parametri di prova (tests/sim.gd x_nome=valore)
 var vietate := {}           # i -> scelte fallite in questo turno (non si riprovano)
 var incarichi := {}         # lavoro -> personaggio che se ne occupa (stabile fra le decisioni)
+var _r = null               # partita e personaggio della decisione in corso (per _mossa)
+var _i := -1
 var turni := {}             # i -> [round, turni giocati nel round]
 var statistiche = {"decisioni": 0, "simulazioni": 0, "cambi": 0}
 
@@ -884,6 +886,8 @@ func _valore_pg(r, q: Dictionary) -> float:
 
 func scegli_euristica(r, i: int, op: Array):
 	var p: Dictionary = r.pg[i]
+	_r = r
+	_i = i
 	piano[i] = {}
 	var ok = {}
 	for a in op:
@@ -1129,6 +1133,22 @@ func scegli_euristica(r, i: int, op: Array):
 		if cl >= 0:
 			piano[i] = {"lander": true}
 			return {"tipo": "carta", "carta": cl}
+	# granate: nei corridoi con la Regina o con almeno 2 Intrusi
+	if ok.has("tattico") and r.conta_gettoni(p, "G") > 0 and opz.get("granate", 1) == 1:
+		var kg := ""
+		var ng := 0
+		for k in r.corridoi_di(s):
+			if r.porta_chiusa(k):
+				continue
+			var n: int = r.intrusi_corr(k).size()
+			if r.intrusi_corr(k).any(func(x): return x.t == "regina"):
+				n += 4
+			if n > ng:
+				ng = n
+				kg = k
+		if kg != "" and ng >= 2:
+			piano[i] = {"granata": kg}
+			return {"id": "tattico"}
 	# 3) nemici nei corridoi vicini: raffica (tenendo una riserva per sparare nelle stanze)
 	if ok.has("raffica"):
 		var mun := _munizioni(r, p)
@@ -1310,9 +1330,53 @@ func _passa_o_difendi(r, i: int, ok: Dictionary, carte: int) -> Dictionary:
 	return {"id": "passa"}
 
 func _mossa(ok: Dictionary, carte: int) -> Dictionary:
+	# carte che fanno muovere senza Rumore o senza attacchi
+	if opz.get("speciali", 1) == 1 and _r != null and piano.get(_i, {}).has("corr"):
+		var sp := _mossa_speciale(_r, _i, ok, carte, piano[_i].corr)
+		if not sp.is_empty():
+			return sp
 	if ok.has("cauto") and carte >= 2 + opz.get("cauto", 0):
 		return {"id": "cauto"}
 	return {"id": "muovi"}
+
+func _mossa_speciale(r, i: int, ok: Dictionary, carte: int, k: String) -> Dictionary:
+	var p: Dictionary = r.pg[i]
+	var dest: String = r.altro_capo(k, p.pos)
+	var esplorato: bool = not r.inesplorato(k)
+	var vuoto: bool = r.intrusi_corr(k).is_empty()
+	var in_comb: bool = r.in_combattimento(i)
+	# UAV: esplora al posto del personaggio
+	if not esplorato and not r.uav.is_empty():
+		var cu = _carta(r, i, ["uav_exploration"])
+		if cu >= 0 and r.uav.pos == p.pos and not in_comb:
+			piano[i] = {"uav": "e", "corr": k}
+			return {"tipo": "carta", "carta": cu}
+	if esplorato:
+		# raggiungere l'UAV senza Rumore
+		if not r.uav.is_empty() and r.uav.pos == dest:
+			var cd = _carta(r, i, ["defense_systems"])
+			if cd >= 0:
+				piano[i] = {"uav": "v", "corr": k}
+				return {"tipo": "carta", "carta": cd}
+		if not in_comb:
+			var cq = _carta(r, i, ["move_quietly"])
+			if cq >= 0:
+				return {"tipo": "carta", "carta": cq}
+	if vuoto and carte >= 2:
+		var ct = _carta(r, i, ["tactical_retreat"])
+		if ct >= 0 and _munizioni(r, p) >= 2:
+			piano[i]["solo"] = true
+			return {"tipo": "carta", "carta": ct}
+	if not vuoto:
+		var cb = _carta(r, i, ["breakthrough"])
+		if cb >= 0:
+			piano[i]["sfonda"] = true
+			return {"tipo": "carta", "carta": cb}
+	if in_comb:
+		var cc = _carta(r, i, ["duck_and_cover"])
+		if cc >= 0 and carte >= 2:
+			return {"tipo": "carta", "carta": cc}
+	return {}
 
 func _puo_riparare(r, i: int) -> bool:
 	if _carta(r, i, ["fast_repairs", "repairs"]) >= 0:
@@ -1411,6 +1475,8 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return false
 			if t.begins_with("Sei sul Lander"):
 				return _decolla(r, i)
+			if t.begins_with("Sfondare"):
+				return pi.get("sfonda", false)
 			if t.begins_with("Armatura pesante"):
 				return r.pg[i].salute < 5
 			if t.find("Comando") >= 0:
@@ -1451,6 +1517,12 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 			if op.is_empty():
 				return null
 			var t: String = dati.get("testo", "")
+			if pi.has("uav"):
+				for o in op:
+					if str(o.id) == pi.uav:
+						return o.id
+			if pi.get("solo", false) and t.begins_with("Porti con te"):
+				return -1
 			if pi.has("sec"):
 				if t.begins_with("Quale Corridoio rinforzi"):
 					for o in op:
@@ -1547,8 +1619,17 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return best
 			if t.begins_with("In quale Corridoio respingi"):
 				return op[op.size() - 1].id
+			if t.begins_with("In quale Corridoio lanci la Granata") and pi.has("granata"):
+				for o in op:
+					if str(o.id) == pi.granata or str(o.get("corr", "")) == pi.granata:
+						return o.id
 			if t.begins_with("Quale segnalino usi"):
 				var p: Dictionary = r.pg[i]
+				if pi.has("granata") and not pi.get("granata_usata", false):
+					for o in op:
+						if str(o.testo).begins_with("Granata"):
+							pi["granata_usata"] = true
+							return o.id
 				for o in op:
 					var tt: String = o.testo
 					if tt.begins_with("Ossigeno") and p.oss <= 3:
