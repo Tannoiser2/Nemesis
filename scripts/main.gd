@@ -49,6 +49,7 @@ var stanza_box: PanelContainer
 var cont3d: SubViewportContainer
 var vista3d: Vista3D
 var in_3d = false
+var suoni: Suoni
 var entra_box: Control
 
 func _ready() -> void:
@@ -63,6 +64,8 @@ func _ready() -> void:
 	add_child(sfondo)
 	rete = Rete.new()
 	add_child(rete)
+	suoni = Suoni.new()
+	add_child(suoni)
 	rete.evento.connect(_evento_rete)
 	par = rete.parametri()
 	if par.has("s"):
@@ -332,6 +335,8 @@ func inizia(seme := -1) -> void:
 	g.finita.connect(_su_fine)
 	g.dado.connect(_su_dado)
 	g.carta.connect(_su_carta)
+	g.fx.connect(_su_fx)
+	suoni.r = g
 	avvio.queue_free()
 	crea_tavolo()
 	for p in g.pg:
@@ -560,6 +565,9 @@ func aggiorna_barra() -> void:
 	hb.add_theme_constant_override("separation", 8)
 	hb.add_child(bottone("Missione", mostra_missione, 17))
 	hb.add_child(bottone("Vista 2D" if in_3d else "Vista 3D", cambia_vista, 17))
+	hb.add_child(bottone("Audio: sì" if suoni.attivo else "Audio: no", func():
+		suoni.attivo = not suoni.attivo
+		aggiorna(), 17))
 	hb.add_child(bottone("Centra", func():
 		if in_3d:
 			vista3d.centra()
@@ -1101,12 +1109,14 @@ func prova_automatica(quale: String, args: Array) -> void:
 	for a in args:
 		if a == "vista=3d":
 			cambia_vista()
+	for a in args:
 		if a.begins_with("vicino=") and vista3d:
 			var c = a.substr(7).split(",")
 			vista3d.bersaglio = vista3d.centro(Mappa.ATTERRAGGIO).lerp(vista3d.centro(g.pg[0].pos), 0.5)
 			vista3d.dist = float(c[0])
 			vista3d.pitch = deg_to_rad(float(c[1]))
 			vista3d.yaw = deg_to_rad(float(c[2])) if c.size() > 2 else 0.0
+			vista3d.toccata = true
 			vista3d.aggiorna_camera()
 		if a.begins_with("cam=") and vista3d:
 			var c = a.substr(4).split(",")
@@ -1115,10 +1125,70 @@ func prova_automatica(quale: String, args: Array) -> void:
 			vista3d.pitch = deg_to_rad(float(c[3]))
 			vista3d.yaw = deg_to_rad(float(c[4])) if c.size() > 4 else 0.0
 			vista3d.aggiorna_camera()
+	await _prova_effetti(args, foto)
 	for k in 30:
 		await get_tree().process_frame
 	if mappa:
 		print("MAPPA ", mappa.size, " zoom ", mappa.zoom, " off ", mappa.offset, " stanze ", g.stanze.size())
+	if foto != "":
+		get_viewport().get_texture().get_image().save_png(foto)
+		get_tree().quit()
+
+## prova degli effetti grafici: fx=sparo|raffica|ferita|attacco|granata|muovi, dopo=secondi
+func _prova_effetti(args: Array, foto := "") -> void:
+	var tipo := ""
+	var dopo := 0.15
+	for a in args:
+		if a.begins_with("fx="):
+			tipo = a.substr(3)
+		if a.begins_with("dopo="):
+			dopo = float(a.substr(5))
+	if tipo == "" or g == null:
+		return
+	var p: Dictionary = g.pg[0]
+	var s: String = p.pos
+	if tipo != "aria":
+		g.metti_fuoco(s)
+	g.supporto.A = true
+	var x = await g.piazza_intruso("adulto", s, false, false)
+	var k := ""
+	for kk in g.corridoi_di(s):
+		k = kk
+		if g.stanze.has(g.altro_capo(kk, s)):
+			break
+	if k != "":
+		g.piazza_intruso("adulto", k, true, false)
+	g.cambiato.emit()
+	for a in args:
+		if a.begins_with("zoom2d="):
+			mappa.zoom = float(a.substr(7))
+			mappa.offset = mappa.size * 0.5 - Mappa.centro(s) * mappa.zoom
+			mappa.mossa_utente = true
+	for j in 40:
+		await get_tree().process_frame
+	match tipo:
+		"sparo":
+			g.fx.emit("sparo", {"pg": 0, "arma": "assault_rifle", "bersaglio": x.id, "dove": s})
+		"raffica":
+			g.fx.emit("raffica", {"pg": 0, "arma": "assault_rifle", "corr": k, "dove": s})
+		"granata":
+			g.fx.emit("granata", {"pg": 0, "corr": k, "dove": s})
+		"ferita", "attacco":
+			g.fx.emit(tipo, {"pg": 0, "id": x.id, "t": "adulto", "n": 2, "dove": s})
+		"morte":
+			g.rimuovi_intruso(x)
+			g.cambiato.emit()
+		"muovi":
+			var dest: String = g.altro_capo(k, s)
+			if g.stanze.has(dest):
+				p.pos = dest
+				g.cambiato.emit()
+	for a in args:
+		if a.begins_with("zoom2d="):
+			mappa.zoom = float(a.substr(7))
+			mappa.offset = mappa.size * 0.5 - Mappa.centro(s) * mappa.zoom
+			mappa.mossa_utente = true
+	await get_tree().create_timer(dopo).timeout
 	if foto != "":
 		get_viewport().get_texture().get_image().save_png(foto)
 		get_tree().quit()
@@ -1567,6 +1637,12 @@ var carta_lbl: Label
 var carta_img := ""
 
 var carta_t := 0.0
+
+func _su_fx(tipo: String, dati: Dictionary) -> void:
+	mappa.fx(tipo, dati)
+	if vista3d:
+		vista3d.fx(tipo, dati)
+	suoni.fx(tipo, dati)
 
 func _su_carta(img: String, titolo: String) -> void:
 	if tavolo == null or area_mappa == null:

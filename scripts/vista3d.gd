@@ -31,6 +31,16 @@ var _tex := {}
 var _mesh := {}
 var _mat := {}
 var _fuochi := []
+# animazioni delle pedine ed effetti
+var nodi := {}             # chiave pedina ("pg0", "x12") -> Node3D
+var luoghi := {}           # chiave -> stanza/corridoio
+var anim := {}             # chiave -> {da, via, a, t0, dur}
+var ultimo_bers := {}
+var ultimo_luogo := {}
+var pos_vista := {}
+var effetti3d: Node3D
+var aria: Node3D
+var _tex_punto: Texture2D
 var tempo := 0.0
 var _premuto := Vector2.ZERO
 var _trascina := false
@@ -85,6 +95,10 @@ func _ready() -> void:
 	add_child(pedine)
 	evid = Node3D.new()
 	add_child(evid)
+	effetti3d = Node3D.new()
+	add_child(effetti3d)
+	aria = Node3D.new()
+	add_child(aria)
 	centra()
 
 # ------------------------------------------------------------------ utilità
@@ -181,7 +195,7 @@ func aggiorna(regole, ev: Dictionary) -> void:
 	_costruisci_evidenze()
 
 func _firma_struttura() -> String:
-	var parti := [r.hib_scoperto, r.hib_attivo, r.uova, r.nido_distrutto]
+	var parti := [r.hib_scoperto, r.hib_attivo, r.uova, r.nido_distrutto, r.supporto, r.supporto_rimosso]
 	for s in r.stanze:
 		var st: Dictionary = r.stanze[s]
 		parti.append([s, st.def, st.fuoco, st.guasto, st.sic])
@@ -207,6 +221,7 @@ func _costruisci_struttura() -> void:
 		_corridoio(k)
 	for s in r.stanze:
 		_stanza(s)
+	_costruisci_aria()
 
 func _listello(a: Vector3, b: Vector3, m: Material, larg: float, alt: float, quota := 0.0) -> MeshInstance3D:
 	var mi := box(Vector3(a.distance_to(b), alt, larg), (a + b) * 0.5 + Vector3(0, quota + alt * 0.5, 0), m, struttura)
@@ -264,7 +279,7 @@ func _stanza(s: String) -> void:
 			_parete(a, b, c, t, col, R)
 	# segnalini della stanza
 	if st.fuoco:
-		_fuoco(c + Vector3(-0.62, 0.0, -0.35))
+		_fuoco(c, raggio(s))
 	if st.guasto:
 		_guasto(c + Vector3(-0.62, 0.0, 0.25))
 	for j in st.sic:
@@ -428,29 +443,6 @@ func _modello(n: String) -> Mesh:
 		_mesh[n] = load(p) if ResourceLoader.exists(p) else null
 	return _mesh[n]
 
-func _fuoco(p: Vector3) -> void:
-	var f := Node3D.new()
-	f.position = p
-	struttura.add_child(f)
-	for j in 5:
-		var fi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 0.05 + 0.02 * (j % 2)
-		cm.height = 0.22 + 0.08 * (j % 3)
-		fi.mesh = cm
-		fi.position = Vector3(cos(j * 1.3) * 0.07, cm.height * 0.5, sin(j * 1.3) * 0.07)
-		fi.material_override = mat(Color(1.0, 0.45 + 0.1 * (j % 3), 0.08), 2.2, 0.0, 0.8)
-		fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		f.add_child(fi)
-	var luce := OmniLight3D.new()
-	luce.light_color = Color(1.0, 0.55, 0.2)
-	luce.light_energy = 1.1
-	luce.omni_range = 1.6
-	luce.position = Vector3(0, 0.35, 0)
-	f.add_child(luce)
-	_fuochi.append(luce)
-
 func _guasto(p: Vector3) -> void:
 	var g := Node3D.new()
 	g.position = p
@@ -488,6 +480,8 @@ func _guasto(p: Vector3) -> void:
 func _costruisci_pedine() -> void:
 	for c in pedine.get_children():
 		c.queue_free()
+	nodi.clear()
+	luoghi.clear()
 	# Intrusi nelle stanze e nei corridoi
 	var per_luogo := {}
 	for x in r.intrusi:
@@ -508,6 +502,7 @@ func _costruisci_pedine() -> void:
 			else:
 				p = centro(dove) + Vector3((j - (l.size() - 1) * 0.5) * 0.55, 0, -0.42)
 			_intruso(x, p, 0.85 if in_corr else 1.0)
+			_registra("x%d" % x.id, dove)
 	# personaggi
 	for s in r.stanze:
 		var pres := []
@@ -518,6 +513,8 @@ func _costruisci_pedine() -> void:
 				pres.append(q)
 		for j in pres.size():
 			_personaggio(pres[j], centro(s) + Vector3((j - (pres.size() - 1) * 0.5) * 0.5, 0, 0.42))
+			_registra("pg%d" % pres[j].i, s)
+	_avvia_animazioni()
 	# UAV: drone a quattro rotori sospeso nella stanza
 	if not r.uav.is_empty() and r.stanze.has(r.uav.get("pos", "")):
 		var c := centro(r.uav.pos) + Vector3(-0.6, 0.62, 0.5)
@@ -738,9 +735,11 @@ func _costruisci_evidenze() -> void:
 
 func _process(d: float) -> void:
 	tempo += d
+	for k in anim.keys():
+		_applica_anim(k)
 	for l in _fuochi:
 		if is_instance_valid(l):
-			l.light_energy = 0.9 + 0.35 * sin(tempo * 13.0 + l.get_instance_id()) * sin(tempo * 7.3)
+			l.light_energy = 0.4 + 0.15 * sin(tempo * 13.0 + l.get_instance_id()) * sin(tempo * 7.3)
 	if evid.get_child_count() > 0:
 		evid.position.y = 0.02 * sin(tempo * 4.0)
 
@@ -860,3 +859,336 @@ func _clic(p: Vector2) -> void:
 		if q.distance_to(Mappa.centro(s)) < Mappa.raggio(s):
 			cliccato.emit("stanza", s)
 			return
+
+
+# ------------------------------------------------------------------ animazioni ed effetti
+
+func _registra(chiave: String, luogo: String) -> void:
+	var n: Node = pedine.get_child(pedine.get_child_count() - 1)
+	nodi[chiave] = n
+	luoghi[chiave] = luogo
+
+func _avvia_animazioni() -> void:
+	for k in nodi:
+		var n: Node3D = nodi[k]
+		var b: Vector3 = n.position
+		var l: String = luoghi[k]
+		if ultimo_bers.has(k) and ultimo_bers[k].distance_to(b) > 0.02:
+			var da: Vector3 = pos_vista.get(k, ultimo_bers[k])
+			var via: Vector3 = da.lerp(b, 0.5)
+			var l0: String = ultimo_luogo.get(k, "")
+			var dur := 0.45
+			if l0 != l and l0 != "" and not l0.contains("|") and not l.contains("|"):
+				var kc := Mappa.chiave_corr(l0, l)
+				if r.corridoi.has(kc):
+					via = w(Mappa.centro_tunnel(kc))
+					dur = 0.8
+			elif l0 != l:
+				dur = 0.55
+			anim[k] = {"da": da, "via": via, "a": b, "t0": tempo, "dur": dur}
+		ultimo_bers[k] = b
+		ultimo_luogo[k] = l
+		if anim.has(k):
+			_applica_anim(k)
+		else:
+			pos_vista[k] = b
+
+func _applica_anim(k: String) -> void:
+	var an: Dictionary = anim[k]
+	var u: float = clampf((tempo - an.t0) / an.dur, 0.0, 1.0)
+	var p: Vector3 = an.a
+	if u >= 1.0:
+		anim.erase(k)
+	else:
+		var e := u * u * (3.0 - 2.0 * u)
+		p = an.da.lerp(an.via, e).lerp(an.via.lerp(an.a, e), e)
+		p.y += absf(sin(u * PI * 4.0)) * 0.05
+	pos_vista[k] = p
+	if nodi.has(k) and is_instance_valid(nodi[k]):
+		var n: Node3D = nodi[k]
+		n.position = p
+		# si gira nella direzione di marcia mentre cammina, poi torna com'era
+		if u < 1.0 and n.get_child_count() > 0:
+			var dv: Vector3 = an.a - an.da
+			if dv.length() > 0.01:
+				n.rotation.y = lerp_angle(n.rotation.y, atan2(dv.x, dv.z), 0.25)
+
+func _punto() -> Texture2D:
+	if _tex_punto == null:
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1, 1, 1, 1))
+		gr.set_color(1, Color(1, 1, 1, 0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = gr
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 64
+		gt.height = 64
+		_tex_punto = gt
+	return _tex_punto
+
+func _mat_part(col: Color, additivo := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _punto()
+	m.albedo_color = col
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additivo else BaseMaterial3D.BLEND_MODE_MIX
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.no_depth_test = false
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	return m
+
+func _particelle(padre: Node3D, pos: Vector3, n: int, vita: float, dim: float, col: Color, additivo := true) -> CPUParticles3D:
+	var pt := CPUParticles3D.new()
+	pt.position = pos
+	pt.amount = n
+	pt.lifetime = vita
+	var qm := QuadMesh.new()
+	qm.size = Vector2(dim, dim)
+	qm.material = _mat_part(col, additivo)
+	pt.mesh = qm
+	padre.add_child(pt)
+	return pt
+
+## fiamme vere: particelle che salgono e si raffreddano, fumo, scintille e una luce che tremola
+func _fuoco(p: Vector3, rr := 0.6) -> void:
+	# le fiamme corrono tutt'intorno, a ridosso delle pareti della stanza
+	var f := Node3D.new()
+	f.position = p
+	struttura.add_child(f)
+	var fiamme := _particelle(f, Vector3.ZERO, 160, 0.7, 0.1, Color(1, 1, 1))
+	(fiamme.mesh as QuadMesh).size = Vector2(0.09, 0.2)
+	fiamme.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	fiamme.emission_ring_axis = Vector3(0, 1, 0)
+	fiamme.emission_ring_radius = rr * 0.86
+	fiamme.emission_ring_inner_radius = rr * 0.76
+	fiamme.emission_ring_height = 0.02
+	fiamme.direction = Vector3(0, 1, 0)
+	fiamme.spread = 10.0
+	fiamme.gravity = Vector3(0, 0.5, 0)
+	fiamme.initial_velocity_min = 0.2
+	fiamme.initial_velocity_max = 0.45
+	fiamme.scale_amount_min = 0.7
+	fiamme.scale_amount_max = 1.4
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.5))
+	sc.add_point(Vector2(0.25, 1.0))
+	sc.add_point(Vector2(1, 0.15))
+	fiamme.scale_amount_curve = sc
+	var rampa := Gradient.new()
+	rampa.set_color(0, Color(1.0, 0.75, 0.25, 0.55))
+	rampa.add_point(0.3, Color(1.0, 0.4, 0.06, 0.5))
+	rampa.add_point(0.65, Color(0.7, 0.12, 0.02, 0.3))
+	rampa.set_color(rampa.get_point_count() - 1, Color(0.2, 0.03, 0.0, 0.0))
+	fiamme.color_ramp = rampa
+	var fumo := _particelle(f, Vector3(0, 0.35, 0), 40, 2.2, 0.35, Color(1, 1, 1), false)
+	fumo.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	fumo.emission_sphere_radius = rr * 0.5
+	fumo.direction = Vector3(0, 1, 0)
+	fumo.spread = 18.0
+	fumo.gravity = Vector3(0.05, 0.15, 0)
+	fumo.initial_velocity_min = 0.15
+	fumo.initial_velocity_max = 0.3
+	var rf := Gradient.new()
+	rf.set_color(0, Color(0.12, 0.1, 0.09, 0.0))
+	rf.add_point(0.2, Color(0.12, 0.1, 0.09, 0.35))
+	rf.set_color(rf.get_point_count() - 1, Color(0.2, 0.19, 0.18, 0.0))
+	fumo.color_ramp = rf
+	fumo.scale_amount_min = 1.0
+	fumo.scale_amount_max = 2.2
+	var scin := _particelle(f, Vector3(0, 0.1, 0), 40, 1.4, 0.03, Color(1.0, 0.7, 0.25))
+	scin.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	scin.emission_ring_axis = Vector3(0, 1, 0)
+	scin.emission_ring_radius = rr * 0.85
+	scin.emission_ring_inner_radius = rr * 0.7
+	scin.emission_ring_height = 0.02
+	scin.direction = Vector3(0, 1, 0)
+	scin.spread = 35.0
+	scin.gravity = Vector3(0, 0.2, 0)
+	scin.initial_velocity_min = 0.4
+	scin.initial_velocity_max = 0.9
+	var luce := OmniLight3D.new()
+	luce.light_color = Color(1.0, 0.45, 0.15)
+	luce.light_energy = 0.45
+	luce.omni_range = rr * 2.0
+	luce.position = Vector3(0, 0.45, 0)
+	f.add_child(luce)
+	_fuochi.append(luce)
+
+## aria del supporto vitale: refoli azzurri leggeri che scorrono nei corridoi e girano nelle stanze
+func _costruisci_aria() -> void:
+	for c in aria.get_children():
+		c.queue_free()
+	if r.supporto_rimosso:
+		return
+	for k in r.corridoi:
+		var e = Mappa.estremi(k)
+		var ok := false
+		for x in e:
+			if r.stanze.has(x) and r.supporto_attivo(Mappa.sezione(x)):
+				ok = true
+		if not ok:
+			continue
+		var a := centro(e[0])
+		var b := centro(e[1])
+		var dv := (b - a).normalized()
+		var lun := a.distance_to(b)
+		var pt := _particelle(aria, a + dv * 0.3 + Vector3(0, 0.12, 0), 10, lun / 0.45, 0.07, Color(0.55, 0.85, 1.0, 0.35))
+		pt.mesh.size = Vector2(0.2, 0.03)
+		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		pt.emission_box_extents = Vector3(0.12, 0.08, 0.12)
+		pt.direction = dv
+		pt.spread = 4.0
+		pt.gravity = Vector3.ZERO
+		pt.initial_velocity_min = 0.38
+		pt.initial_velocity_max = 0.5
+		pt.particle_flag_align_y = false
+		(pt.mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		pt.rotation.y = 0.0
+		var ra := Gradient.new()
+		ra.set_color(0, Color(0.6, 0.9, 1.0, 0.0))
+		ra.add_point(0.3, Color(0.6, 0.9, 1.0, 0.3))
+		ra.add_point(0.7, Color(0.6, 0.9, 1.0, 0.3))
+		ra.set_color(ra.get_point_count() - 1, Color(0.6, 0.9, 1.0, 0.0))
+		pt.color_ramp = ra
+		# i trattini sono orientati lungo il corridoio
+		var m := pt.mesh as QuadMesh
+		m.orientation = PlaneMesh.FACE_Y
+		pt.rotation.y = -atan2(dv.z, dv.x)
+		pt.direction = Vector3(1, 0, 0)
+	for s in r.stanze:
+		if not r.supporto_attivo(Mappa.sezione(s)):
+			continue
+		var pt := _particelle(aria, centro(s) + Vector3(0, 0.15, 0), 12, 3.0, 0.06, Color(0.6, 0.9, 1.0, 0.25))
+		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		pt.emission_ring_axis = Vector3(0, 1, 0)
+		pt.emission_ring_radius = raggio(s) * 0.6
+		pt.emission_ring_inner_radius = raggio(s) * 0.3
+		pt.emission_ring_height = 0.1
+		pt.gravity = Vector3.ZERO
+		pt.initial_velocity_min = 0.0
+		pt.initial_velocity_max = 0.05
+		pt.tangential_accel_min = 0.12
+		pt.tangential_accel_max = 0.2
+		var ra := Gradient.new()
+		ra.set_color(0, Color(0.6, 0.9, 1.0, 0.0))
+		ra.add_point(0.5, Color(0.6, 0.9, 1.0, 0.25))
+		ra.set_color(ra.get_point_count() - 1, Color(0.6, 0.9, 1.0, 0.0))
+		pt.color_ramp = ra
+
+func _pos_pg(i: int, dove: String) -> Vector3:
+	return pos_vista.get("pg%d" % i, centro(dove) if r.stanze.has(dove) else Vector3.ZERO) + Vector3(0, 0.25, 0)
+
+func _pos_x(id: int, dove: String) -> Vector3:
+	var p: Vector3 = pos_vista.get("x%d" % id, Vector3.ZERO)
+	if p == Vector3.ZERO and dove != "":
+		p = w(Mappa.centro_tunnel(dove)) if dove.contains("|") else centro(dove)
+	return p + Vector3(0, 0.22, 0)
+
+func fx(tipo: String, d: Dictionary) -> void:
+	if r == null or not is_inside_tree():
+		return
+	match tipo:
+		"sparo":
+			var a := _pos_pg(d.pg, d.get("dove", ""))
+			var b := _pos_x(d.get("bersaglio", -1), d.get("dove", ""))
+			_colpo(a, b, 1.0)
+		"raffica":
+			var a := _pos_pg(d.pg, d.get("dove", ""))
+			var b := w(Mappa.centro_tunnel(d.corr)) + Vector3(0, 0.2, 0)
+			for k in 5:
+				var off := Vector3(randf_range(-0.2, 0.2), randf_range(-0.05, 0.1), randf_range(-0.2, 0.2))
+				get_tree().create_timer(k * 0.09).timeout.connect(func(): _colpo(a, b + off, 0.8))
+		"granata":
+			var c := w(Mappa.centro_tunnel(d.corr)) + Vector3(0, 0.2, 0)
+			_esplosione(c)
+		"attacco", "ferita":
+			_schizzo(_pos_pg(d.pg, d.get("dove", "")), Color(0.75, 0.02, 0.02), 26 if tipo == "attacco" else 18)
+			_lampo(_pos_pg(d.pg, d.get("dove", "")), Color(1.0, 0.15, 0.1), 1.6, 0.25)
+		"morte":
+			_schizzo(_pos_x(d.id, d.get("dove", "")), Color(0.4, 0.95, 0.3), 30)
+		"comparsa", "regina":
+			_lampo(_pos_x(d.get("id", -1), d.get("dove", "")), Color(0.4, 1.0, 0.5) if tipo == "comparsa" else Color(0.8, 0.4, 1.0), 2.0, 0.5)
+
+## sparo: lampo alla bocca dell'arma, proiettile tracciante, scintille sul bersaglio
+func _colpo(a: Vector3, b: Vector3, forza: float) -> void:
+	var dv := (b - a).normalized()
+	var bocca := a + dv * 0.22
+	_lampo(bocca, Color(1.0, 0.8, 0.4), 2.5 * forza, 0.08)
+	var tr := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.35, 0.012, 0.012)
+	tr.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.9, 0.6)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.8, 0.4)
+	m.emission_energy_multiplier = 4.0
+	tr.material_override = m
+	tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	effetti3d.add_child(tr)
+	tr.position = bocca
+	tr.look_at_from_position(bocca, b, Vector3.UP)
+	tr.rotate_object_local(Vector3.UP, PI * 0.5)
+	var tw := create_tween()
+	tw.tween_property(tr, "position", b, 0.09)
+	tw.tween_callback(func():
+		tr.queue_free()
+		_scintille(b, Color(1.0, 0.8, 0.35), 14))
+
+func _lampo(p: Vector3, col: Color, energia: float, durata: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = energia
+	l.omni_range = 1.4
+	l.position = p
+	effetti3d.add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "light_energy", 0.0, durata)
+	tw.tween_callback(l.queue_free)
+
+func _scintille(p: Vector3, col: Color, n: int) -> void:
+	var pt := _particelle(effetti3d, p, n, 0.35, 0.035, col)
+	pt.one_shot = true
+	pt.explosiveness = 1.0
+	pt.spread = 180.0
+	pt.initial_velocity_min = 0.6
+	pt.initial_velocity_max = 1.4
+	pt.gravity = Vector3(0, -2.0, 0)
+	pt.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(pt.queue_free)
+
+func _schizzo(p: Vector3, col: Color, n: int) -> void:
+	var pt := _particelle(effetti3d, p, n, 0.6, 0.05, col, false)
+	pt.one_shot = true
+	pt.explosiveness = 0.95
+	pt.spread = 180.0
+	pt.initial_velocity_min = 0.4
+	pt.initial_velocity_max = 1.0
+	pt.gravity = Vector3(0, -3.0, 0)
+	pt.scale_amount_min = 0.6
+	pt.scale_amount_max = 1.4
+	pt.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(pt.queue_free)
+
+func _esplosione(p: Vector3) -> void:
+	_lampo(p, Color(1.0, 0.6, 0.2), 5.0, 0.4)
+	var pt := _particelle(effetti3d, p, 40, 0.6, 0.25, Color(1.0, 0.6, 0.2))
+	pt.one_shot = true
+	pt.explosiveness = 1.0
+	pt.spread = 180.0
+	pt.initial_velocity_min = 0.6
+	pt.initial_velocity_max = 1.6
+	pt.gravity = Vector3.ZERO
+	var ra := Gradient.new()
+	ra.set_color(0, Color(1.0, 0.95, 0.6, 1.0))
+	ra.add_point(0.4, Color(1.0, 0.45, 0.1, 0.7))
+	ra.set_color(ra.get_point_count() - 1, Color(0.2, 0.18, 0.16, 0.0))
+	pt.color_ramp = ra
+	pt.emitting = true
+	_scintille(p, Color(1.0, 0.7, 0.3), 30)
+	get_tree().create_timer(1.0).timeout.connect(pt.queue_free)

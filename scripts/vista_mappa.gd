@@ -16,7 +16,13 @@ var font: Font
 var font_titoli: Font
 var trascina = false
 var ultimo = Vector2.ZERO
-var tempo = 0.0
+var tempo := 0.0
+# animazioni: le pedine scivolano da un luogo all'altro (attraverso il corridoio)
+var anim := {}            # chiave pedina -> {da, via, a, t0, dur}
+var ultimo_bers := {}     # chiave -> ultima posizione di arrivo
+var ultimo_luogo := {}    # chiave -> ultima stanza/corridoio
+var pos_vista := {}       # chiave -> posizione disegnata in questo fotogramma
+var effetti: Array = []   # spari, raffiche, ferite... {tipo, t0, dur, dati}
 
 const R_STANZA := Mappa.R_STANZA
 const COL_SEZ := {"A": Color(0.25, 0.85, 0.6), "B": Color(0.35, 0.55, 1.0), "C": Color(0.95, 0.3, 0.45)}
@@ -36,8 +42,69 @@ var mossa_utente := false   # dopo un pan/zoom a mano la mappa non si reinquadra
 
 func _process(d: float) -> void:
 	tempo += d
-	if not evidenzia.is_empty():
+	effetti = effetti.filter(func(e): return tempo - e.t0 < e.dur)
+	var vivo := not evidenzia.is_empty() or not anim.is_empty() or not effetti.is_empty()
+	if r != null and not vivo:
+		# fuoco e aria del supporto vitale sono sempre in movimento
+		vivo = r.stanze.values().any(func(st): return st.fuoco) or r.supporto.values().any(func(v): return v)
+	if vivo:
 		queue_redraw()
+
+## posizione animata di una pedina: se il suo luogo cambia, scivola dalla posizione attuale
+func _pos(chiave: String, bersaglio: Vector2, luogo: String) -> Vector2:
+	if ultimo_bers.has(chiave) and ultimo_bers[chiave].distance_to(bersaglio) > 2.0:
+		var da: Vector2 = pos_vista.get(chiave, ultimo_bers[chiave])
+		var via: Vector2 = da.lerp(bersaglio, 0.5)
+		var l0: String = ultimo_luogo.get(chiave, "")
+		var dur := 0.45
+		if l0 != luogo and l0 != "" and not l0.contains("|") and not luogo.contains("|"):
+			var kc := Mappa.chiave_corr(l0, luogo)
+			if r.corridoi.has(kc):
+				via = Mappa.centro_tunnel(kc)
+				dur = 0.75
+		elif l0 != luogo:
+			dur = 0.55
+		anim[chiave] = {"da": da, "via": via, "a": bersaglio, "t0": tempo, "dur": dur}
+	ultimo_bers[chiave] = bersaglio
+	ultimo_luogo[chiave] = luogo
+	var p := bersaglio
+	if anim.has(chiave):
+		var an: Dictionary = anim[chiave]
+		var u: float = clampf((tempo - an.t0) / an.dur, 0.0, 1.0)
+		if u >= 1.0:
+			anim.erase(chiave)
+		else:
+			var e := u * u * (3.0 - 2.0 * u)
+			var q0: Vector2 = an.da.lerp(an.via, e)
+			var q1: Vector2 = an.via.lerp(an.a, e)
+			p = q0.lerp(q1, e)
+			# passo: un leggero saltello
+			p.y -= absf(sin(u * PI * 4.0)) * 6.0
+	pos_vista[chiave] = p
+	return p
+
+## evento grafico dal motore (spari, ferite, morti...)
+func fx(tipo: String, dati: Dictionary) -> void:
+	var dur := {"sparo": 0.35, "raffica": 0.75, "granata": 0.8, "attacco": 0.5, "ferita": 0.8, "morte": 0.9, "comparsa": 0.7, "regina": 0.9, "morte_pg": 1.2}.get(tipo, 0.0)
+	if dur <= 0.0:
+		return
+	var e := {"tipo": tipo, "t0": tempo, "dur": dur, "dati": dati.duplicate(), "seme": randi()}
+	# posizioni fissate al momento dello sparo (l'Intruso può sparire subito dopo)
+	if dati.has("pg"):
+		e.dati["p_pg"] = pos_vista.get("pg%d" % dati.pg, Mappa.centro(dati.get("dove", "0,2")) if r != null and r.stanze.has(dati.get("dove", "")) else Vector2.ZERO)
+	if dati.has("bersaglio"):
+		e.dati["p_x"] = pos_vista.get("x%d" % dati.bersaglio, e.dati.get("p_pg", Vector2.ZERO) + Vector2(0, -70))
+	if dati.has("id"):
+		e.dati["p_x"] = pos_vista.get("x%d" % dati.id, _centro_luogo(dati.get("dove", "")))
+	if dati.has("corr"):
+		e.dati["p_c"] = Mappa.centro_tunnel(dati.corr)
+	effetti.append(e)
+	queue_redraw()
+
+func _centro_luogo(l: String) -> Vector2:
+	if l == "":
+		return Vector2.ZERO
+	return Mappa.centro_tunnel(l) if l.contains("|") else Mappa.centro(l)
 
 func t(path: String) -> Texture2D:
 	if path == "":
@@ -93,10 +160,15 @@ func _draw() -> void:
 		_disegna_corridoio(k)
 	for s in r.stanze:
 		_disegna_stanza(s)
+	_disegna_aria()
+	for s in r.stanze:
+		if r.stanze[s].fuoco:
+			_disegna_fiamme(s)
 	for k in r.corridoi:
 		_disegna_contenuto_corridoio(k)
 	for s in r.stanze:
 		_disegna_contenuto_stanza(s)
+	_disegna_effetti()
 	_disegna_evidenze()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
@@ -206,7 +278,7 @@ func _disegna_contenuto_corridoio(k: String) -> void:
 	for j in lst.size():
 		var x: Dictionary = lst[j]
 		var off = dirv * ((j - (lst.size() - 1) * 0.5) * 46.0) - dirv.orthogonal() * 6.0
-		_disegna_intruso(m + off, x, 0.7)
+		_disegna_intruso(_pos("x%d" % x.id, m + off, k), x, 0.7)
 
 func _icona_rumore(q: Vector2) -> void:
 	var tri = PackedVector2Array([q + Vector2(0, -24), q + Vector2(22, 16), q + Vector2(-22, 16)])
@@ -263,8 +335,7 @@ func _disegna_contenuto_stanza(s: String) -> void:
 	# segnalini di stato a sinistra
 	var y = -60.0
 	if st.fuoco:
-		_icona_fuoco(c + Vector2(-R_STANZA * 0.62, y))
-		y += 48
+		y += 0
 	if st.guasto:
 		_icona_guasto(c + Vector2(-R_STANZA * 0.62, y))
 		y += 48
@@ -304,12 +375,12 @@ func _disegna_contenuto_stanza(s: String) -> void:
 	for j in pres.size():
 		var p: Dictionary = pres[j]
 		var pos = c + Vector2((j - (pres.size() - 1) * 0.5) * 70.0, 30.0)
-		_disegna_pg(pos, p)
+		_disegna_pg(_pos("pg%d" % p.i, pos, s), p)
 	# intrusi
 	var lst: Array = r.intrusi_in(s)
 	for j in lst.size():
 		var pos = c + Vector2((j - (lst.size() - 1) * 0.5) * 62.0, -40.0)
-		_disegna_intruso(pos, lst[j], 0.8)
+		_disegna_intruso(_pos("x%d" % lst[j].id, pos, s), lst[j], 0.8)
 
 func _disegna_pg(pos: Vector2, p: Dictionary) -> void:
 	var col = Color(p.colore)
@@ -461,3 +532,207 @@ func _clic(p: Vector2) -> void:
 		if q.distance_to(Mappa.centro(s)) < Mappa.raggio(s):
 			cliccato.emit("stanza", s)
 			return
+
+
+# ------------------------------------------------------------------ fuoco, aria, effetti
+
+func _rumore(x: float) -> float:
+	return sin(x) * 0.5 + sin(x * 2.3 + 1.7) * 0.3 + sin(x * 5.1 + 0.4) * 0.2
+
+## fiamme vive tutt'intorno, a ridosso delle pareti: lingue che salgono verso il centro, bagliore, fumo e scintille
+func _disegna_fiamme(s: String) -> void:
+	var c: Vector2 = Mappa.centro(s)
+	var rr: float = Mappa.raggio(s)
+	var seme: float = float(hash(s) % 1000)
+	var v := hex_punti(c, rr * 0.9)
+	# bagliore caldo lungo le pareti
+	for k in 6:
+		draw_circle(c, rr * (0.98 - k * 0.06), Color(1.0, 0.35, 0.04, 0.035))
+	draw_circle(c, rr * 0.5, Color(0.0, 0.0, 0.0, 0.0))
+	# banda di brace continua lungo le pareti
+	for lato in 6:
+		var a: Vector2 = v[lato]
+		var b: Vector2 = v[(lato + 1) % 6]
+		for q in 9:
+			var pb := a.lerp(b, (q + 0.5) / 9.0)
+			var fl := 0.75 + 0.25 * _rumore(tempo * 7.0 + q * 1.3 + lato * 4.1 + seme)
+			draw_circle(pb, rr * 0.1 * fl, Color(1.0, 0.35, 0.02, 0.35))
+			draw_circle(pb, rr * 0.055 * fl, Color(1.0, 0.75, 0.25, 0.45))
+	var j := 0
+	for lato in 6:
+		var a: Vector2 = v[lato]
+		var b: Vector2 = v[(lato + 1) % 6]
+		for q in 8:
+			var t := (q + 0.5 + 0.35 * _rumore(seme + j * 5.3)) / 8.0
+			var pb := a.lerp(b, clampf(t, 0.0, 1.0))
+			var dirv := (c - pb).normalized().rotated(_rumore(seme + j * 2.9) * 0.35)
+			var fl := absf(_rumore(tempo * 6.0 + seme + j * 1.7)) + 0.5 * absf(_rumore(tempo * 11.0 + j))
+			var h := rr * (0.14 + 0.28 * fl * (0.6 + 0.4 * absf(_rumore(seme + j * 0.77))))
+			var wl := rr * (0.05 + 0.04 * absf(_rumore(seme + j * 1.11)))
+			var sway := _rumore(tempo * 4.2 + j * 2.3 + seme) * rr * 0.09
+			_lingua(pb, dirv, wl * 1.3, h, sway, Color(0.8, 0.12, 0.0, 0.5), Color(0.9, 0.2, 0.0, 0.0))
+			_lingua(pb + dirv * 2.0, dirv, wl * 0.85, h * 0.75, sway * 0.85, Color(1.0, 0.5, 0.05, 0.75), Color(1.0, 0.6, 0.1, 0.0))
+			_lingua(pb + dirv * 3.0, dirv, wl * 0.45, h * 0.45, sway * 0.6, Color(1.0, 0.95, 0.65, 0.85), Color(1.0, 0.9, 0.5, 0.05))
+			j += 1
+	# scintille che volano verso il centro
+	for k in 24:
+		var u := fmod(tempo * (0.45 + 0.06 * (k % 5)) + k * 0.113 + seme * 0.01, 1.0)
+		var ang := TAU * fmod(k * 0.618 + seme * 0.01, 1.0)
+		var p0 := c + Vector2(cos(ang), sin(ang)) * rr * (0.85 - 0.55 * u)
+		draw_circle(p0 + Vector2(0, -u * 30.0), 2.8 * (1.0 - u) + 0.7, Color(1.0, 0.75 - 0.4 * u, 0.25, 0.95 * (1.0 - u)))
+	# fumo al centro della stanza
+	for k in 5:
+		var u := fmod(tempo * 0.15 + k * 0.2 + seme * 0.003, 1.0)
+		var pf := c + Vector2(sin(tempo * 0.7 + k * 1.3) * rr * 0.3, rr * 0.2 - u * rr * 0.7)
+		draw_circle(pf, rr * (0.18 + u * 0.25), Color(0.1, 0.09, 0.08, 0.22 * (1.0 - u) * minf(1.0, u * 4.0)))
+
+## lingua di fuoco che parte da b e sale nella direzione dirv
+func _lingua(b: Vector2, dirv: Vector2, w: float, h: float, sway: float, col_base: Color, col_punta: Color) -> void:
+	var nr := dirv.orthogonal()
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var n := 10
+	var prof := func(t: float) -> float:
+		return w * pow(1.0 - t, 0.9) * (0.55 + 0.45 * sin(t * PI * 0.85 + 0.35))
+	for k in n + 1:
+		var t := float(k) / n
+		pts.append(b + nr * (-prof.call(t) + sway * t * t) + dirv * h * t)
+		cols.append(col_base.lerp(col_punta, t))
+	for k in range(n - 1, 0, -1):
+		var t := float(k) / n
+		pts.append(b + nr * (prof.call(t) + sway * t * t) + dirv * h * t)
+		cols.append(col_base.lerp(col_punta, t))
+	draw_polygon(pts, cols)
+
+## aria che circola nelle Sezioni con il Supporto vitale attivo: refoli azzurri leggeri lungo corridoi e stanze
+func _disegna_aria() -> void:
+	for k in r.corridoi:
+		var e = Mappa.estremi(k)
+		var ok := false
+		for x in e:
+			if r.stanze.has(x) and r.supporto_attivo(Mappa.sezione(x)) and not r.supporto_rimosso:
+				ok = true
+		if not ok:
+			continue
+		var a: Vector2 = Mappa.centro(e[0])
+		var b: Vector2 = Mappa.centro(e[1])
+		var dv := (b - a).normalized()
+		var nr := dv.orthogonal()
+		var seme := float(hash(k) % 997)
+		for j in 5:
+			var u := fmod(tempo * 0.2 + j * 0.2 + seme * 0.01, 1.0)
+			var lat := (j - 2.0) * 10.0 + sin(tempo * 1.7 + j + seme) * 6.0
+			var p0 := a.lerp(b, 0.12 + 0.76 * u) + nr * lat
+			var al := sin(u * PI)
+			var coda := dv * 46.0 + nr * sin(tempo * 3.0 + j) * 4.0
+			_refolo(p0, coda, al)
+	for s in r.stanze:
+		if not r.supporto_attivo(Mappa.sezione(s)) or r.supporto_rimosso:
+			continue
+		var c: Vector2 = Mappa.centro(s)
+		var rr: float = Mappa.raggio(s)
+		var seme := float(hash(s) % 997)
+		# vortice leggero: archi che girano piano
+		for j in 4:
+			var raggio := rr * (0.35 + j * 0.13)
+			var a0 := tempo * (0.5 + 0.1 * j) + seme + j * 1.7
+			var lung := 0.7 + 0.2 * sin(tempo + j)
+			draw_arc(c, raggio, a0, a0 + lung, 14, Color(0.02, 0.15, 0.25, 0.5), 6.0, true)
+			draw_arc(c, raggio, a0, a0 + lung, 14, Color(0.3, 0.8, 1.0, 0.75), 2.5, true)
+
+func _refolo(p0: Vector2, coda: Vector2, al: float) -> void:
+	draw_line(p0, p0 + coda, Color(0.02, 0.15, 0.25, 0.45 * al), 6.0, true)
+	draw_line(p0, p0 + coda, Color(0.4, 0.88, 1.0, 0.85 * al), 2.5, true)
+	draw_circle(p0 + coda, 2.5, Color(0.85, 0.97, 1.0, 0.8 * al))
+
+func _disegna_effetti() -> void:
+	for e in effetti:
+		var u: float = clampf((tempo - e.t0) / e.dur, 0.0, 1.0)
+		var d: Dictionary = e.dati
+		var rng := RandomNumberGenerator.new()
+		rng.seed = e.seme
+		match e.tipo:
+			"sparo":
+				var a: Vector2 = d.get("p_pg", Vector2.ZERO)
+				var b: Vector2 = d.get("p_x", a)
+				_tracciante(a, b, u, 1.0)
+				_scintille(b, u, rng, Color(1.0, 0.85, 0.4), 8)
+			"raffica":
+				var a: Vector2 = d.get("p_pg", Vector2.ZERO)
+				var b: Vector2 = d.get("p_c", a)
+				for k in 5:
+					var uk := clampf((u - k * 0.12) / 0.4, 0.0, 1.0)
+					if uk > 0.0 and uk < 1.0:
+						var off := Vector2(rng.randf_range(-22, 22), rng.randf_range(-22, 22))
+						_tracciante(a, b + off, uk, 0.8)
+						_scintille(b + off, uk, rng, Color(1.0, 0.8, 0.35), 5)
+			"granata":
+				var c: Vector2 = d.get("p_c", Vector2.ZERO)
+				var rr := 20.0 + 120.0 * sqrt(u)
+				draw_circle(c, rr, Color(1.0, 0.55, 0.15, 0.55 * (1.0 - u)))
+				draw_circle(c, rr * 0.6, Color(1.0, 0.9, 0.5, 0.7 * (1.0 - u)))
+				draw_arc(c, rr * 1.15, 0, TAU, 40, Color(0.3, 0.28, 0.25, 0.6 * (1.0 - u)), 10.0)
+				_scintille(c, u, rng, Color(1.0, 0.7, 0.3), 16)
+			"attacco":
+				var c: Vector2 = d.get("p_pg", Vector2.ZERO)
+				# tre graffi d'artiglio
+				for k in 3:
+					var uk := clampf(u * 2.2 - k * 0.25, 0.0, 1.0)
+					var a0 := c + Vector2(-34 + k * 18, -36)
+					var b0 := c + Vector2(-10 + k * 18, 36)
+					var m := a0.lerp(b0, uk)
+					draw_line(a0, m, Color(0.85, 0.05, 0.05, 1.0 - u), 6.0, true)
+					draw_line(a0, m, Color(1.0, 0.7, 0.7, 0.8 * (1.0 - u)), 2.0, true)
+			"ferita":
+				var c: Vector2 = d.get("p_pg", Vector2.ZERO)
+				draw_arc(c, 36.0 + 30.0 * u, 0, TAU, 32, Color(1.0, 0.1, 0.1, 0.8 * (1.0 - u)), 6.0, true)
+				for k in 10 + 4 * int(d.get("n", 1)):
+					var ang := rng.randf() * TAU
+					var vel := rng.randf_range(50, 120)
+					var p := c + Vector2(cos(ang), sin(ang)) * vel * sqrt(u) + Vector2(0, 40.0 * u * u)
+					draw_circle(p, rng.randf_range(2.5, 6.0) * (1.0 - u * 0.5), Color(0.6, 0.0, 0.02, 0.9 * (1.0 - u)))
+			"morte":
+				var c: Vector2 = d.get("p_x", Vector2.ZERO)
+				for k in 14:
+					var ang := rng.randf() * TAU
+					var vel := rng.randf_range(40, 110)
+					var p := c + Vector2(cos(ang), sin(ang)) * vel * sqrt(u)
+					draw_circle(p, rng.randf_range(3.0, 7.0), Color(0.45, 0.95, 0.3, 0.85 * (1.0 - u)))
+				draw_circle(c, 30.0 * (1.0 - u), Color(0.8, 1.0, 0.6, 0.5 * (1.0 - u)))
+			"comparsa", "regina":
+				var c: Vector2 = d.get("p_x", _centro_luogo(d.get("dove", "")))
+				var colc := Color(0.4, 1.0, 0.55) if e.tipo == "comparsa" else Color(0.85, 0.4, 1.0)
+				for k in 3:
+					var uk := clampf(u - k * 0.15, 0.0, 1.0)
+					draw_arc(c, 20.0 + 90.0 * uk, 0, TAU, 36, Color(colc.r, colc.g, colc.b, 0.6 * (1.0 - uk)), 4.0, true)
+			"morte_pg":
+				var c: Vector2 = d.get("p_pg", Vector2.ZERO)
+				draw_circle(c, 60.0 * u + 20.0, Color(0.5, 0.0, 0.0, 0.5 * (1.0 - u)))
+
+func _tracciante(a: Vector2, b: Vector2, u: float, forza: float) -> void:
+	# lampo alla bocca dell'arma
+	if u < 0.35:
+		var f := 1.0 - u / 0.35
+		var dirv := (b - a).normalized()
+		var bocca := a + dirv * 34.0
+		draw_circle(bocca, 16.0 * f * forza, Color(1.0, 0.85, 0.4, 0.85 * f))
+		draw_circle(bocca, 8.0 * f * forza, Color(1.0, 1.0, 0.9, f))
+		for k in 4:
+			var ang := dirv.angle() + (k - 1.5) * 0.45
+			draw_line(bocca, bocca + Vector2(cos(ang), sin(ang)) * 28.0 * f * forza, Color(1.0, 0.8, 0.3, 0.8 * f), 3.0, true)
+	# proiettile luminoso che corre verso il bersaglio
+	var t0 := clampf(u * 2.5 - 0.15, 0.0, 1.0)
+	var t1 := clampf(u * 2.5, 0.0, 1.0)
+	var al := 1.0 - u
+	draw_line(a.lerp(b, t0), a.lerp(b, t1), Color(1.0, 0.75, 0.3, 0.5 * al), 7.0 * forza, true)
+	draw_line(a.lerp(b, t0), a.lerp(b, t1), Color(1.0, 1.0, 0.85, al), 2.5 * forza, true)
+
+func _scintille(c: Vector2, u: float, rng: RandomNumberGenerator, col: Color, n: int) -> void:
+	if u < 0.3:
+		return
+	var v := (u - 0.3) / 0.7
+	for k in n:
+		var ang := rng.randf() * TAU
+		var l := rng.randf_range(15, 45)
+		var p0 := c + Vector2(cos(ang), sin(ang)) * l * v
+		draw_line(p0, p0 + Vector2(cos(ang), sin(ang)) * 10.0 * (1.0 - v), Color(col.r, col.g, col.b, 1.0 - v), 2.0, true)

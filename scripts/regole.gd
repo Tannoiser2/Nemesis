@@ -10,7 +10,8 @@ signal cambiato
 signal messaggio(testo: String, tipo: String)
 signal dado(tipo: String, valore)
 signal finita(esito: Dictionary)
-signal carta(img: String, titolo: String)   # una carta pescata da mostrare (Evento, Attacco, Esplorazione...)
+signal carta(img: String, titolo: String)
+signal fx(tipo: String, dati: Dictionary)      # effetti per grafica e suoni (spari, ferite, versi...)   # una carta pescata da mostrare (Evento, Attacco, Esplorazione...)
 
 const DADO_RUMORE := ["P", 1, 2, 2, 3, 3, 4, 4, 4, "P"]
 const DADO_RAFFICA := [1, 2, 3, 1, 1, "4!"]
@@ -455,6 +456,7 @@ func perdi_salute(i: int, n: int, da_attacco := false) -> void:
 		if n <= 0:
 			info("%s: l'armatura tattica assorbe il colpo." % p.nome)
 			return
+	fx.emit("ferita", {"pg": i, "n": n, "dove": p.pos})
 	for k in n:
 		var nx: int = p.salute + 1
 		while nx <= 9 and coperta(p, nx):
@@ -577,6 +579,7 @@ func muori(i: int, perche := "") -> void:
 	if p.stato != "attivo" and p.stato != "lander":
 		return
 	p.stato = "morto"
+	fx.emit("morte_pg", {"pg": i, "dove": p.pos})
 	info("%s è morto %s." % [p.nome, perche], "morte")
 	# gli oggetti vanno persi
 	for h in 2:
@@ -866,6 +869,7 @@ func piazza_intruso(t: String, dove: String, in_corr: bool, attacca := true, ber
 	var x = {"id": prossimo_id, "t": t, "st": "" if in_corr else dove, "co": dove if in_corr else "", "colpi": 0}
 	prossimo_id += 1
 	intrusi.append(x)
+	fx.emit("comparsa", {"id": x.id, "t": t, "dove": dove})
 	info("Compare %s %s." % [{"regina": "la ", "larva": "una ", "drone": "un ", "adulto": "un "}[t] + NOME_INTRUSO[t], ("in un Corridoio" if in_corr else "in " + nome_stanza(dove))], "intruso")
 	if not in_corr:
 		controlla_lander_stanza(dove)
@@ -905,6 +909,7 @@ func entra_in_stanza(x: Dictionary, s: String, bersaglio := -1) -> void:
 	await attacco(x, t)
 
 func rimuovi_intruso(x: Dictionary, perche := "muore") -> void:
+	fx.emit("morte", {"id": x.id, "t": x.t, "dove": x.st if x.st != "" else x.co})
 	intrusi.erase(x)
 	info("%s %s." % [nome_x(x), perche], "uccisione")
 
@@ -916,6 +921,7 @@ func attacco(x: Dictionary, i: int) -> void:
 		return
 	if x.t == "larva":
 		info("Una Larva attacca %s!" % pg[i].nome, "pericolo")
+		fx.emit("attacco", {"id": x.id, "t": x.t, "pg": i, "dove": pg[i].pos})
 		aggiungi_contaminazione(i, 1)
 		if not pg[i].larva:
 			pg[i].larva = true
@@ -928,6 +934,7 @@ func attacco(x: Dictionary, i: int) -> void:
 	if c == null:
 		return
 	info("%s attacca %s: %s." % [nome_x(x), pg[i].nome, c.nome], "pericolo")
+	fx.emit("attacco", {"id": x.id, "t": x.t, "pg": i, "dove": pg[i].pos})
 	await pausa(0.25)
 	var ar = pg[i].armatura
 	if ar != null and ar.id == "soldier_armor" and not ar.guasto and c.get(x.t, c.adulto) != "mancato":
@@ -1346,6 +1353,7 @@ func attiva_regina(attivatore := -1) -> void:
 		var pres = pg_in(q.st)
 		var t: int = attivatore if attivatore in pres else pres[0]
 		info("La Regina si attiva e attacca!", "pericolo")
+		fx.emit("regina", {"dove": q.st})
 		await attacco(q, t)
 	else:
 		info("La Regina si attiva e avanza.", "intruso")
@@ -1400,6 +1408,7 @@ func sparo(i: int, a: Dictionary, x: Dictionary, rilancio := false) -> void:
 	if not intrusi.has(x):
 		return
 	info("%s spara con %s a %s." % [p.nome, a.nome, nome_x(x)])
+	fx.emit("sparo", {"pg": i, "arma": a.id, "bersaglio": x.id, "dove": p.pos})
 	var extra = 1 if a.id == "auto_shotgun" else 0
 	# armi che spendono sempre 1 Munizione/Proiettile per sparare
 	if a.id in ["old_six_shooter", "soldier_gun"]:
@@ -1489,6 +1498,7 @@ func raffica(i: int, a: Dictionary, k: String, gratis := false) -> void:
 			return
 	if not gratis:
 		spendi_munizioni(p, a)
+	fx.emit("raffica", {"pg": i, "arma": a.id, "corr": k, "dove": p.pos})
 	var v = DADO_RAFFICA[rng.randi_range(0, 5)]
 	dado.emit("raffica", v)
 	await pausa(0.3)
@@ -1546,6 +1556,7 @@ func granata(i: int, k: String) -> void:
 	var v = DADO_RAFFICA[rng.randi_range(0, 5)]
 	dado.emit("raffica", v)
 	var n: int = (4 if v is String else int(v)) + 2
+	fx.emit("granata", {"pg": i, "corr": k, "dove": pg[i].pos})
 	info("%s lancia una Granata: %d Colpi." % [pg[i].nome, n], "dado")
 	await colpi_corridoio(k, n, i)
 
@@ -1644,6 +1655,7 @@ func metti_fuoco(s: String) -> void:
 		distruggi_struttura()
 		return
 	stanze[s].fuoco = true
+	fx.emit("fuoco", {"dove": s})
 	info("Incendio in %s." % nome_stanza(s), "pericolo")
 
 func metti_guasto(s: String) -> void:
@@ -1809,10 +1821,11 @@ func muovi(i: int, k: String, op := {}) -> void:
 		if compagno >= 0 and pg[compagno].stato == "attivo":
 			pg[compagno].pos = dest
 		info("%s si sposta in %s." % [p.nome, nome_stanza(dest)])
+		fx.emit("passi", {"pg": i, "da": da, "a": dest})
 		if op.get("cauto", false) and not def_stanza(stanze[dest].def).get("no_sicurezza", false) and stanze[dest].sic < 3 and intrusi_in(dest).is_empty():
 			stanze[dest].sic += 1
 		controlla_robot_reattore()
-		await pausa(0.25)
+		await pausa(0.55)
 		if not intrusi_in(dest).is_empty():
 			pass
 		if not op.get("no_rumore", false):
