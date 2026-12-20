@@ -52,8 +52,11 @@ func soglia_regina() -> int:
 func prepara(scelte: Array, opzioni: Dictionary) -> void:
 	super(scelte, opzioni)
 	razza = opzioni.get("razza", "base")
+	# scorte della Zona d'atterraggio: 4 segnalini per tipo (regolamento, preparazione punto 13)
+	lz_scorte = {"M": 4, "G": 4, "O": 4, "K": 4}
 	if not neo():
 		return
+	lz_scorte = {"M": 6, "G": 6, "O": 6, "K": 6}
 	var N: Dictionary = D.neoflesh
 	mazzi.eventi = copia(N.eventi)
 	mazzi.attacchi = copia(N.attacchi)

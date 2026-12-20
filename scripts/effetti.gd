@@ -731,7 +731,9 @@ func usa_stanza(i: int, forza := false) -> bool:
 			return true
 	match id:
 		"landing_zone":
-			var op = [{"id": "rif", "testo": "Riempi la Cintura tattica"}]
+			var op = []
+			if lz_scorte.values().any(func(n): return n > 0):
+				op.append({"id": "rif", "testo": "Riempi la Cintura (restano %d Mun., %d Gran., %d Oss., %d Med.)" % [lz_scorte.M, lz_scorte.G, lz_scorte.O, lz_scorte.K]})
 			if lander == "atterrato" and lander_stanza == s:
 				op.append({"id": "sali", "testo": "Tira per il Rumore e sali sul Lander"})
 			var c = await scegli_opzione(i, "Zona d'atterraggio:", op, true)
@@ -741,14 +743,13 @@ func usa_stanza(i: int, forza := false) -> bool:
 				var vuoti = p.cintura.filter(func(g): return g == null).size()
 				for k in vuoti:
 					var scelte_lz = [{"id": "M", "testo": "Munizioni"}, {"id": "G", "testo": "Granata"}, {"id": "O", "testo": "Ossigeno"}, {"id": "K", "testo": "Medikit"}]
-					if neo():
+					if true:
 						scelte_lz = scelte_lz.filter(func(o): return lz_scorte[o.id] > 0)
 						if scelte_lz.is_empty():
 							info("Le scorte della Zona d'atterraggio sono finite.")
 							break
 					var t = await scegli_opzione(i, "Quale segnalino prendi?", scelte_lz)
-					if neo():
-						lz_scorte[t] -= 1
+					lz_scorte[t] -= 1
 					for j in 4:
 						if p.cintura[j] == null:
 							p.cintura[j] = {"t": t, "v": 2} if t == "M" else {"t": t}
@@ -777,7 +778,6 @@ func usa_stanza(i: int, forza := false) -> bool:
 				if p.dati:
 					dati_fuori += 1
 				p.contam_fuori = conta_contaminazioni(p)
-				stanze[s].guasto = true
 				info("%s fugge con la Navetta di salvataggio!" % p.nome, "fuga")
 			else:
 				info("La fuga fallisce: c'è un Intruso!", "pericolo")

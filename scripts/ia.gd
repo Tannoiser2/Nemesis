@@ -509,6 +509,17 @@ func _strategia(r, i: int) -> Dictionary:
 		x.motivo = lavoro.id
 		return x
 	# niente da fare e nessuna via di fuga: esplorare verso la Sezione C (Navetta, Ibernatorio)
+	if not _lander_possibile(r) and opz.get("abbattuto", 0) == 2:
+		# un esploratore cerca la Navetta o il Controllo C, gli altri tengono il fortino
+		var capo2: int = incarichi.get("esploratore", -1)
+		if capo2 < 0 or r.pg[capo2].stato != "attivo":
+			capo2 = -1
+			for q in r.pg:
+				if q.stato == "attivo" and q.ia and (capo2 < 0 or _forza(r, q) > _forza(r, r.pg[capo2])):
+					capo2 = q.i
+			incarichi["esploratore"] = capo2
+		if capo2 >= 0 and capo2 != i and r.stanze.has(Mappa.ATTERRAGGIO):
+			return {"stanza": Mappa.ATTERRAGGIO, "attendi": true, "motivo": "fortino"}
 	if not _lander_possibile(r) and opz.get("abbattuto", 0) == 1:
 		# si esplora in gruppo: il capofila apre la strada, gli altri lo seguono
 		var capo := -1
@@ -587,6 +598,13 @@ func _arma_da_riparare(r, p: Dictionary) -> String:
 
 func def_no_sic(r, s: String) -> bool:
 	return r.def_stanza(r.stanze[s].def).get("no_sicurezza", false)
+
+func _forza(r, q: Dictionary) -> float:
+	var v: float = 10.0 - q.ferite.size() * 2.0 + (2.0 if r.stato_salute(q) == "sano" else (0.0 if r.stato_salute(q) == "ferito" else -3.0))
+	return v + 0.3 * q.oss
+
+func _scorte_lz(r) -> bool:
+	return r.lz_scorte.values().any(func(n): return n > 0)
 
 func _azioni_round(r, i: int) -> int:
 	var tg: Array = turni.get(i, [-1, 0])
@@ -905,7 +923,7 @@ func scegli_euristica(r, i: int, op: Array):
 	if (p.oss <= 2 or p.soffoca) and r.conta_gettoni(p, "O") == 0 and r.stanze[s].def.begins_with("lsc_") and ok.has("stanza") and not r.supporto_attivo(Mappa.sezione(s)) and not r.supporto_rimosso:
 		piano[i] = {"stanza": "lsv"}
 		return {"id": "stanza"}
-	if (p.oss <= 2 or p.soffoca) and r.conta_gettoni(p, "O") == 0 and r.stanze[s].def == "landing_zone" and ok.has("stanza") and p.cintura.any(func(g): return g == null):
+	if (p.oss <= 2 or p.soffoca) and r.conta_gettoni(p, "O") == 0 and r.stanze[s].def == "landing_zone" and ok.has("stanza") and p.cintura.any(func(g): return g == null) and r.lz_scorte.O > 0:
 		piano[i] = {"stanza": "rif"}
 		return {"id": "stanza"}
 	if r.lander == "volo" and r.lander_round > r.round + 1 and opz.get("anticipa", 1) == 2:
@@ -1060,7 +1078,7 @@ func scegli_euristica(r, i: int, op: Array):
 					return {"id": "oggetto"}
 		# ricaricare la Cintura con l'Ossigeno della Zona d'atterraggio
 		if p.oss <= 3 and r.conta_gettoni(p, "O") == 0:
-			if s == Mappa.ATTERRAGGIO and ok.has("stanza"):
+			if s == Mappa.ATTERRAGGIO and ok.has("stanza") and r.lz_scorte.O > 0:
 				piano[i] = {"stanza": "rif"}
 				return {"id": "stanza"}
 			if _distanza(r, i, Mappa.ATTERRAGGIO) <= p.oss + 1 and ok.has("muovi"):
@@ -1160,6 +1178,11 @@ func scegli_euristica(r, i: int, op: Array):
 				if kc != "" and ok.has("muovi"):
 					piano[i] = {"corr": kc}
 					return _mossa(ok, carte)
+	# prima di una spedizione (Lander perso): cintura piena, soprattutto Ossigeno
+	if opz.get("prepara", 1) == 1 and not _lander_possibile(r) and r.stanze[s].def == "landing_zone" and ok.has("stanza") and not r.stanze[s].guasto:
+		if p.cintura.any(func(g): return g == null) and _scorte_lz(r):
+			piano[i] = {"stanza": "rif"}
+			return {"id": "stanza"}
 	if not st.is_empty():
 		var meta: String = st.stanza
 		if meta == s:
@@ -1173,7 +1196,7 @@ func scegli_euristica(r, i: int, op: Array):
 				# aspettare il Lander al riparo
 				var vuoti: int = p.cintura.filter(func(g): return g == null).size()
 				var poca_aria: bool = not r.supporto_attivo(Mappa.sezione(s)) and r.conta_gettoni(p, "O") < 2
-				if vuoti >= 1 and (vuoti >= 2 or poca_aria) and ok.has("stanza") and r.stanze[s].def == "landing_zone":
+				if vuoti >= 1 and (vuoti >= 2 or poca_aria) and ok.has("stanza") and r.stanze[s].def == "landing_zone" and _scorte_lz(r):
 					piano[i] = {"stanza": "rif"}
 					return {"id": "stanza"}
 				return _passa_o_difendi(r, i, ok, carte)
@@ -1363,7 +1386,7 @@ func _stanza_utile(r, i: int) -> bool:
 		"armory", "military_lab":
 			return r.conta_gettoni(p, "M") == 0 and p.cintura.any(func(g): return g == null)
 		"landing_zone":
-			if p.cintura.filter(func(g): return g == null).size() >= 3:
+			if p.cintura.filter(func(g): return g == null).size() >= 3 and _scorte_lz(r):
 				piano[i] = {"stanza": "rif"}
 				return true
 			return false
@@ -1543,7 +1566,7 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				var ids_ok: Array = op.map(func(o): return str(o.id))
 				var aria: bool = r.supporto_attivo(Mappa.sezione(p.pos))
 				var voglio := []
-				if not aria and r.conta_gettoni(p, "O") < 2:
+				if not aria and r.conta_gettoni(p, "O") < (3 if not _lander_possibile(r) else 2):
 					voglio.append("O")
 				if r.conta_gettoni(p, "M") == 0:
 					voglio.append("M")
