@@ -1,5 +1,5 @@
 class_name Effetti
-extends Neoflesh
+extends Xyriani
 ## Effetti di carte Azione, Oggetti, Stanze, Eventi, Robot e condizioni di vittoria.
 
 func _init(dati: Dictionary) -> void:
@@ -782,6 +782,9 @@ func usa_stanza(i: int, forza := false) -> bool:
 			else:
 				info("La fuga fallisce: c'è un Intruso!", "pericolo")
 		"surgery":
+			if p.get("stato_xyr", "") == "marked" and await si_no(i, "Sala operatoria: togli lo Status «Segnato» invece dell'effetto normale?"):
+				togli_status(i)
+				return true
 			var c = await scegli_opzione(i, "Sala operatoria:", [{"id": "o", "testo": "Operazione completa (scarti la mano, togli la Larva)"}, {"id": "f", "testo": "Scarta 1 Ferita grave"}], true)
 			if c == "o":
 				p.scarti.append_array(p.mano)
@@ -998,6 +1001,8 @@ func usa_stanza(i: int, forza := false) -> bool:
 		"pressure":
 			var op = []
 			for x in intrusi:
+				if x.get("tipo", "") == "Y":
+					continue
 				op.append({"id": x.id, "testo": nome_x(x) + " in " + (nome_stanza(x.st) if x.st != "" else "Corridoio %d" % corridoi[x.co].id), "stanza": x.st, "corr": x.co})
 			if op.is_empty():
 				return false
@@ -1232,7 +1237,12 @@ func azione_sparo(i: int, rilancio := false) -> bool:
 		if p.oss <= 0:
 			return false
 		perdi_ossigeno(i, 1)
-	var x = intruso_da_id(await scegli_opzione(i, "A chi spari?", op_intrusi_stanza(p.pos)))
+	var bersagli = op_intrusi_stanza(p.pos)
+	if i == alleanza_pg:
+		bersagli = bersagli.filter(func(o): return intruso_da_id(o.id).get("tipo", "") != "Y")
+	if bersagli.is_empty():
+		return false
+	var x = intruso_da_id(await scegli_opzione(i, "A chi spari?", bersagli))
 	if a.id == "sawed_off" and x.t == "adulto" and await si_no(i, "Canne mozze: spendere 1 Munizione per respingere l'Adulto invece di sparare?"):
 		spendi_munizioni(p, a)
 		await respingi(x, i)
@@ -1763,6 +1773,9 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 			else:
 				p.tessuti -= 1
 				var x = intruso_da_id(xid)
+				if x.get("tipo", "") == "Y":
+					await respingi(x, i)
+					return true
 				var op2 = op_corridoi(x.st, func(k): return not porta_chiusa(k))
 				var k = await scegli_opzione(i, "In quale Corridoio lo mandi?", op2, true)
 				if k != null:
@@ -2675,7 +2688,10 @@ func condizione_obiettivo(i: int, o: Dictionary, vivi: Array) -> bool:
 	var unico = vivi.size() == 1 and vivi[0] == i
 	match o.cond:
 		"compito":
-			return compiti.all(func(c): return condizione_compito(c))
+			var ok_c: bool = compiti.all(func(c): return condizione_compito(c))
+			if compito_xyr and o.get("id", "") == "official_order":
+				ok_c = ok_c and pg.any(func(q): return q.fuga in ["lander", "navetta"] and q.armatura != null and str(q.armatura.get("id", "")).begins_with("xyr_"))
+			return ok_c
 		"no_compito":
 			return not compiti.all(func(c): return condizione_compito(c))
 		"unico":

@@ -555,6 +555,40 @@ func _costruisci_pedine() -> void:
 
 const FIG_NEO := {"A": "larvae", "B": "slasher", "C": "ironclad", "D": "firespitter", "E": "crawlmine", "X": "breeder", "Q": "queen"}
 
+## Xyrian: sagoma azzurra alta, ferma
+func _sagoma_xyr(x: Dictionary, p: Vector3, sc: float) -> void:
+	var t: Texture2D = tex("res://assets/segnalini/xyr_fig_%d.webp" % (int(x.id) % 3))
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = sin(float(x.id) * 1.7) * 0.35
+	pedine.add_child(n)
+	var h: float = 0.62 * sc
+	if t:
+		var q := QuadMesh.new()
+		q.size = Vector2(h * float(t.get_width()) / float(t.get_height()), h)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position.y = h * 0.5 + 0.02
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = t
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(0.9, 0.95, 1.0)
+		mi.material_override = m
+		n.add_child(mi)
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.2 * sc
+	bm.bottom_radius = bm.top_radius
+	bm.height = 0.03
+	var ba := MeshInstance3D.new()
+	ba.mesh = bm
+	ba.position.y = 0.015
+	ba.material_override = mat(Color(0.95, 0.3, 0.3) if x.get("ferito", false) else Color(0.3, 0.7, 1.0), 0.8, 0.3, 0.5)
+	n.add_child(ba)
+	if x.colpi > 0:
+		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
+
 ## Intruso Neoflesh: sagoma di cartone sulla sua basetta, ferma (non si gira verso la telecamera)
 func _sagoma_neo(x: Dictionary, p: Vector3, sc: float) -> void:
 	var t: Texture2D = tex("res://assets/segnalini/neo_fig_%s.webp" % FIG_NEO.get(x.tipo, "slasher"))
@@ -592,6 +626,10 @@ func _sagoma_neo(x: Dictionary, p: Vector3, sc: float) -> void:
 		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
 
 func _intruso(x: Dictionary, p: Vector3, sc: float) -> void:
+	if x.get("tipo", "") == "Y":
+		var y2 := x.duplicate()
+		_sagoma_xyr(x, p, sc)
+		return
 	if x.has("tipo"):
 		_sagoma_neo(x, p, sc)
 		return

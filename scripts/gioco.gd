@@ -192,7 +192,10 @@ func azioni_disponibili(i: int) -> Array:
 				ok = ok and (p.cintura.any(func(g): return g != null) or (robot.pos == p.pos and robot.cintura.any(func(g): return g != null)) or tutti_oggetti(p).any(func(o): return not ("distanza" in o.tratti) and o.gettoni.any(func(g): return g != null)))
 			"stanza":
 				ok = ok and stanza_usabile(i, p.pos)
+		if a.id == "sicurezza" and xyr and not xyriani_in(p.pos).is_empty():
+			ok = false
 		l.append({"id": a.id, "testo": a.testo, "costo": c, "ok": ok})
+	l.append_array(azioni_xyr(i))
 	return l
 
 func esegui(i: int, scelta) -> bool:
@@ -217,6 +220,8 @@ func esegui(i: int, scelta) -> bool:
 	if id == "passa":
 		await passa(i)
 		return true
+	if id.begins_with("xyr_"):
+		return await esegui_xyr(i, id)
 	var c = costo(i, id)
 	if id == "robot" and p.dati and robot.pos != p.pos:
 		c = 1
@@ -303,6 +308,7 @@ func passa(i: int) -> void:
 				p.mano.remove_at(j)
 	p.passato = true
 	info("%s passa." % p.nome)
+	await passa_xyr(i)
 	if ha_ferita(p, "guts"):
 		aggiungi_contaminazione(i, 1)
 	if ha_ferita(p, "bleeding"):
@@ -505,7 +511,13 @@ func fase_evento() -> void:
 				info("%s fugge con il Lander!" % p.nome, "fuga")
 	if controlla_fine():
 		return
+	await fase_xyr()
+	if controlla_fine():
+		return
 	var c = pesca_da("eventi")
+	while c != null and c.get("xyr", false):
+		await evento_xyr(c)
+		c = pesca_da("eventi")
 	if c != null:
 		await evento(c)
 		if c.es == "rimescola_carta":
@@ -524,7 +536,7 @@ func sviluppo_sacca() -> void:
 	if neo():
 		await sviluppo_neo()
 		return
-	var t = pesca_sacca()
+	var t = await pesca_sacca_xyr()
 	if t.is_empty():
 		return
 	var nome: String = {"vuoto": "vuoto", "larva": "Larva", "adulto": "Adulto", "drone": "Drone", "regina": "Regina"}[t.t]

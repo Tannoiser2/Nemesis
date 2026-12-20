@@ -220,6 +220,19 @@ func _icona_rumore(q: Vector2) -> void:
 const FIG_NEO := {"A": "larvae", "B": "slasher", "C": "ironclad", "D": "firespitter", "E": "crawlmine", "X": "breeder", "Q": "queen"}
 
 func _disegna_intruso(p: Vector2, x: Dictionary, sc := 0.8) -> void:
+	if x.get("tipo", "") == "Y":
+		var ty: Texture2D = t("res://assets/segnalini/xyr_fig_%d.webp" % (x.id % 3))
+		var dy: float = 100.0 * sc / 0.8
+		draw_circle(p + Vector2(0, dy * 0.1), dy * 0.44, Color(0, 0, 0, 0.6))
+		draw_circle(p, dy * 0.42, Color(0.04, 0.12, 0.25, 0.85))
+		draw_arc(p, dy * 0.42, 0, TAU, 32, Color(0.95, 0.3, 0.3) if x.get("ferito", false) else Color(0.35, 0.75, 1.0), 3.5)
+		if ty:
+			var tsy = ty.get_size()
+			var ry = tsy * (dy / maxf(tsy.x, tsy.y))
+			draw_texture_rect(ty, Rect2(p - ry * 0.5, ry), false)
+		if x.colpi > 0:
+			_targhetta(p + Vector2(dy * 0.38, -dy * 0.38), str(x.colpi), Color(0.85, 0.1, 0.1), Color(1, 1, 1), 14.0)
+		return
 	if x.has("tipo"):
 		var txn: Texture2D = t("res://assets/segnalini/neo_fig_%s.webp" % FIG_NEO.get(x.tipo, "slasher"))
 		var dn: float = {"A": 62.0, "X": 80.0, "Q": 130.0}.get(x.tipo, 88.0) * sc / 0.8
@@ -262,6 +275,19 @@ func _disegna_contenuto_stanza(s: String) -> void:
 			var tx: Texture2D = t("res://assets/segnalini/uovo.webp")
 			if tx:
 				draw_texture_rect(tx, Rect2(c + Vector2(-70 + k * 30, 40), Vector2(36, 36)), false)
+	# Xyrian: Tracce, Oggetti lasciati, segnalino Alleanza
+	if r.xyr:
+		var xs: Array = []
+		if s in r.tracce:
+			xs.append("xyr_traccia")
+		for k in r.xyr_oggetti.get(s, 0):
+			xs.append("xyr_oggetto_tok")
+		if r.alleanza_stanza == s:
+			xs.append("xyr_alleanza_tok")
+		for k in xs.size():
+			var tx2: Texture2D = t("res://assets/segnalini/%s.webp" % xs[k])
+			if tx2:
+				draw_texture_rect(tx2, Rect2(c + Vector2(-R_STANZA * 0.25 + k * 48.0, R_STANZA * 0.5) - Vector2(22, 22), Vector2(44, 44)), false)
 	# UAV dell'Operatrice
 	if not r.uav.is_empty() and r.uav.get("pos", "") == s:
 		_icona_uav(c + Vector2(-R_STANZA * 0.5, R_STANZA * 0.45))

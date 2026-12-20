@@ -149,6 +149,7 @@ func bottone(txt: String, f: Callable, dim := 20) -> Button:
 var scelte_avvio = []     # [{id, ia}]
 var modo_avvio = "semi"
 var razza_avvio = "base"
+var xyr_avvio = false
 var lista_avvio: VBoxContainer
 
 func crea_avvio() -> void:
@@ -202,6 +203,10 @@ func crea_avvio() -> void:
 	bn.name = "razza_neo"
 	hr.add_child(bb)
 	hr.add_child(bn)
+	var bx = bottone("+ Xyrian (terza fazione)", func(): xyr_avvio = not xyr_avvio; aggiorna_avvio())
+	bx.toggle_mode = true
+	bx.name = "xyrian"
+	hr.add_child(bx)
 	v.add_child(etichetta("Squadra (da 1 a 5 personaggi):", 20, GIALLO, true))
 	lista_avvio = VBoxContainer.new()
 	v.add_child(lista_avvio)
@@ -233,6 +238,7 @@ func aggiorna_avvio() -> void:
 	(avvio.find_child("coop", true, false) as Button).button_pressed = modo_avvio == "coop"
 	(avvio.find_child("razza_base", true, false) as Button).button_pressed = razza_avvio == "base"
 	(avvio.find_child("razza_neo", true, false) as Button).button_pressed = razza_avvio == "neoflesh"
+	(avvio.find_child("xyrian", true, false) as Button).button_pressed = xyr_avvio
 	for c in lista_avvio.get_children():
 		c.queue_free()
 	for j in scelte_avvio.size():
@@ -295,7 +301,7 @@ func aggiorna_avvio() -> void:
 func inizia(seme := -1) -> void:
 	g = Gioco.new(dati)
 	g.ia = IA.new()
-	var op = {"modo": modo_avvio, "razza": razza_avvio}
+	var op = {"modo": modo_avvio, "razza": razza_avvio, "xyrian": xyr_avvio}
 	if seme >= 0:
 		op.seme = seme
 	g.prepara(scelte_avvio, op)
@@ -525,6 +531,9 @@ func aggiorna_barra() -> void:
 		sv.add_child(_spia(s, g.supporto_attivo(s), Color(0.4, 0.85, 1.0)))
 	sv.add_child(_spia("Ibernatorio", g.hib_attivo, Color(0.75, 0.6, 1.0)))
 	barra.add_child(sv)
+	if g.xyr:
+		var lx = etichetta("Xyrian: %d in gioco · %d Tracce%s" % [g.xyriani().size(), g.tracce.size(), (" · Alleanza: " + g.pg[g.alleanza_pg].nome) if g.alleanza_pg >= 0 else ""], 15, Color(0.5, 0.8, 1.0))
+		barra.add_child(lx)
 	var sp = Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra.add_child(sp)
@@ -651,6 +660,16 @@ func aggiorna_pannello() -> void:
 		for f in p.ferite:
 			fe.add_child(_miniatura_carta(f.img, f.nome, f.testo, Vector2(62, 90)))
 		pannello_pg.add_child(fe)
+	if p.get("stato_xyr", "") != "" or g.alleanza_pg == p.i:
+		pannello_pg.add_child(_sezione("XYRIAN"))
+		var fx = HFlowContainer.new()
+		fx.add_theme_constant_override("h_separation", 6)
+		if p.get("stato_xyr", "") != "":
+			var sc: Dictionary = p.stato_xyr_carta
+			fx.add_child(_miniatura_carta(sc.img, sc.nome, sc.testo, Vector2(62, 90)))
+		if g.alleanza_pg == p.i:
+			fx.add_child(_miniatura_carta(g.D.xyrian.alleanza_img, "Alleanza", "Non puoi usare le tue Armi contro gli Xyrian. Nella parte «Altri Xyrian» delle Attivazioni gli Xyrian ti ignorano. In una Stanza con uno Xyrian puoi scartare 1 carta e 1 Oggetto per risolvere 1 Attivazione Xyrian: ti ignorano del tutto.", Vector2(62, 90)))
+		pannello_pg.add_child(fx)
 	if mano_visibile(p) and g.modo != "coop" and not p.obiettivi.is_empty():
 		pannello_pg.add_child(_sezione("OBIETTIVI"))
 		var hob = HBoxContainer.new()
@@ -1040,6 +1059,8 @@ func prova_automatica(quale: String, args: Array) -> void:
 			for a in args:
 				if a.begins_with("razza="):
 					razza_avvio = a.substr(6)
+				if a == "xyrian":
+					xyr_avvio = true
 			inizia(7)
 			g.veloce = true
 			var turni = 0
@@ -1464,10 +1485,10 @@ func _pip_ossigeno(p: Dictionary) -> Control:
 			c.draw_arc(Vector2(k * 18 + 8, 9), 7, 0, TAU, 16, Color(0.4, 0.7, 0.85, 0.7), 1.2))
 	return c
 
-const ICONE_AZIONI := {"muovi": "muovi", "cauto": "cauto", "sicurezza": "sicurezza", "sparo": "sparo", "raffica": "raffica",
+const ICONE_AZIONI := {"xyr_oggetto": "oggetto", "xyr_alleanza": "scambio", "xyr_comanda": "robot", "xyr_libera": "muovi","muovi": "muovi", "cauto": "cauto", "sicurezza": "sicurezza", "sparo": "sparo", "raffica": "raffica",
 	"corpo": "corpo", "oggetto": "oggetto", "robot": "robot", "scambio": "scambio", "tattico": "tattico", "stanza": "stanza", "passa": "passa"}
 
-const NOMI_AZIONI := {"muovi": "Muoviti", "cauto": "Con cautela", "sicurezza": "Sicurezza", "sparo": "Sparo", "raffica": "Raffica",
+const NOMI_AZIONI := {"xyr_oggetto": "Oggetto Xyrian", "xyr_alleanza": "Alleanza", "xyr_comanda": "Guida Xyrian", "xyr_libera": "Liberati","muovi": "Muoviti", "cauto": "Con cautela", "sicurezza": "Sicurezza", "sparo": "Sparo", "raffica": "Raffica",
 	"corpo": "Corpo a corpo", "oggetto": "Oggetto", "robot": "Robot", "scambio": "Scambia", "tattico": "Tattico", "stanza": "Usa stanza", "passa": "Passa"}
 
 func aggiorna_dock() -> void:

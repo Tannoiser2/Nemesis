@@ -1056,8 +1056,18 @@ func risolvi_rumore(k: String) -> void:
 	restituisci(t)
 
 ## pesca dalla sacca, con la reazione «Esperienza sul campo» della Xenobiologa (scarta 1 Tessuto, rimetti e ripesca)
+## (espansione Xyrians: ridefinite in xyriani.gd)
+func esplorazione_xyr(c: Dictionary, da: String) -> String:
+	return ""
+
+func dopo_esplorazione_xyr(s: String) -> void:
+	pass
+
+func pesca_sacca_xyr() -> Dictionary:
+	return pesca_sacca()
+
 func pesca_sacca_reazione() -> Dictionary:
-	var t = pesca_sacca()
+	var t = await pesca_sacca_xyr()
 	if t.is_empty():
 		return t
 	for q in pg:
@@ -1071,7 +1081,7 @@ func pesca_sacca_reazione() -> Dictionary:
 					q.scarti.append(c)
 					q.tessuti -= 1
 					sacca.append(t)
-					t = pesca_sacca()
+					t = await pesca_sacca_xyr()
 					info("%s rimette il segnalino nella sacca e ne pesca un altro." % q.nome)
 					return t
 				break
@@ -1670,6 +1680,11 @@ func scopri_ibernatorio() -> void:
 func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, muovi_pg := true) -> String:
 	var s = altro_capo(k, da)
 	var carta = pesca_da("esplorazione")
+	var comparsa_xyr := false
+	while carta != null and carta.get("xyr", false):
+		if await esplorazione_xyr(carta, da) == "comparsa":
+			comparsa_xyr = true
+		carta = pesca_da("esplorazione")
 	if carta != null:
 		self.carta.emit(carta.img, "Esplorazione")
 	if carta == null:
@@ -1739,6 +1754,8 @@ func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, m
 						await piazza_intruso("adulto", k, true)
 				"rumore":
 					await tiro_rumore(i)
+	if comparsa_xyr:
+		await dopo_esplorazione_xyr(s)
 	return s
 
 # =====================================================================
@@ -1821,7 +1838,8 @@ func fine_turno(i: int) -> void:
 		perdi_ossigeno(i, 1)
 	elif p.soffoca:
 		p.soffoca = false
-	if p.stato == "attivo" and stanze.has(p.pos) and stanze[p.pos].fuoco:
+	var tec_vitale: bool = p.armatura != null and p.armatura.get("id", "") == "xyr_life" and not p.armatura.get("guasto", false)
+	if p.stato == "attivo" and stanze.has(p.pos) and stanze[p.pos].fuoco and not tec_vitale:
 		info("%s è nell'incendio." % p.nome, "pericolo")
 		perdi_salute(i, 1)
 

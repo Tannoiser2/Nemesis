@@ -964,8 +964,161 @@ def carta_neo(nome, arr, c):
     return {'attacchi': neo_attacco, 'eventi': neo_evento, 'regina': neo_regina, 'esplorazione': neo_esplorazione,
             'abilita': neo_abilita}[c['_neo']](nome, arr, c)
 
+# ---------------------------------------------------------------- Xyrian
+
+XD = D.get('xyrian', {})
+for k in ('esplorazione', 'eventi', 'attivazioni', 'stati', 'oggetti'):
+    for c in XD.get(k, []):
+        CARTE[c['img']] = dict(c, _xyr=k)
+
+def inizio_bianco(arr, da=0.3):
+    H, W = arr.shape[:2]
+    m = arr[:, int(0.3 * W):int(0.7 * W)].mean(axis=(1, 2))
+    for y in range(int(da * H), H):
+        if m[y] > 200:
+            return y
+    return H
+
+def xyr_attivazione(nome, arr, c):
+    H, W = arr.shape[:2]
+    yb = inizio_bianco(arr)
+    linee, lab = linee_testo(arr, (0, 0, W, yb - 4), soglia=165)
+    inv = np.ascontiguousarray(255 - arr)
+    lb, labb = linee_testo(inv, (0, yb + 4, W, H), soglia=150, min_comp=2)
+    alte = [L for L in linee if L['box'][1] > 0.1 * H]
+    zone = []
+    if alte:
+        ab = unisci([L['box'] for L in alte]); zone.append((0.04 * W, ab[1] - 4, 0.96 * W, ab[3] + 4))
+    arr = cancella_zone(arr, lab, alte, zone, 140)
+    # testo scuro sul bianco: si ridipinge di bianco
+    if lb:
+        bb = unisci([L['box'] for L in lb])
+        sub = arr[bb[1] - 3:bb[3] + 4, int(0.03 * W):int(0.97 * W)].astype(np.int16)
+        scuro = sub.max(axis=2) < 150
+        m = np.zeros(arr.shape[:2], np.uint8)
+        m[bb[1] - 3:bb[3] + 4, int(0.03 * W):int(0.97 * W)] = scuro.astype(np.uint8) * 255
+        arr = cancella(arr, m, 5, 2)
+    img = Image.fromarray(arr)
+    if alte:
+        tit = alte[0]; tb = tit['box']
+        scrivi(img, (0.06 * W, tb[1] - 4, 0.94 * W, tb[3] + 4), 'XYRIAN IN UNA STANZA CON PERSONAGGI:', int(tit['h'] * 1.4), 10, (246, 246, 246), 'Bold', interl=1.0)
+        corpo = [L for L in alte[1:]]
+        if corpo:
+            cb = unisci([L['box'] for L in corpo])
+            scrivi(img, (0.06 * W, cb[1] - 4, 0.94 * W, max(cb[3] + 4, yb - 0.06 * H)), c['t_sopra'], 22, 9, (240, 240, 240), 'SemiBold', interl=1.12)
+    if lb:
+        tit = lb[0]; tb = tit['box']
+        scrivi(img, (0.2 * W, tb[1] - 4, 0.8 * W, tb[3] + 4), 'ALTRI XYRIAN:', int(tit['h'] * 1.4), 10, (20, 20, 24), 'Bold', ombra=False, interl=1.0)
+        resto = lb[1:]
+        gs = gruppi(resto, 0.022 * H)
+        testi = list(c['t_altri'])
+        if len(gs) != len(testi) and resto:
+            gs = [resto]; testi = ['\n'.join(testi)]
+        for g, t in zip(gs, testi):
+            gb = unisci([L['box'] for L in g])
+            scrivi(img, (0.06 * W, gb[1] - 5, 0.94 * W, gb[3] + 5), t, 21, 8, (20, 20, 24), 'SemiBold', ombra=False, interl=1.1)
+    return img
+
+def xyr_esplorazione(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr, soglia=170)
+    alte = [L for L in linee if L['box'][3] < 0.15 * H]
+    basse = [L for L in linee if L['box'][1] > 0.6 * H]
+    zone = []
+    if alte:
+        ab = unisci([L['box'] for L in alte]); zone.append((0.05 * W, ab[1] - 4, 0.95 * W, ab[3] + 4))
+    if basse:
+        bb = unisci([L['box'] for L in basse]); zone.append((0.05 * W, bb[1] - 4, 0.95 * W, bb[3] + 4))
+    arr = cancella_zone(arr, lab, alte + basse, zone, 150)
+    img = Image.fromarray(arr)
+    if alte:
+        scrivi(img, (0.08 * W, ab[1] - 6, 0.92 * W, ab[3] + 6), c['nome'], int(alte[0]['h'] * 1.35), 10, (240, 240, 250), 'SemiBold', maiuscolo=True, interl=1.0)
+    if basse:
+        scrivi(img, (0.08 * W, bb[1] - 6, 0.92 * W, bb[3] + 6), c['testo'], 22, 9, (240, 240, 250), 'SemiBold', interl=1.15)
+    return img
+
+def xyr_evento(nome, arr, c):
+    H, W = arr.shape[:2]
+    yb = inizio_bianco(arr, 0.0)
+    # parte alta (chiara, testo scuro) e parte bassa (scura, testo chiaro)
+    inv = np.ascontiguousarray(255 - arr)
+    if c['id'] == 'new_commands':
+        lin, lab = linee_testo(arr, soglia=170)
+        alte = [L for L in lin if L['box'][3] < 0.32 * H]
+        basse = [L for L in lin if L['box'][1] > 0.7 * H]
+        zone = []
+        for g in (alte, basse):
+            if g:
+                b = unisci([L['box'] for L in g]); zone.append((0.04 * W, b[1] - 4, 0.96 * W, b[3] + (0.06 * H if g is basse else 4)))
+        arr = cancella_zone(arr, lab, alte + basse, zone, 110)
+        img = Image.fromarray(arr)
+        if alte:
+            b = unisci([L['box'] for L in alte])
+            scrivi(img, (0.05 * W, b[1] - 4, 0.95 * W, b[3] + 4), 'Quando la peschi: ' + c['quando'], 21, 8, (245, 245, 245), 'SemiBold', interl=1.1)
+        if basse:
+            b = unisci([L['box'] for L in basse])
+            scrivi(img, (0.1 * W, b[1] - 6, 0.9 * W, b[3] + 6), 'NUOVI ORDINI\n' + c['fase'] + '\nCOMPITO DI MISSIONE', 21, 8, (245, 245, 245), 'SemiBold', interl=1.1)
+        return img
+    la, laba = linee_testo(inv, (0, 0, W, 0.5 * H), soglia=150, min_comp=2)
+    lin, lab = linee_testo(arr, (0, 0.5 * H, W, H), soglia=170)
+    if la:
+        b = unisci([L['box'] for L in la])
+        sub = arr[b[1] - 3:b[3] + 4, int(0.04 * W):int(0.96 * W)].astype(np.int16)
+        m = np.zeros(arr.shape[:2], np.uint8)
+        m[b[1] - 3:b[3] + 4, int(0.04 * W):int(0.96 * W)] = (sub.max(axis=2) < 150).astype(np.uint8) * 255
+        arr = cancella(arr, m, 5, 2)
+    if lin:
+        bb = unisci([L['box'] for L in lin])
+        arr = cancella_zone(arr, lab, lin, [(0.04 * W, bb[1] - 0.06 * H, 0.96 * W, bb[3] + 4)], 110)
+    img = Image.fromarray(arr)
+    if la:
+        b = unisci([L['box'] for L in la])
+        scrivi(img, (0.06 * W, b[1] - 4, 0.94 * W, b[3] + 4), 'Quando la peschi:\n' + c['quando'], 20, 8, (20, 20, 24), 'SemiBold', ombra=False, interl=1.1)
+    if lin:
+        bb = unisci([L['box'] for L in lin])
+        scrivi(img, (0.06 * W, bb[1] - 4, 0.94 * W, bb[3] + 4), 'FASE XYRIAN\n' + c['nome'].upper() + '\n' + c['fase'], 24, 9, (245, 245, 245), 'SemiBold', interl=1.12)
+    return img
+
+def xyr_stato(nome, arr, c):
+    H, W = arr.shape[:2]
+    lin, lab = linee_testo(arr, soglia=170)
+    alte = [L for L in lin if L['box'][3] < 0.16 * H]
+    basse = [L for L in lin if L['box'][1] > 0.6 * H]
+    inv = np.ascontiguousarray(255 - arr)
+    lb, _ = linee_testo(inv, (0, 0.4 * H, W, H), soglia=150, min_comp=2)
+    zone = []
+    for g in (alte, basse):
+        if g:
+            b = unisci([L['box'] for L in g]); zone.append((0.03 * W, b[1] - 4, 0.97 * W, b[3] + 4))
+    arr = cancella_zone(arr, lab, alte + basse, zone, 150)
+    if lb:
+        b = unisci([L['box'] for L in lb])
+        sub = arr[b[1] - 3:b[3] + 4, int(0.04 * W):int(0.96 * W)].astype(np.int16)
+        m = np.zeros(arr.shape[:2], np.uint8)
+        m[b[1] - 3:b[3] + 4, int(0.04 * W):int(0.96 * W)] = (sub.max(axis=2) < 150).astype(np.uint8) * 255
+        arr = cancella(arr, m, 5, 2)
+    img = Image.fromarray(arr)
+    parti = c['testo'].split('. ', 1)
+    if alte:
+        b = unisci([L['box'] for L in alte])
+        scrivi(img, (0.05 * W, b[1] - 4, 0.95 * W, b[3] + 4), c['nome'].upper() + '\nMetti questa carta accanto alla tua plancia.', 24, 9, (245, 245, 245), 'SemiBold', interl=1.1)
+    if lb:
+        b = unisci([L['box'] for L in lb])
+        scrivi(img, (0.06 * W, b[1] - 4, 0.94 * W, b[3] + 4), parti[0] + '.', 24, 9, (20, 20, 24), 'SemiBold', ombra=False, interl=1.1)
+    if basse and len(parti) > 1:
+        b = unisci([L['box'] for L in basse])
+        scrivi(img, (0.05 * W, b[1] - 4, 0.95 * W, b[3] + 4), parti[1], 24, 9, (245, 245, 245), 'SemiBold', interl=1.1)
+    return img
+
+def carta_xyr(nome, arr, c):
+    k = c['_xyr']
+    if k == 'oggetti':
+        return carta_oggetto(nome, arr, c)
+    return {'attivazioni': xyr_attivazione, 'esplorazione': xyr_esplorazione, 'eventi': xyr_evento, 'stati': xyr_stato}[k](nome, arr, c)
+
 RUOTATE = {'supporto_11', 'supporto_12', 'supporto_22'}
 TIPI = [
+    (re.compile(r'^xyr_'), carta_xyr),
     (re.compile(r'^neo_'), carta_neo),
     (re.compile(r'^azioni_|^contr_[a-z_]+_\d+$'), carta_azione),
     (re.compile(r'^oggetto_|^supporto_|^pers_|^contr_[a-z_]+_ogg'), carta_oggetto),

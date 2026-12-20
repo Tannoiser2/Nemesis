@@ -590,7 +590,7 @@ func controlla_corpi() -> void:
 # =====================================================================
 
 func sviluppo_neo() -> void:
-	var t = pesca_sacca()
+	var t = await pesca_sacca_xyr()
 	if t.is_empty():
 		return
 	var q = regina_in_gioco()

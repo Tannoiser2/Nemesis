@@ -27,7 +27,7 @@ func _init() -> void:
 				var orig: Array = dati.origini_appaltatore
 				sc.origine = orig[(g * 7 + k) % orig.size()].id
 			scelte.append(sc)
-		r.prepara(scelte, {"modo": modo, "seme": 1000 + g, "razza": args.get("razza", "base")})
+		r.prepara(scelte, {"modo": modo, "seme": 1000 + g, "razza": args.get("razza", "base"), "xyrian": args.has("xyrian")})
 		if args.has("diario"):
 			r.messaggio.connect(func(t, k): print("   [R%d] %s" % [r.round, t]))
 		await r.gioca()

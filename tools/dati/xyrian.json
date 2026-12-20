@@ -1,0 +1,263 @@
+{
+ "esplorazione": [
+  {
+   "id": "traccia",
+   "img": "xyr_esplorazione_00",
+   "nome": "Qualcosa mi segue",
+   "testo": "Metti 1 Traccia nella Stanza da cui ti muovi. Il segnalino Xyrian entra nella sacca. Togli questa carta dal gioco e risolvi l'Esplorazione successiva."
+  },
+  {
+   "id": "fuori",
+   "img": "xyr_esplorazione_01",
+   "nome": "C'è qualcosa là fuori",
+   "testo": "Il segnalino Xyrian entra nella sacca. Dopo questa Esplorazione metti 1 Xyrian e il segnalino Alleanza disponibile nella Stanza in cui ti muovi. Togli questa carta dal gioco e risolvi l'Esplorazione successiva."
+  },
+  {
+   "id": "traccia",
+   "img": "xyr_esplorazione_02",
+   "nome": "Qualcosa mi segue",
+   "testo": "Metti 1 Traccia nella Stanza da cui ti muovi. Il segnalino Xyrian entra nella sacca. Togli questa carta dal gioco e risolvi l'Esplorazione successiva."
+  }
+ ],
+ "eventi": [
+  {
+   "id": "queen_tracking",
+   "img": "xyr_evento_00",
+   "nome": "Caccia alla Regina",
+   "quando": "Metti 1 Traccia nell'Ibernatorio. Metti la parte «Caccia alla Regina» sotto la carta Fase Xyrian: si risolve anche lei. Risolvi un altro Evento.",
+   "fase": "Se la Regina è sulla mappa: ogni Xyrian si muove verso la Regina. Poi la Regina subisce un colpo critico per ogni Xyrian nella sua Stanza o adiacente al suo Corridoio. Gli Xyrian nella Stanza della Regina subiscono 1 Colpo."
+  },
+  {
+   "id": "new_commands",
+   "img": "xyr_evento_01",
+   "nome": "Nuovi ordini",
+   "quando": "Se nella Struttura ci sono 2 Xyrian o meno, mettine 1 nell'Ibernatorio. Se è il round 5 o prima, chi sceglie l'Obiettivo «Ordine ufficiale» deve anche compiere questo Compito di missione aggiuntivo. Risolvi un altro Evento.",
+   "fase": "Almeno 1 Personaggio con un Oggetto Xyrian deve fuggire dalla Struttura."
+  },
+  {
+   "id": "servant_hunt",
+   "img": "xyr_evento_02",
+   "nome": "Caccia al servo",
+   "quando": "Metti 1 Traccia nell'Ibernatorio. Metti la parte «Caccia al servo» sotto la carta Fase Xyrian: si risolve anche lei. Risolvi un altro Evento.",
+   "fase": "Ogni Xyrian si muove 2 volte verso il Personaggio che ha la carta Alleanza."
+  }
+ ],
+ "attivazioni": [
+  {
+   "img": "xyr_attivazione_00",
+   "sopra": [
+    "trascina"
+   ],
+   "altri": [
+    "attacco_intrusi",
+    "verso_pg",
+    "attacco_s2"
+   ],
+   "t_sopra": "Gli Xyrian attraversano il Corridoio con il numero più basso portando con sé tutti i Personaggi. Quei Personaggi tirano per il Rumore come di consueto. Distruggi tutte le Porte che gli Xyrian attraversano.",
+   "t_altri": [
+    "Risolvi un Attacco Xyrian contro tutti gli Intrusi nelle Stanze con Xyrian.",
+    "Gli Xyrian si muovono verso il Personaggio più vicino.",
+    "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti perdono 2 Salute. Intrusi: colpo critico."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_01",
+   "sopra": [
+    "attacco_on"
+   ],
+   "altri": [
+    "verso_lz2",
+    "lander_lz",
+    "rimescola_carta"
+   ],
+   "t_sopra": "Ogni Xyrian in una Sezione con Supporto vitale attivo attacca nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti 1 Ferita grave. Intrusi: colpo critico.",
+   "t_altri": [
+    "Gli Xyrian si muovono 2 volte verso la Zona d'atterraggio.",
+    "Se uno Xyrian e il Lander sono nella Zona d'atterraggio, togli dal gioco il Lander e questa carta. Altrimenti anticipa il Lander di 1 round per ogni Xyrian nella Zona d'atterraggio.",
+    "Rimescola questa carta nel mazzo Attivazione."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_02",
+   "sopra": [
+    "attacco_on"
+   ],
+   "altri": [
+    "verso_regina2",
+    "attacco_s2",
+    "regina_adiacenti"
+   ],
+   "t_sopra": "Ogni Xyrian in una Sezione con Supporto vitale attivo attacca nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti 1 Ferita grave. Intrusi: colpo critico.",
+   "t_altri": [
+    "Se la Regina è sulla mappa, gli Xyrian si muovono 2 volte verso la Regina; altrimenti 2 volte verso il Personaggio più vicino.",
+    "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti perdono 2 Salute. La Regina subisce un colpo critico.",
+    "Se la Regina è in un Corridoio, subisce un colpo critico per ogni Xyrian nelle Stanze adiacenti."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_03",
+   "sopra": [
+    "attacco_on"
+   ],
+   "altri": [
+    "verso_lz2_fuoco",
+    "lz_tattico",
+    "attacco_intrusi"
+   ],
+   "t_sopra": "Ogni Xyrian in una Sezione con Supporto vitale attivo attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti 1 Ferita grave. Intrusi: colpo critico.",
+   "t_altri": [
+    "Gli Xyrian si muovono 2 volte verso la Zona d'atterraggio. Metti un Incendio nell'ultima Stanza in cui entra ogni Xyrian.",
+    "Se uno Xyrian è nella Zona d'atterraggio, scarta tutti i segnalini Equipaggiamento tattico che ci sono.",
+    "Risolvi un Attacco Xyrian contro tutti gli Intrusi nelle Stanze con Xyrian."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_04",
+   "sopra": [
+    "attacco"
+   ],
+   "altri": [
+    "guasti",
+    "verso_pg",
+    "raffreddamento"
+   ],
+   "t_sopra": "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti 1 Ferita grave. Intrusi: colpo critico.",
+   "t_altri": [
+    "Metti un Malfunzionamento in ogni Stanza con uno Xyrian; se il Robot è in una di quelle Stanze, mettine uno anche su di lui.",
+    "Gli Xyrian si muovono verso il Personaggio più vicino.",
+    "Se uno Xyrian è nel Sistema di raffreddamento, attiva la Procedura di Autodistruzione."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_05",
+   "sopra": [
+    "attacco"
+   ],
+   "altri": [
+    "navetta",
+    "verso_pg",
+    "attacco_s2"
+   ],
+   "t_sopra": "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti 1 Ferita grave. Intrusi: colpo critico.",
+   "t_altri": [
+    "Se uno Xyrian è nella Navetta di salvataggio, lo Xyrian prende posto sulla Navetta.",
+    "Gli Xyrian si muovono verso il Personaggio più vicino.",
+    "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: 1 Status se possibile, altrimenti perdono 2 Salute. Intrusi: colpo critico."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_06",
+   "sopra": [
+    "rumore_larva"
+   ],
+   "altri": [
+    "nido",
+    "colpi_intrusi"
+   ],
+   "rimescola_mazzo": true,
+   "t_sopra": "Metti un Rumore in ogni Corridoio adiacente. Ogni Personaggio infetto da una Larva e con uno Xyrian nella sua Stanza scarta la Larva e perde 2 Salute.",
+   "t_altri": [
+    "Se il Nido è stato scoperto, gli Xyrian si muovono 3 volte verso il Nido. Poi, se uno Xyrian è nel Nido, togli 2 Uova.",
+    "Ogni Intruso in una Stanza con uno Xyrian subisce 1 Colpo.",
+    "Rimescola questo mazzo."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_07",
+   "sopra": [
+    "attacco2"
+   ],
+   "altri": [
+    "supporto",
+    "iber"
+   ],
+   "t_sopra": "Ogni Xyrian attacca nella sua Stanza: Personaggi: perdono 2 Salute. Intrusi: colpo critico.",
+   "t_altri": [
+    "Se uno Xyrian è in una Stanza di Controllo del supporto vitale, commuta il Supporto vitale di quella Sezione.",
+    "Se uno Xyrian è nell'Ibernatorio e nessuno si è ancora ibernato, spegni l'Ibernatorio. Altrimenti, se l'Ibernatorio è scoperto, gli Xyrian si muovono 2 volte verso di esso mettendo un Malfunzionamento in ogni Stanza in cui entrano."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_08",
+   "sopra": [
+    "tecnico"
+   ],
+   "altri": [
+    "verso_pg",
+    "attacco2",
+    "sicurezza_via"
+   ],
+   "t_sopra": "Se l'Ingresso del corridoio tecnico è scoperto, gli Xyrian e tutti i Personaggi nelle loro Stanze vengono messi lì (senza tirare per il Rumore).",
+   "t_altri": [
+    "Gli Xyrian si muovono verso il Personaggio più vicino.",
+    "Ogni Xyrian attacca nella sua Stanza: Personaggi: perdono 2 Salute. Intrusi: colpo critico.",
+    "Scarta tutti i segnalini Sicurezza nelle Stanze con Xyrian e in quelle vicine."
+   ]
+  },
+  {
+   "img": "xyr_attivazione_09",
+   "sopra": [
+    "attacco2"
+   ],
+   "altri": [
+    "verso_pg",
+    "attacco_intrusi",
+    "attacco_regina_xyr"
+   ],
+   "t_sopra": "Ogni Xyrian attacca tutti nella sua Stanza: Personaggi: perdono 2 Salute. Intrusi: colpo critico.",
+   "t_altri": [
+    "Gli Xyrian si muovono verso il Personaggio più vicino.",
+    "Risolvi un Attacco Xyrian contro tutti gli Intrusi nelle Stanze con Xyrian.",
+    "Risolvi un Attacco Xyrian contro tutti gli Xyrian in una Stanza con la Regina."
+   ]
+  }
+ ],
+ "stati": [
+  {
+   "id": "entangled",
+   "img": "xyr_stato_0",
+   "nome": "Intrappolato",
+   "testo": "Non puoi Muoverti né essere spostato in alcun modo. Per scartarlo: come Azione scarta 2 carte e perdi 2 Salute."
+  },
+  {
+   "id": "marked",
+   "img": "xyr_stato_1",
+   "nome": "Segnato",
+   "testo": "Ogni volta che Passi, tutti gli Xyrian si muovono 2 volte verso di te. Usa la Sala operatoria per scartare questo Status invece del suo effetto normale."
+  },
+  {
+   "id": "envenomed",
+   "img": "xyr_stato_2",
+   "nome": "Avvelenato",
+   "testo": "Ogni volta che Passi, perdi 1 Salute e 1 Ossigeno. Quando recuperi almeno 1 Salute puoi scartare questo Status."
+  }
+ ],
+ "oggetti": [
+  {
+   "id": "xyr_stealth",
+   "img": "xyr_oggetto_0",
+   "nome": "Tecnologia furtiva",
+   "tipo": "armatura",
+   "tratti": [],
+   "testo": "Quando tiri per il Rumore ignora tutti i risultati tranne il Pericolo."
+  },
+  {
+   "id": "xyr_combat",
+   "img": "xyr_oggetto_1",
+   "nome": "Tecnologia da combattimento",
+   "tipo": "armatura",
+   "tratti": [],
+   "testo": "Dopo essere stato attaccato da un Intruso, se non sei morto infliggi un colpo critico all'Intruso che ti ha attaccato."
+  },
+  {
+   "id": "xyr_life",
+   "img": "xyr_oggetto_2",
+   "nome": "Tecnologia di supporto vitale",
+   "tipo": "armatura",
+   "tratti": [],
+   "testo": "Ogni volta che Passi: prendi 7 Ossigeno. Non perdi mai Salute per un Incendio alla fine del tuo Turno."
+  }
+ ],
+ "alleanza_img": "xyr_alleanza",
+ "fase_img": "xyr_fase"
+}
