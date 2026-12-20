@@ -47,7 +47,7 @@ func _init() -> void:
 		stat.vinti += e.vincitori.size()
 		if args.has("obiettivi"):
 			for q in r.pg:
-				var ob = q.obiettivi[q.scelto].id if q.scelto >= 0 and not q.obiettivi.is_empty() else "-"
+				var ob = q.obiettivi[q.scelto].id if q.scelto >= 0 and not q.obiettivi.is_empty() else "/".join(q.obiettivi.map(func(o): return o.id))
 				print("   %s: %s fuga=%s obiettivo=%s" % [q.nome, q.stato, q.fuga, ob])
 			print("   compiti: ", r.compiti.map(func(c): return c.id + ("(OK)" if r.condizione_compito(c) else "")))
 		for k in r.ia.statistiche:
