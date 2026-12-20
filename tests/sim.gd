@@ -16,7 +16,7 @@ func _init() -> void:
 	var ids := ["recon", "officer", "medical_support", "combat_engineer", "heavy_gun_operator", "contractor", "uav_operator", "sharpshooter", "bioenhancment_expert"]
 	if args.has("pers"):
 		ids = Array(str(args.pers).split(","))
-	for g in n:
+	for g in range(int(args.get("da", "0")), n):
 		var r := Gioco.new(dati)
 		r.ia = IA.new()
 		r.ia.prova_carte = args.has("carte")
@@ -38,6 +38,13 @@ func _init() -> void:
 				sc.origine = orig[(g * 7 + k) % orig.size()].id
 			scelte.append(sc)
 		r.prepara(scelte, {"modo": modo, "seme": 1000 + g, "razza": args.get("razza", "base"), "xyrian": args.has("xyrian"), "compiti_coop": int(args.get("compiti", str(np)))})
+		if args.has("compito"):
+			for c in dati.compiti:
+				if c.id == args.compito:
+					r.compiti = [c]
+			if args.has("ordine"):
+				for q in r.pg:
+					q.obiettivi = [dati.obiettivi_missione[0], dati.obiettivi_missione[0]]
 		if args.has("diario"):
 			r.messaggio.connect(func(t, k): print("   [R%d] %s" % [r.round, t]))
 		await r.gioca()
