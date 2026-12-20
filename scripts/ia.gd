@@ -631,6 +631,31 @@ func _strategia(r, i: int) -> Dictionary:
 				if r.pg[j].pos == r.pg[i].pos:
 					x["c"] = 0.0
 				return x
+	# esplorazione di gruppo: chi non ha un lavoro scorta un compagno che esplora
+	if lavoro.is_empty() and opz.get("gruppo", 1) >= 1:
+		var p0: Dictionary = r.pg[i]
+		var sano: bool = r.stato_salute(p0) == "sano" and p0.ferite.size() < 2 and not p0.larva and r.carte_pagabili(p0).size() >= opz.get("gruppo_carte", 2)
+		var mancano0: int = 14 - r.round
+		if sano and mancano0 > 3:
+			var bj := -1
+			var bd := 99.0
+			for j in ass:
+				if j == i or r.pg[j].stato != "attivo":
+					continue
+				var idj: String = ass[j].id
+				if not (idj.begins_with("esplora") or idj == "giro" or ass[j].get("compito", false)):
+					continue
+				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA:
+					continue   # in semicooperativa si scorta solo per il compito o per i lavori di squadra
+				var dj: float = _costo_verso(r, i, r.pg[j].pos)
+				if dj < bd:
+					bd = dj
+					bj = j
+			if bj >= 0 and bd < opz.get("gruppo_dist", 6):
+				var dc: String = r.pg[bj].pos
+				if dc == r.pg[i].pos:
+					return {"stanza": dc, "attendi": true, "c": 0.0, "motivo": "scorta"}
+				return {"stanza": dc, "c": bd, "motivo": "scorta"}
 	if _ora_di_fuggire(r, i, lavoro, f):
 		var x := f.duplicate()
 		x.motivo = "fuga"
@@ -1154,7 +1179,15 @@ func scegli_euristica(r, i: int, op: Array):
 			troppi = true
 		if opz.get("fuggi", 0) == 3 and arma_pronta:
 			troppi = false
-		if troppi and ok.has("muovi") and opz.get("fuggi", 0) != 0:
+		# lontano dal rifugio non si resta a fare corpo a corpo con la Regina o con troppi Intrusi
+		var fuori: bool = s != Mappa.ATTERRAGGIO and r.stanze[s].sic < 2
+		var fg: int = opz.get("fuggi", 4)
+		if fg == 4 and fuori and ok.has("muovi") and (troppi or (regina_qui and not arma_pronta) or (not arma_pronta and not nem.all(func(x): return x.t in ["larva", "adulto"]))):
+			var dove4 = _via_di_fuga(r, i)
+			if dove4 != "":
+				piano[i] = {"corr": dove4}
+				return _mossa(ok, carte)
+		if troppi and ok.has("muovi") and fg != 0 and fg != 4:
 			var dove0 = _via_di_fuga(r, i)
 			if dove0 != "":
 				piano[i] = {"corr": dove0}
@@ -1175,7 +1208,7 @@ func scegli_euristica(r, i: int, op: Array):
 		var solo_piccoli = nemici.all(func(x): return x.t in ["larva", "adulto"])
 		if ok.has("corpo") and solo_piccoli and nemici.size() == 1 and r.stato_salute(p) == "sano":
 			return {"id": "corpo"}
-		if ok.has("muovi") and opz.get("fuggi", 0) != 0:
+		if ok.has("muovi") and opz.get("fuggi", 4) != 0 and (opz.get("fuggi", 4) != 4 or fuori):
 			var dove = _via_di_fuga(r, i)
 			if dove != "":
 				piano[i] = {"corr": dove}
@@ -1383,7 +1416,7 @@ func scegli_euristica(r, i: int, op: Array):
 					if str(st.get("motivo", "")).begins_with("esplora") and _azioni_round(r, i) % 2 == 0:
 						ritorno[i] = {"da": s, "round": r.round}
 				return _mossa(ok, carte)
-			if st.get("attendi", false) and r.lander != "atterrato":
+			if st.get("attendi", false) and (r.lander != "atterrato" or st.get("motivo", "") in ["scorta", "segue", "fortino"]):
 				# aspettare il Lander al riparo
 				var vuoti: int = p.cintura.filter(func(g): return g == null).size()
 				var poca_aria: bool = not r.supporto_attivo(Mappa.sezione(s)) and r.conta_gettoni(p, "O") < 2
@@ -1592,6 +1625,12 @@ func _via_di_fuga(r, i: int) -> String:
 		if r.stanze.has(o):
 			v -= r.intrusi_in(o).size() * 4
 			v += 2
+			if opz.get("fuga_rifugio", 1) == 1:
+				v += mini(r.stanze[o].sic, 2) - (3 if r.stanze[o].fuoco else 0)
+				if o == Mappa.ATTERRAGGIO:
+					v += 2
+		elif opz.get("fuga_rifugio", 1) == 1:
+			v -= 6   # scappare esplorando è peggio
 		if v > bv:
 			bv = v
 			best = k
