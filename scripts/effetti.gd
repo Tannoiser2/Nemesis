@@ -838,6 +838,8 @@ func usa_stanza(i: int, forza := false) -> bool:
 					var x = await scegli_opzione(i, "Quale Incendio spegni?", ops)
 					stanze[x].fuoco = false
 				"aa":
+					aa_visto = true
+					info("%s controlla i segnalini Antiaereo." % p.nome)
 					var ok = await si_no(i, "Antiaereo: in cima c'è %s, sotto %s. Vuoi invertirli?" % ["ATTIVO" if aa[0] else "INATTIVO", "ATTIVO" if aa[1] else "INATTIVO"])
 					if ok:
 						aa.reverse()
@@ -1143,7 +1145,7 @@ func carta_giocabile(i: int, c: Dictionary) -> bool:
 					return true
 			return false
 		"forcing_fire":
-			return armi(p).any(func(a): return "distanza" in a.tratti and munizioni_arma(p, a) > 0 and "senza_munizioni" not in a.tratti) and not intrusi_in(p.pos).is_empty()
+			return armi(p).any(func(a): return arma_a_distanza_pronta(p, a) and "senza_munizioni" not in a.tratti) and not intrusi_in(p.pos).is_empty()
 		"computer_skills", "computer_skills_c":
 			return ha_computer(p.pos)
 		"field_surgery":

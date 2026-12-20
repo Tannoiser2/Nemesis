@@ -8,34 +8,74 @@ var cercate = {}      # stanze già perquisite da ciascuno
 var livello = 2
 var esplorate = {}
 var prova_carte = false     # solo per le prove automatiche: gioca spesso carte a caso per provarne gli effetti
+var pianifica = true        # guarda avanti simulando le azioni possibili (le copie usate nelle simulazioni no)
+var budget_ms = 800         # tempo massimo per decidere un'azione
+var simulazioni = 3         # simulazioni per ogni azione candidata
+var solo_fuga = false       # prove: ignora i lavori e pensa solo a fuggire
+var opz := {}               # parametri di prova (tests/sim.gd x_nome=valore)
+var vietate := {}           # i -> scelte fallite in questo turno (non si riprovano)
+var turni := {}             # i -> [round, turni giocati nel round]
+var statistiche = {"decisioni": 0, "simulazioni": 0, "cambi": 0}
 
 func _corr_verso(r, i: int, meta: String) -> String:
-	## primo corridoio da attraversare per raggiungere la stanza meta (percorso più breve fra stanze esplorate)
-	var da: String = r.pg[i].pos
-	if da == meta:
+	## primo corridoio da attraversare per raggiungere la stanza meta, lungo il percorso meno rischioso
+	var d: Dictionary = _percorsi(r, i)
+	if not d.p.has(meta) or meta == r.pg[i].pos:
 		return ""
-	var prec = {da: ""}
-	var coda = [da]
-	while not coda.is_empty():
-		var s: String = coda.pop_front()
-		if s == meta:
+	var s = meta
+	while d.p[s] != r.pg[i].pos:
+		s = d.p[s]
+	return d.k[s]
+
+## percorsi pesati sul rischio (Dijkstra sulle stanze scoperte):
+## Intrusi nei corridoi (attacchi di opportunità), stanze con Intrusi o Incendi, Rumori
+func _percorsi(r, i: int) -> Dictionary:
+	var da: String = r.pg[i].pos
+	var c := {da: 0.0}
+	var prec := {da: ""}
+	var kk := {da: ""}
+	var passi := {da: 0}
+	var fatti := {}
+	var uscita := 4.0 * mini(r.intrusi_in(da).size(), 3) if r.stanze.has(da) else 0.0
+	while true:
+		var s := ""
+		var bc := 1e9
+		for x in c:
+			if not fatti.has(x) and c[x] < bc:
+				bc = c[x]
+				s = x
+		if s == "":
 			break
+		fatti[s] = true
+		if s != da and not r.intrusi_in(s).is_empty():
+			continue   # non si attraversa una stanza con Intrusi
 		for k in r.corridoi_di(s):
 			var o: String = r.altro_capo(k, s)
-			if not r.stanze.has(o) or prec.has(o):
+			if not r.stanze.has(o) or fatti.has(o):
 				continue
 			if r.porta_chiusa(k) or (o == Mappa.IBERNATORIO and not r.hib_scoperto):
 				continue
-			if o != meta and (not r.intrusi_in(o).is_empty() or r.stanze[o].fuoco):
-				continue
-			prec[o] = s
-			coda.append(o)
-	if not prec.has(meta):
-		return ""
-	var s = meta
-	while prec[s] != da:
-		s = prec[s]
-	return Mappa.chiave_corr(da, s)
+			var costo := 1.0 + 4.5 * mini(r.intrusi_corr(k).size(), 3)
+			if s == da:
+				costo += uscita
+			if r.corridoi[k].seg:
+				costo += 0.4
+			var n_o: int = r.intrusi_in(o).size()
+			if n_o > 0:
+				costo += 5.0 + 3.0 * n_o
+			if r.stanze[o].fuoco:
+				costo += 3.0
+			var v: float = c[s] + costo
+			if not c.has(o) or v < c[o]:
+				c[o] = v
+				prec[o] = s
+				kk[o] = k
+				passi[o] = passi[s] + 1
+	return {"c": c, "p": prec, "k": kk, "n": passi}
+
+func _costo_verso(r, i: int, meta: String) -> float:
+	var d: Dictionary = _percorsi(r, i)
+	return d.c.get(meta, 99.0)
 
 func _distanza(r, i: int, meta: String) -> int:
 	var da: String = r.pg[i].pos
@@ -148,25 +188,610 @@ func _meta_obiettivo(r, i: int) -> String:
 	return ""
 
 # =====================================================================
-#  Scelta dell'azione
+#  Strategia: lavori della squadra (compiti, obiettivo, preparare la fuga),
+#  assegnati al personaggio più vicino; chi non ha lavori pensa a fuggire
 # =====================================================================
 
+const STANZA_COND := {"reattore_spento": "reactor", "ibernatorio_attivo": "lsc_c", "nido_distrutto": "nest"}
+
+func _lander_sicuro(r) -> bool:
+	if r.lander == "atterrato":
+		return true
+	return r.lander == "volo" and (r.aa_rimossi or (r.aa_visto and not r.aa[0]))
+
+func _lander_possibile(r) -> bool:
+	return r.lander == "atterrato" or (r.lander == "volo" and (r.aa_rimossi or not r.aa_visto or not r.aa[0]))
+
+## condizioni ancora da soddisfare che interessano il personaggio i (in coop: la squadra)
+func _condizioni(r, i: int) -> Array:
+	var conds := []
+	var coop: bool = r.modo == "coop"
+	var p: Dictionary = r.pg[i]
+	var ob := {}
+	if not coop and p.scelto >= 0 and not p.obiettivi.is_empty():
+		ob = p.obiettivi[p.scelto]
+	if coop or ob.get("cond", "") == "compito":
+		for c in r.compiti:
+			if r.condizione_compito(c):
+				continue
+			for x in c.get("cond", []):
+				if not r.cond(x) and x not in conds:
+					conds.append(x)
+	if not ob.is_empty() and ob.cond not in conds:
+		conds.append(ob.cond)
+	return conds
+
+## chi trasporta Dati/Uova che devono uscire con un certo mezzo
+func _portatori(r, i: int, conds: Array) -> Dictionary:
+	var dati := -1
+	var uovo := -1
+	for q in r.pg:
+		if q.stato != "attivo" and q.stato != "lander":
+			continue
+		if r.modo != "coop" and q.i != i:
+			continue
+		if q.dati and dati < 0:
+			dati = q.i
+		if q.uova > 0 and uovo < 0:
+			uovo = q.i
+	return {"dati": dati, "uovo": uovo}
+
+## lista dei lavori: {"id", "stanza", "uso", "corr" (esplorazione), "chi" (solo quel personaggio), "prio"}
+func _lavori(r, i: int) -> Array:
+	var l := []
+	var conds := [] if solo_fuga else _condizioni(r, i)
+	var port := _portatori(r, i, conds)
+	var coop: bool = r.modo == "coop"
+	var esplora_sez := {}
+	for c in conds:
+		match c:
+			"reattore_spento", "ibernatorio_attivo", "nido_distrutto":
+				var s := _stanza_def(r, STANZA_COND[c])
+				if s != "":
+					l.append({"id": c, "stanza": s, "uso": "hib" if c == "ibernatorio_attivo" else "", "prio": 2})
+				else:
+					esplora_sez["C"] = true
+			"dati_lander", "dati_fuori", "unico_dati", "dati_supporto_off", "escort_dati":
+				if port.dati < 0:
+					var s := _stanza_def(r, "server")
+					if s != "":
+						l.append({"id": "dati", "stanza": s, "uso": "dati", "prio": 3})
+					else:
+						esplora_sez["B"] = true
+			"uovo_fuori", "uova_fuori2", "uovo":
+				if port.uovo < 0 and not r.nido_distrutto:
+					var s := _stanza_def(r, "nest")
+					if s != "":
+						l.append({"id": "uovo", "stanza": s, "uso": "", "prio": 3})
+					else:
+						esplora_sez["C"] = true
+			"stanze_A", "stanze_B", "stanze_C":
+				esplora_sez[c.substr(7, 1)] = true
+			"no_inesplorati_A":
+				esplora_sez["A"] = true
+			"supporto_tutto_on":
+				for z in ["A", "B", "C"]:
+					if not r.supporto[z]:
+						var s := _stanza_def(r, "lsc_" + z.to_lower())
+						if s != "":
+							l.append({"id": "lsv" + z, "stanza": s, "uso": "lsv", "prio": 1})
+						else:
+							esplora_sez[z] = true
+	# preparare la fuga: controllare l'Antiaereo prima dell'arrivo del Lander
+	if r.lander == "volo" and not r.aa_rimossi and not r.aa_visto and r.round < r.lander_round:
+		var s := _stanza_def(r, "lsc_b")
+		if s != "":
+			l.append({"id": "aa", "stanza": s, "uso": "aa", "prio": 2, "max": 9.0})
+		elif (opz.get("aa", 0) >= 1 or (not r.regina_viva and opz.get("dopo_regina", 0) == 1)) and r.round <= 8:
+			var e := _esplorazione_sez(r, i, "B")
+			if not e.is_empty():
+				l.append({"id": "esploraB_aa", "stanza": e.stanza, "corr": e.corr, "prio": 1, "max": 7.0})
+	# Incendio nella Zona d'atterraggio: spegnerlo dal Controllo supporto vitale A
+	if r.stanze.has(r.lander_stanza) and r.stanze[r.lander_stanza].fuoco and r.lander in ["volo", "atterrato"]:
+		var s := _stanza_def(r, "lsc_a")
+		if s != "":
+			l.append({"id": "spegni", "stanza": s, "uso": "fuoco", "prio": 2, "max": 8.0})
+	# Supporto vitale A (la Sezione del Lander): niente ossigeno sprecato nell'attesa
+	if not r.supporto_rimosso and not r.supporto.A:
+		var s := _stanza_def(r, "lsc_a")
+		if s != "":
+			l.append({"id": "lsvA", "stanza": s, "uso": "lsv", "prio": 1, "max": 6.0})
+	# accendere l'Ibernatorio se non c'è un'altra via sicura
+	var navetta := _stanza_def(r, "escape_shuttle")
+	var altra_via: bool = (navetta != "" and not r.stanze[navetta].guasto) or _lander_possibile(r)
+	if not r.hib_attivo and not altra_via and r.round >= 2 and r.auto_round < 0:
+		var s := _stanza_def(r, "lsc_c")
+		if s != "":
+			l.append({"id": "hib", "stanza": s, "uso": "hib", "prio": 2})
+		else:
+			esplora_sez["C"] = true
+	if not altra_via and navetta == "" and not r.hib_attivo:
+		esplora_sez["C"] = true
+	# con la Regina morta la pressione cala: ci si procura una seconda via di fuga
+	var riserva := {}
+	if not r.regina_viva and opz.get("dopo_regina", 0) == 1 and not _lander_sicuro(r) and (navetta == "" or r.stanze[navetta].guasto) and not r.hib_attivo:
+		var lc := _stanza_def(r, "lsc_c")
+		if lc != "" and r.auto_round < 0:
+			l.append({"id": "hib", "stanza": lc, "uso": "hib", "prio": 2})
+		else:
+			riserva["C"] = true
+	# esplorazione mirata (un'esplorazione costa cara: Rumore, nuovi Intrusi)
+	var esp: int = opz.get("esp", 1 if r.modo == "coop" else 0)
+	if esp == 0 or (esp == 2 and r.round > 6):
+		esplora_sez = {}
+	for z in riserva:
+		esplora_sez[z] = true
+	for z in esplora_sez:
+		var e := _esplorazione_sez(r, i, z)
+		if not e.is_empty():
+			l.append({"id": "esplora" + z, "stanza": e.stanza, "corr": e.corr, "prio": 1})
+	return l
+
+## corridoio inesplorato verso la Sezione z (dal punto di vista di i), raggiungibile in sicurezza
+func _esplorazione_sez(r, i: int, z: String) -> Dictionary:
+	var d: Dictionary = _percorsi(r, i)
+	var best := {}
+	var bv := 1e9
+	for s in d.c:
+		if s != r.pg[i].pos and not r.intrusi_in(s).is_empty():
+			continue
+		for k in r.corridoi_di(s):
+			if r.porta_chiusa(k):
+				continue
+			var o: String = r.altro_capo(k, s)
+			if r.stanze.has(o) or (r.corridoi[k].get("hib", false) and not r.hib_scoperto):
+				continue
+			var v: float = d.c[s] + 1.0 + 4.5 * mini(r.intrusi_corr(k).size(), 3) + (1.0 if r.corridoi[k].seg else 0.0)
+			if Mappa.sezione(o) != z:
+				v += 6.0
+			if v < bv:
+				bv = v
+				best = {"stanza": s, "corr": k, "c": v}
+	return best
+
+## assegna i lavori ai personaggi (il più vicino per ogni lavoro); risultato: i -> lavoro
+func _assegna(r, i: int) -> Dictionary:
+	var lav := _lavori(r, i)
+	var att := []
+	for q in r.pg:
+		if q.stato == "attivo" and not q.get("passato_fuga", false):
+			if r.modo == "coop" or q.i == i:
+				att.append(q.i)
+	var res := {}
+	var costi := {}
+	for j in att:
+		costi[j] = _percorsi(r, j).c
+	var liberi := lav.duplicate()
+	if opz.get("lav", 1) == 0:
+		liberi = liberi.filter(func(w): return w.id in ["aa", "lsvA", "spegni", "hib"])
+	while not liberi.is_empty() and res.size() < att.size():
+		var bj := -1
+		var bl := -1
+		var bv := 1e9
+		for li in liberi.size():
+			var w: Dictionary = liberi[li]
+			for j in att:
+				if res.has(j):
+					continue
+				var v: float = costi[j].get(w.stanza, 99.0) - 3.0 * w.prio
+				if not w.has("corr") and r.stanze.has(w.stanza) and r.stanze[w.stanza].guasto and not _puo_riparare(r, j):
+					v += 40.0
+				if w.has("max") and costi[j].get(w.stanza, 99.0) > w.max:
+					v += 100.0
+				# chi è malmesso non va lontano
+				var q: Dictionary = r.pg[j]
+				if r.stato_salute(q) == "pesante" or q.ferite.size() >= 2:
+					v += 12.0
+				if v < bv:
+					bv = v
+					bj = j
+					bl = li
+		if bj < 0 or bv > 60.0:
+			break
+		res[bj] = liberi[bl]
+		liberi.remove_at(bl)
+		# lavori dei compiti: al massimo N personaggi alla volta lontano dal rifugio
+		var max_lav: int = opz.get("lav", 1)
+		var n_lav := 0
+		for j in res:
+			if not res[j].id in ["aa", "lsvA", "spegni", "hib", "esploraB_aa"]:
+				n_lav += 1
+		if n_lav >= max_lav:
+			liberi = liberi.filter(func(w): return w.id in ["aa", "lsvA", "spegni", "hib", "esploraB_aa"])
+	return res
+
+## via di fuga per i: {"stanza", "uso", "attendi"} o vuoto
+func _fuga(r, i: int) -> Dictionary:
+	var p: Dictionary = r.pg[i]
+	var conds := _condizioni(r, i)
+	var serve_lander: bool = p.dati and ("dati_lander" in conds)
+	var porta_uovo: bool = p.uova > 0 and conds.any(func(c): return c in ["uovo_fuori", "uova_fuori2", "uovo"])
+	var porta_dati: bool = p.dati and conds.any(func(c): return c in ["dati_fuori", "dati_lander"])
+	var d: Dictionary = _percorsi(r, i)
+	var opz := []
+	var nav := _stanza_def(r, "escape_shuttle")
+	if nav != "" and not r.stanze[nav].guasto and not serve_lander:
+		opz.append({"stanza": nav, "uso": "", "c": d.c.get(nav, 99.0)})
+	var esplode: bool = r.auto_round >= 0
+	if r.hib_attivo and r.hib_scoperto and not esplode and not porta_uovo and not porta_dati:
+		opz.append({"stanza": Mappa.IBERNATORIO, "uso": "", "c": d.c.get(Mappa.IBERNATORIO, 99.0) + 1.0})
+	if r.lander == "atterrato":
+		opz.append({"stanza": r.lander_stanza, "uso": "sali", "c": d.c.get(r.lander_stanza, 99.0) - 1.0})
+	elif r.lander == "volo" and _lander_possibile(r):
+		var att: bool = not _lander_sicuro(r)
+		var dove: String = r.lander_stanza
+		if r.stanze[dove].fuoco:
+			# si aspetta in una stanza vicina senza Incendio
+			var bv := 1e9
+			for k in r.corridoi_di(dove):
+				var o: String = r.altro_capo(k, dove)
+				if not r.stanze.has(o) or r.stanze[o].fuoco or r.porta_chiusa(k):
+					continue
+				var v: float = d.c.get(o, 99.0) + 3.0 * r.intrusi_in(o).size()
+				if v < bv:
+					bv = v
+					dove = o
+		opz.append({"stanza": dove, "uso": "sali", "attendi": true, "c": d.c.get(dove, 99.0) + (8.0 if att else 2.0)})
+	var best := {}
+	for o in opz:
+		if o.c >= 90.0:
+			continue   # irraggiungibile per ora
+		if best.is_empty() or o.c < best.c:
+			best = o
+	return best
+
+## è il momento di fuggire (o di andare ad aspettare il Lander)?
+func _ora_di_fuggire(r, i: int, lavoro: Dictionary, f: Dictionary) -> bool:
+	var p: Dictionary = r.pg[i]
+	if f.is_empty():
+		return false
+	var mancano: int = 14 - r.round
+	if r.auto_round >= 0:
+		mancano = mini(mancano, r.auto_round - r.round - 1)
+	var passi: int = int(f.c / 1.5) + 1
+	if mancano <= 1 + passi / 2:
+		return true
+	if r.stato_salute(p) == "pesante" or p.ferite.size() >= 2 or p.larva:
+		return true
+	if lavoro.is_empty():
+		return true
+	return false
+
+## piano strategico di i: {"stanza", "uso", "corr", "attendi", "motivo"}
+func _strategia(r, i: int) -> Dictionary:
+	if opz.get("campo", 0) == 1 and r.lander in ["volo", "atterrato"]:
+		return {"stanza": r.lander_stanza, "uso": "sali", "attendi": true, "c": _costo_verso(r, i, r.lander_stanza), "motivo": "fuga"}
+	var ass := _assegna(r, i)
+	var lavoro: Dictionary = ass.get(i, {})
+	var f := _fuga(r, i)
+	if lavoro.is_empty() and opz.get("aa", 0) == 2 and r.modo == "coop":
+		for j in ass:
+			if ass[j].id == "esploraB_aa" and r.pg[j].stato == "attivo":
+				var x := {"stanza": r.pg[j].pos, "attendi": true, "motivo": "scorta"}
+				if r.pg[j].pos == r.pg[i].pos:
+					x["c"] = 0.0
+				return x
+	if _ora_di_fuggire(r, i, lavoro, f):
+		var x := f.duplicate()
+		x.motivo = "fuga"
+		return x
+	if not lavoro.is_empty():
+		var x := lavoro.duplicate()
+		x.motivo = lavoro.id
+		return x
+	# niente da fare e nessuna via di fuga: esplorare verso la Sezione C (Navetta, Ibernatorio)
+	var e := _esplorazione_sez(r, i, "C")
+	if not e.is_empty() and r.round <= 11 and not _lander_possibile(r):
+		return {"stanza": e.stanza, "corr": e.corr, "motivo": "esplora"}
+	return {}
+
+## il Lander decolla adesso? (aspetta solo un compagno già nella Zona d'atterraggio, se è tranquilla)
+func _decolla(r, i: int) -> bool:
+	if r.round >= 13 or opz.get("aspetta", 0) == 0:
+		return true
+	if r.auto_round >= 0 and r.auto_round - r.round <= 1:
+		return true
+	if not r.intrusi_in(r.lander_stanza).is_empty():
+		return true
+	var vicini_corr := 0
+	for k in r.corridoi_di(r.lander_stanza):
+		vicini_corr += r.intrusi_corr(k).size()
+	if vicini_corr >= 3:
+		return true
+	for q in r.pg:
+		if q.i == i or q.stato != "attivo":
+			continue
+		if q.pos == r.lander_stanza and r.stato_salute(q) != "pesante":
+			return false
+	return true
+
+# =====================================================================
+#  Pianificazione: prova le azioni possibili su copie della partita,
+#  gioca il resto del turno, del round e del round successivo, e valuta il risultato
+# =====================================================================
+
+func vieta(i: int, scelta) -> void:
+	if not vietate.has(i):
+		vietate[i] = []
+	vietate[i].append(JSON.stringify(scelta))
+
+func _vietata(i: int, scelta) -> bool:
+	return vietate.has(i) and JSON.stringify(scelta) in vietate[i]
+
 func scegli_azione(r, i: int, op: Array):
+	var h = scegli_euristica(r, i, op)
+	if _vietata(i, h):
+		h = {"id": "passa"}
+	if not pianifica or prova_carte or not (h is Dictionary) or h.get("tipo", "") == "obiettivo":
+		return h
+	if not r.has_method("clona") or r.pg[i].stato != "attivo":
+		return h
+	var cands: Array = _candidati(r, i, op, h)
+	if cands.size() <= 1:
+		return h
+	statistiche.decisioni += 1
+	var t0 := Time.get_ticks_msec()
+	# confronto a coppie con gli stessi semi (stessa fortuna) contro la scelta euristica:
+	# si cambia solo se un'alternativa è chiaramente migliore
+	var valori := {}     # k -> Array di valori, uno per seme
+	var vivi: Array = cands.duplicate()
+	var base: int = randi() % 1000000
+	var giro := 0
+	while true:
+		var seme: int = base + giro * 7919
+		for c in vivi:
+			var v: float = await _simula(r, i, c, seme)
+			if not valori.has(c.k):
+				valori[c.k] = []
+			valori[c.k].append(v)
+			statistiche.simulazioni += 1
+		giro += 1
+		var t: int = Time.get_ticks_msec() - t0
+		if t > budget_ms or giro >= simulazioni * 6:
+			break
+		if not r.veloce and Engine.get_main_loop() != null:
+			await Engine.get_main_loop().process_frame   # l'interfaccia resta fluida mentre l'IA pensa
+		# dimezzamento: si tengono l'euristica e le alternative più promettenti
+		if giro >= 2 * simulazioni and giro % simulazioni == 0 and vivi.size() > 2:
+			var altri: Array = vivi.slice(1)
+			altri.sort_custom(func(a, b): return _diff(valori, a.k, cands[0].k).x > _diff(valori, b.k, cands[0].k).x)
+			vivi = [cands[0]] + altri.slice(0, maxi(1, altri.size() / 2))
+	var best = cands[0]
+	var bv := 0.0
+	for c in cands.slice(1):
+		if not valori.has(c.k):
+			continue
+		var d: Vector2 = _diff(valori, c.k, cands[0].k)
+		var n: int = mini(valori[c.k].size(), valori[cands[0].k].size())
+		if n < 4:
+			continue
+		# miglioramento medio meno 2 errori standard, oltre una soglia minima
+		var prudente: float = d.x - 2.0 * d.y - 60.0
+		if prudente > bv:
+			bv = prudente
+			best = c
+	if best != cands[0]:
+		statistiche.cambi += 1
+		if opz.get("debug", 0) >= 1:
+			var dd: Vector2 = _diff(valori, best.k, cands[0].k)
+			print("      [PIANO] %s R%d: %s%s -> %s%s  (+%.0f ±%.0f, n=%d)" % [r.pg[i].nome, r.round, cands[0].scelta, cands[0].piano, best.scelta, best.piano, dd.x, dd.y, valori[best.k].size()])
+	piano[i] = best.piano.duplicate(true)
+	return best.scelta
+
+## differenza media (x) e suo errore standard (y) fra i valori di a e b sugli stessi semi
+func _diff(valori: Dictionary, a: String, b: String) -> Vector2:
+	var va: Array = valori.get(a, [])
+	var vb: Array = valori.get(b, [])
+	var n: int = mini(va.size(), vb.size())
+	if n == 0:
+		return Vector2(-1e9, 0)
+	var m := 0.0
+	for k in n:
+		m += va[k] - vb[k]
+	m /= n
+	var q := 0.0
+	for k in n:
+		q += pow(va[k] - vb[k] - m, 2)
+	var se: float = sqrt(q / maxi(1, n - 1) / n) if n > 1 else 1e6
+	return Vector2(m, se)
+
+func _candidati(r, i: int, op: Array, h) -> Array:
+	var p: Dictionary = r.pg[i]
+	var l: Array = []
+	var visti := {}
+	var agg := func(scelta: Dictionary, pi: Dictionary):
+		var k := JSON.stringify(scelta) + JSON.stringify(pi)
+		if visti.has(k) or _vietata(i, scelta):
+			return
+		visti[k] = true
+		l.append({"scelta": scelta, "piano": pi, "k": k})
+	agg.call(h, piano.get(i, {}).duplicate(true))
+	agg.call({"id": "passa"}, {})
+	for a in op:
+		if not a.ok:
+			continue
+		match a.id:
+			"passa":
+				pass
+			"muovi", "cauto":
+				for k in r.corridoi_di(p.pos):
+					if r.puo_attraversare(i, k):
+						agg.call({"id": a.id}, {"corr": k})
+			"raffica":
+				for k in r.corridoi_di(p.pos):
+					if not r.porta_chiusa(k) and not r.intrusi_corr(k).is_empty():
+						agg.call({"id": "raffica"}, {"raffica": k})
+			"scambio":
+				pass
+			"stanza":
+				agg.call({"id": "stanza"}, {})
+				var d: String = r.stanze[p.pos].def
+				if d.begins_with("lsc"):
+					agg.call({"id": "stanza"}, {"stanza": "lsv"})
+					if d == "lsc_c":
+						agg.call({"id": "stanza"}, {"stanza": "hib"})
+			_:
+				agg.call({"id": a.id}, {})
+	for j in p.mano.size():
+		if p.mano[j].k == "azione" and r.carta_giocabile(i, p.mano[j]):
+			agg.call({"tipo": "carta", "carta": j}, {})
+	return l.slice(0, 10)
+
+func _simula(r, i: int, c: Dictionary, seme := -1) -> float:
+	var g2 = r.clona(seme)
+	g2.set_meta("clone", true)
+	var ia2 = get_script().new()
+	ia2.pianifica = false
+	ia2.piano = piano.duplicate(true)
+	ia2.piano[i] = c.piano.duplicate(true)
+	ia2.cercate = cercate.duplicate()
+	ia2.esplorate = esplorate.duplicate()
+	ia2.opz = opz
+	ia2.vietate = vietate.duplicate(true)
+	ia2.turni = turni.duplicate(true)
+	ia2.solo_fuga = solo_fuga
+	g2.ia = ia2
+	var fatta: bool = await g2.esegui(i, c.scelta)
+	await g2.simula_orizzonte(i, fatta)
+	var v := valuta(g2, i)
+	g2.eff = null   # rompe il riferimento circolare: la copia viene liberata
+	g2.ia = null
+	return v
+
+## valore della situazione per il personaggio i (e, in parte, per la squadra)
+func valuta(r, i: int) -> float:
+	var v := 0.0
+	var coop: bool = r.modo == "coop"
+	for q in r.pg:
+		var w: float = 1.0 if q.i == i else (0.85 if coop else 0.3)
+		v += w * _valore_pg(r, q)
+	# compiti e obiettivi (solo quelli che contano per i)
+	var p: Dictionary = r.pg[i]
+	for c in r.compiti:
+		var fatti = 0
+		for x in c.get("cond", []):
+			if r.cond(x):
+				fatti += 1
+		v += 120.0 * fatti
+		if r.condizione_compito(c):
+			v += 350.0
+	if not coop and p.stato != "morto" and not p.obiettivi.is_empty():
+		var vivi = r.pg.filter(func(q): return q.stato != "morto").map(func(q): return q.i)
+		var obs: Array = [p.obiettivi[p.scelto]] if p.scelto >= 0 else p.obiettivi
+		if obs.any(func(o): return r.condizione_obiettivo(i, o, vivi)):
+			v += 300.0
+	# avanzamento del piano strategico (distanza dalla meta di ciascuno)
+	for q in r.pg:
+		if q.stato != "attivo" or not (coop or q.i == i):
+			continue
+		var w2: float = 1.0 if q.i == i else 0.7
+		var st := _strategia(r, q.i)
+		if not st.is_empty():
+			var cst: float = _costo_verso(r, q.i, st.stanza) + (2.0 if st.has("corr") else 0.0)
+			v -= w2 * 25.0 * minf(cst, 20.0)
+		if q.dati:
+			v += 60.0
+		if q.uova > 0:
+			v += 60.0
+	# vie di fuga disponibili
+	if _lander_sicuro(r):
+		v += 200.0
+	elif r.lander == "distrutto":
+		v -= 150.0
+	if r.hib_attivo and r.auto_round < 0:
+		v += 120.0
+	if r.aa_visto:
+		v += 40.0
+	# pressione degli Intrusi sulla mappa
+	v -= 6.0 * r.intrusi.filter(func(x): return x.get("tipo", "") not in ["X", "Y"]).size()
+	if r.finita_partita and not r.esito.is_empty():
+		if i in r.esito.get("vincitori", []):
+			v += 1500.0
+	return v
+
+func _valore_pg(r, q: Dictionary) -> float:
+	match q.stato:
+		"morto":
+			return -3000.0
+		"fuggito":
+			return 2600.0 + (300.0 if q.fuga == "lander" else 0.0)
+		"ibernato":
+			return 2200.0
+		"lander":
+			return 2000.0
+	var v := 0.0
+	v -= 55.0 * q.salute
+	v -= 140.0 * q.ferite.size()
+	if r.stato_salute(q) == "pesante":
+		v -= 250.0
+	if q.larva:
+		v -= 300.0
+	v -= 20.0 * (q.mano.filter(func(c): return c.k == "contam").size() + q.mazzo.filter(func(c): return c.k == "contam").size() + q.scarti.filter(func(c): return c.k == "contam").size())
+	if q.oss <= 3:
+		v -= 90.0 * (4 - q.oss)
+	if q.soffoca:
+		v -= 500.0
+	v += 4.0 * q.oss
+	var s: String = q.pos
+	if r.stanze.has(s):
+		var nem = r.intrusi_in(s).filter(func(x): return x.get("tipo", "") not in ["X", "Y"])
+		for x in nem:
+			v -= {"larva": 70.0, "adulto": 160.0, "drone": 200.0, "regina": 420.0}.get(x.t, 150.0)
+		if r.stanze[s].fuoco:
+			v -= 120.0
+		v += 25.0 * mini(r.stanze[s].sic, 2)
+		if not r.supporto_attivo(Mappa.sezione(s)) and q.oss <= 4:
+			v -= 40.0
+		for k in r.corridoi_di(s):
+			if r.porta_chiusa(k):
+				continue
+			v -= 22.0 * r.intrusi_corr(k).size()
+			if r.corridoi[k].seg:
+				v -= 6.0
+	# munizioni, ossigeno e medikit di scorta
+	v += 12.0 * r.conta_gettoni(q, "O") + 10.0 * r.conta_gettoni(q, "K") + 8.0 * r.conta_gettoni(q, "M")
+	for a in r.armi(q):
+		if r.arma_a_distanza_pronta(q, a):
+			v += 30.0
+	# a fine partita conta essere vicini a una via di fuga
+	var tardi: bool = r.round >= 8 or (r.lander == "atterrato") or (r.auto_round >= 0 and r.auto_round - r.round <= 3)
+	if tardi:
+		var f := _fuga(r, q.i)
+		if not f.is_empty():
+			v -= 25.0 * minf(f.c, 12.0)
+		else:
+			v -= 150.0
+	return v
+
+# =====================================================================
+#  Scelta dell'azione (euristica: usata da sola nelle simulazioni)
+# =====================================================================
+
+func scegli_euristica(r, i: int, op: Array):
 	var p: Dictionary = r.pg[i]
 	piano[i] = {}
 	var ok = {}
 	for a in op:
-		if a.ok:
+		if a.ok and not _vietata(i, {"id": a.id}):
 			ok[a.id] = a.costo
 	var carte: int = r.carte_pagabili(p).size()
+	if p.azioni == 0:
+		var tg: Array = turni.get(i, [-1, 0])
+		if tg[0] != r.round:
+			tg = [r.round, 0]
+		tg[1] += 1
+		turni[i] = tg
 	# obiettivo: lo sceglie al primo turno
-	if r.modo != "coop" and p.scelto < 0 and p.obiettivi.size() == 2:
-		var k = 1
-		if p.obiettivi[0].cond in ["regina_morta", "nido_distrutto", "uovo"]:
-			k = 0
-		if p.obiettivi[1].cond in ["unico", "no_compito"]:
-			k = 0
-		return {"tipo": "obiettivo", "k": k}
+	# obiettivo: si sceglie solo quando uno dei due è già raggiunto (pesca carte in più);
+	# altrimenti a fine partita si tiene automaticamente quello riuscito
+	if r.modo != "coop" and p.scelto < 0 and p.obiettivi.size() == 2 and not _vietata(i, {"tipo": "obiettivo", "k": 0}) and not _vietata(i, {"tipo": "obiettivo", "k": 1}):
+		var vivi_ora: Array = r.pg.filter(func(q): return q.stato != "morto").map(func(q): return q.i)
+		for k in 2:
+			var cnd: String = p.obiettivi[k].cond
+			if cnd in ["unico", "no_compito", "nessuno_lander"] or cnd.begins_with("giocatore") or cnd == "preferiti":
+				continue   # dipendono da chi sopravvive: si decide alla fine
+			if r.condizione_obiettivo(i, p.obiettivi[k], vivi_ora):
+				return {"tipo": "obiettivo", "k": k}
 	if carte == 0:
 		return {"id": "passa"}
 	if prova_carte and randf() < 0.45 and p.get("_prove", 0) < 6:
@@ -178,12 +803,40 @@ func scegli_azione(r, i: int, op: Array):
 		if not gioc.is_empty():
 			return {"tipo": "carta", "carta": gioc[randi() % gioc.size()]}
 	var s: String = p.pos
+	# 0) soffocamento: prima di tutto l'ossigeno
+	if (p.oss <= 1 or p.soffoca) and ok.has("tattico") and r.conta_gettoni(p, "O") > 0:
+		return {"id": "tattico"}
+	if (p.oss <= 1 or p.soffoca) and ok.has("oggetto"):
+		for o in r.tutti_oggetti(p):
+			if o.id in ["oxygen_tank", "heavy_oxygen_tank"] and r.oggetto_usabile(i, o):
+				piano[i] = {"ogg": o.nome}
+				return {"id": "oggetto", "_ogg": o.id}
+	if (p.oss <= 2 or p.soffoca) and r.conta_gettoni(p, "O") == 0 and r.stanze[s].def == "landing_zone" and ok.has("stanza") and p.cintura.any(func(g): return g == null):
+		piano[i] = {"stanza": "rif"}
+		return {"id": "stanza"}
+	# nell'Incendio ogni turno costa 1 Salute: un solo turno per round, poi si passa
+	if r.stanze[s].fuoco and opz.get("fuoco", 0) == 1:
+		var tg: Array = turni.get(i, [-1, 0])
+		if tg[0] == r.round and tg[1] >= 2 and p.azioni == 0 and not (p.oss <= 1 or p.soffoca):
+			var ext := false
+			for o in r.tutti_oggetti(p):
+				if o.id in ["fire_extinguisher", "phosphates"] and r.oggetto_usabile(i, o):
+					ext = true
+			if not ext and not ok.has("muovi") or r.in_combattimento(i):
+				return {"id": "passa"}
 	# 1) in combattimento: sparare, poi corpo a corpo o allontanarsi
 	if r.in_combattimento(i):
 		var nem: Array = r.intrusi_in(s)
 		var regina_qui: bool = nem.any(func(x): return x.t == "regina")
-		var troppi: bool = regina_qui or nem.size() >= 3 or (nem.size() >= 2 and r.stato_salute(p) != "sano")
-		if troppi and ok.has("muovi"):
+		var arma_pronta: bool = r.armi(p).any(func(a): return r.arma_a_distanza_pronta(p, a))
+		var troppi: bool = nem.size() >= 3 or (nem.size() >= 2 and r.stato_salute(p) != "sano")
+		if regina_qui and (not arma_pronta or r.stato_salute(p) == "pesante") and opz.get("regina", 1) == 1:
+			troppi = true
+		if opz.get("regina", 1) == 0 and regina_qui:
+			troppi = true
+		if opz.get("fuggi", 0) == 3 and arma_pronta:
+			troppi = false
+		if troppi and ok.has("muovi") and opz.get("fuggi", 0) != 0:
 			var dove0 = _via_di_fuga(r, i)
 			if dove0 != "":
 				piano[i] = {"corr": dove0}
@@ -199,7 +852,7 @@ func scegli_azione(r, i: int, op: Array):
 		var solo_piccoli = nemici.all(func(x): return x.t in ["larva", "adulto"])
 		if ok.has("corpo") and solo_piccoli and nemici.size() == 1 and r.stato_salute(p) == "sano":
 			return {"id": "corpo"}
-		if ok.has("muovi"):
+		if ok.has("muovi") and opz.get("fuggi", 0) != 0:
 			var dove = _via_di_fuga(r, i)
 			if dove != "":
 				piano[i] = {"corr": dove}
@@ -224,7 +877,7 @@ func scegli_azione(r, i: int, op: Array):
 				piano[i] = {"corr": best}
 				return _mossa(ok, carte)
 	# 2) emergenze: ossigeno e salute
-	if (p.oss <= 2 or p.soffoca) and ok.has("tattico") and r.conta_gettoni(p, "O") > 0:
+	if (p.oss <= 3 or p.soffoca) and ok.has("tattico") and r.conta_gettoni(p, "O") > 0:
 		return {"id": "tattico"}
 	if r.stato_salute(p) != "sano" and ok.has("tattico") and r.conta_gettoni(p, "K") > 0:
 		return {"id": "tattico"}
@@ -233,8 +886,10 @@ func scegli_azione(r, i: int, op: Array):
 			if not r.oggetto_usabile(i, o):
 				continue
 			if o.id in ["medkit", "medical_stapler", "stimulants", "medkit_heavy"] and r.stato_salute(p) != "sano":
+				piano[i] = {"ogg": o.nome}
 				return {"id": "oggetto", "_ogg": o.id}
 			if o.id in ["oxygen_tank", "heavy_oxygen_tank"] and p.oss <= 3:
+				piano[i] = {"ogg": o.nome}
 				return {"id": "oggetto", "_ogg": o.id}
 	# ossigeno: riattivare il Supporto vitale della propria Sezione
 	var sez = Mappa.sezione(s)
@@ -296,37 +951,85 @@ func scegli_azione(r, i: int, op: Array):
 			if kc != "" and ok.has("muovi"):
 				piano[i] = {"corr": kc}
 				return _mossa(ok, carte)
-	# 3) nemici nei corridoi vicini: raffica
+	# 3) nemici nei corridoi vicini: raffica (tenendo una riserva per sparare nelle stanze)
 	if ok.has("raffica"):
+		var mun := _munizioni(r, p)
+		var bk := ""
+		var bn := 0
 		for k in r.corridoi_di(s):
-			if r.intrusi_corr(k).size() >= 1 and not r.porta_chiusa(k):
-				piano[i] = {"raffica": k}
-				return {"id": "raffica"}
-	# ultima azione del turno con minacce vicine: mettere in sicurezza la stanza
-	var minacce = r.corridoi_di(s).any(func(k): return not r.intrusi_corr(k).is_empty() or r.corridoi[k].seg)
-	if p.azioni == 1 and (minacce or r.round >= 3) and ok.has("sicurezza") and r.stanze[s].sic == 0 and not p.adrenalina and not _deve_fuggire(r, i):
-		return {"id": "sicurezza"}
-	# 4) fuga
-	if _deve_fuggire(r, i):
-		var meta = _meta_fuga(r, i)
-		if meta == s and ok.has("stanza"):
-			return {"id": "stanza"}
-		if meta != "":
+			if r.porta_chiusa(k):
+				continue
+			var n: int = r.intrusi_corr(k).size()
+			if opz.get("regina", 1) == 1 and r.intrusi_corr(k).any(func(x): return x.t == "regina"):
+				n += 3
+			if n > bn:
+				bn = n
+				bk = k
+		var soglia: int = 1 if mun >= 4 else (2 if mun >= 2 else 3)
+		if opz.get("raffica", 1) == 0:
+			soglia = 1
+		if bk != "" and bn >= soglia:
+			piano[i] = {"raffica": bk}
+			return {"id": "raffica"}
+	# 4) piano strategico: lavoro assegnato, oppure fuga
+	var st := _strategia(r, i)
+	if opz.get("debug", 0) == 1 and not r.has_meta("clone"):
+		print("      [IA] %s in %s: %s  lavori=%s ass=%s" % [p.nome, r.nome_stanza(s), st, _lavori(r, i).map(func(w): return w.id), _assegna(r, i).keys()])
+	var minacce = r.corridoi_di(s).any(func(k): return not r.porta_chiusa(k) and (not r.intrusi_corr(k).is_empty() or r.corridoi[k].seg))
+	# curarsi se si è vicini a un Pronto soccorso / Sala operatoria
+	if (r.stato_salute(p) != "sano" or not p.ferite.is_empty() or p.larva) and st.get("motivo", "") != "fuga":
+		for id in (["surgery"] if p.larva else ["emergency", "surgery"]):
+			var cura = _stanza_def(r, id)
+			if cura == "" or r.stanze[cura].guasto:
+				continue
+			if cura == s and ok.has("stanza"):
+				return {"id": "stanza"}
+			if _costo_verso(r, i, cura) <= 3.5:
+				var kc = _corr_verso(r, i, cura)
+				if kc != "" and ok.has("muovi"):
+					piano[i] = {"corr": kc}
+					return _mossa(ok, carte)
+	if not st.is_empty():
+		var meta: String = st.stanza
+		if meta == s:
+			if st.has("corr"):
+				piano[i] = {"corr": st.corr}
+				if r.inesplorato(st.corr):
+					var chiave_e = "%d:%d" % [i, r.round]
+					esplorate[chiave_e] = esplorate.get(chiave_e, 0) + 1
+				return _mossa(ok, carte)
+			if st.get("attendi", false) and r.lander != "atterrato":
+				# aspettare il Lander al riparo
+				var vuoti: int = p.cintura.filter(func(g): return g == null).size()
+				var poca_aria: bool = not r.supporto_attivo(Mappa.sezione(s)) and r.conta_gettoni(p, "O") < 2
+				if vuoti >= 1 and (vuoti >= 2 or poca_aria) and ok.has("stanza") and r.stanze[s].def == "landing_zone":
+					piano[i] = {"stanza": "rif"}
+					return {"id": "stanza"}
+				return _passa_o_difendi(r, i, ok, carte)
+			if ok.has("stanza"):
+				if st.get("uso", "") != "":
+					piano[i] = {"stanza": st.uso}
+				return {"id": "stanza"}
+			if r.stanze[s].guasto:
+				var cr = _carta(r, i, ["fast_repairs", "repairs"])
+				if cr >= 0 and r.carte_pagabili(p).size() >= 2:
+					piano[i] = {"guasto": true}
+					return {"tipo": "carta", "carta": cr}
+				for o in r.tutti_oggetti(p):
+					if o.id in ["tools", "duct_tape"] and ok.has("oggetto") and r.oggetto_usabile(i, o):
+						piano[i] = {"ogg": o.nome, "guasto": true}
+						return {"id": "oggetto"}
+		elif meta != "" and ok.has("muovi"):
+			# perquisire prima di partire, se c'è tempo e la stanza è tranquilla
+			if not minacce and st.get("motivo", "") != "fuga" and not cercate.has(str(i) + s) and r.icone_oggetto(s) != "":
+				var c0 = _carta(r, i, ["search"])
+				if c0 >= 0:
+					cercate[str(i) + s] = true
+					return {"tipo": "carta", "carta": c0}
 			var k = _corr_verso(r, i, meta)
-			if k != "" and ok.has("muovi"):
+			if k != "":
 				piano[i] = {"corr": k}
 				return _mossa(ok, carte)
-		# niente via di fuga: accendere l'ibernatorio
-		if not r.hib_attivo:
-			var lc = _stanza_def(r, "lsc_c")
-			if lc == s and ok.has("stanza") and not r.stanze[s].guasto:
-				piano[i] = {"stanza": "hib"}
-				return {"id": "stanza"}
-			if lc != "":
-				var k = _corr_verso(r, i, lc)
-				if k != "" and ok.has("muovi"):
-					piano[i] = {"corr": k}
-					return _mossa(ok, carte)
 	# 5) usare la stanza se utile
 	if ok.has("stanza") and _stanza_utile(r, i):
 		return {"id": "stanza"}
@@ -336,38 +1039,48 @@ func scegli_azione(r, i: int, op: Array):
 		if c >= 0:
 			cercate[str(i) + s] = true
 			return {"tipo": "carta", "carta": c}
-	# 7) andare verso la stanza dell'obiettivo
-	var mo = _meta_obiettivo(r, i)
-	if mo != "" and mo != s and ok.has("muovi"):
-		var k = _corr_verso(r, i, mo)
-		if k != "":
-			piano[i] = {"corr": k}
-			return _mossa(ok, carte)
-	# 8) esplorare (al massimo una volta per round, e solo se in buone condizioni)
-	var chiave_es = "%d:%d" % [i, r.round]
-	var limite_es = 1 if r.stato_salute(p) == "sano" and r.round <= 5 else 0
-	var lsc_mancante: bool = not r.supporto_rimosso and not r.supporto_attivo(Mappa.sezione(s)) and _stanza_def(r, "lsc_" + Mappa.sezione(s).to_lower()) == ""
-	if lsc_mancante:
-		limite_es = 3
-	if r.round >= 3 and _meta_fuga(r, i) == "" and _stanza_def(r, "lsc_c") == "":
-		limite_es = 2
-	if ok.has("muovi") and esplorate.get(chiave_es, 0) < limite_es:
-		var e = _esplorazione(r, i)
-		if not e.is_empty():
-			var k: String = e.corr if e.stanza == s else _corr_verso(r, i, e.stanza)
-			if k != "":
-				piano[i] = {"corr": k}
-				var cauto: bool = ok.has("cauto") and carte >= 3
-				if r.inesplorato(k):
-					esplorate[chiave_es] = esplorate.get(chiave_es, 0) + 1
-				return {"id": "cauto" if cauto else "muovi"}
-	# 9) mettere in sicurezza
-	if ok.has("sicurezza") and r.stanze[s].sic == 0 and carte >= 2:
+	# 7) mettere in sicurezza e aspettare
+	return _passa_o_difendi(r, i, ok, carte)
+
+## prima di passare: segnalini Sicurezza se ci sono minacce attorno
+func _passa_o_difendi(r, i: int, ok: Dictionary, carte: int) -> Dictionary:
+	var s: String = r.pg[i].pos
+	var minaccia := 0
+	for k in r.corridoi_di(s):
+		if r.porta_chiusa(k):
+			continue
+		if not r.intrusi_corr(k).is_empty():
+			minaccia += 2
+		elif r.corridoi[k].seg:
+			minaccia += 1
+	# chiudere una Porta verso un corridoio pericoloso (assorbe un'irruzione)
+	if opz.get("porte", 1) == 1 and minaccia > 0 and not r.in_combattimento(i):
+		var kp := ""
+		for k in r.corridoi_di(s):
+			var c: Dictionary = r.corridoi[k]
+			if c.porta_slot and c.porta == "" and c.porta_lato == s and (not r.intrusi_corr(k).is_empty() or c.seg):
+				kp = k
+				break
+		if kp != "":
+			var cr = _carta(r, i, ["fast_repairs"])
+			if cr < 0 and carte >= 2:
+				cr = _carta(r, i, ["repairs"])
+			if cr >= 0:
+				piano[i] = {"porta": kp}
+				return {"tipo": "carta", "carta": cr}
+			for o in r.tutti_oggetti(r.pg[i]):
+				if o.id == "tools" and ok.has("oggetto") and r.oggetto_usabile(i, o):
+					piano[i] = {"porta": kp, "ogg": o.nome}
+					return {"id": "oggetto"}
+	var voluti: int = 0 if minaccia == 0 else (1 if minaccia <= 1 else (2 if minaccia <= 3 else 3))
+	if opz.get("sic", 1) == 0:
+		voluti = 1 if carte >= 2 else 0
+	if ok.has("sicurezza") and r.stanze[s].sic < voluti and carte >= 1:
 		return {"id": "sicurezza"}
 	return {"id": "passa"}
 
 func _mossa(ok: Dictionary, carte: int) -> Dictionary:
-	if ok.has("cauto") and carte >= 3:
+	if ok.has("cauto") and carte >= 2 + opz.get("cauto", 0):
 		return {"id": "cauto"}
 	return {"id": "muovi"}
 
@@ -378,6 +1091,14 @@ func _puo_riparare(r, i: int) -> bool:
 		if o.id in ["tools", "duct_tape"]:
 			return true
 	return false
+
+## unità di munizioni disponibili (armi a distanza + Cintura)
+func _munizioni(r, p: Dictionary) -> int:
+	var n: int = 2 * r.conta_gettoni(p, "M")
+	for a in r.armi(p):
+		if "distanza" in a.tratti and not a.guasto:
+			n += r.munizioni_arma(p, a)
+	return n
 
 func _ha_munizioni_da_caricare(r, p: Dictionary) -> bool:
 	if r.conta_gettoni(p, "M") == 0:
@@ -409,7 +1130,7 @@ func _carta(r, i: int, ids: Array) -> int:
 	var p: Dictionary = r.pg[i]
 	for j in p.mano.size():
 		var c: Dictionary = p.mano[j]
-		if c.k == "azione" and c.id in ids and r.carta_giocabile(i, c):
+		if c.k == "azione" and c.id in ids and r.carta_giocabile(i, c) and not _vietata(i, {"tipo": "carta", "carta": j}):
 			return j
 	return -1
 
@@ -435,17 +1156,14 @@ func _stanza_utile(r, i: int) -> bool:
 		"armory", "military_lab":
 			return r.conta_gettoni(p, "M") == 0 and p.cintura.any(func(g): return g == null)
 		"landing_zone":
-			if r.lander == "atterrato" and _deve_fuggire(r, i):
+			if p.cintura.filter(func(g): return g == null).size() >= 3:
+				piano[i] = {"stanza": "rif"}
 				return true
-			return p.cintura.filter(func(g): return g == null).size() >= 3
+			return false
 		"shelter":
 			return not p.larva and p.mano.any(func(c): return c.k == "contam")
 		"nest":
 			return not r.nido_distrutto and p.uova == 0 and (r.modo == "coop" or (p.scelto >= 0 and p.obiettivi[p.scelto].cond in ["uovo", "nido_distrutto"]))
-		"escape_shuttle":
-			return _deve_fuggire(r, i)
-		"hibernatorium":
-			return r.hib_attivo and _deve_fuggire(r, i)
 		"reactor":
 			return r.compiti.any(func(c): return "reattore_spento" in c.cond) and not r.reattore_spento
 	return false
@@ -462,7 +1180,7 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 			if t.begins_with("Sostituire"):
 				return false
 			if t.begins_with("Sei sul Lander"):
-				return true
+				return _decolla(r, i)
 			if t.begins_with("Armatura pesante"):
 				return r.pg[i].salute < 5
 			if t.find("Comando") >= 0:
@@ -503,6 +1221,13 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 			if op.is_empty():
 				return null
 			var t: String = dati.get("testo", "")
+			if pi.has("porta"):
+				for o in op:
+					if str(o.get("corr", "")) == pi.porta:
+						return o.id
+				for o in op:
+					if str(o.id) == "p":
+						return o.id
 			# corridoio pianificato
 			if pi.has("corr"):
 				for o in op:
@@ -553,7 +1278,9 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 					var x: Dictionary = r.intruso_da_id(o.id)
 					if x.is_empty():
 						continue
-					var v: int = x.colpi * 3 + r.GRANDEZZA[x.t] - (20 if x.t == "regina" else 0)
+					var v: int = x.colpi * 3 + r.GRANDEZZA[x.t]
+					if x.t == "regina":
+						v += 8 if opz.get("regina", 1) == 1 else -20
 					if v > bc:
 						bc = v
 						best = o.id
@@ -587,11 +1314,28 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return ["O", "M", "K", "O"][n - 1]
 			if t.begins_with("Quale segnalino prendi"):
 				var p: Dictionary = r.pg[i]
-				if p.oss <= 4:
-					return "O"
+				var ids_ok: Array = op.map(func(o): return str(o.id))
+				var aria: bool = r.supporto_attivo(Mappa.sezione(p.pos))
+				var voglio := []
+				if not aria and r.conta_gettoni(p, "O") < 2:
+					voglio.append("O")
 				if r.conta_gettoni(p, "M") == 0:
-					return "M"
-				return "K"
+					voglio.append("M")
+				if (r.stato_salute(p) != "sano" or not p.ferite.is_empty()) and r.conta_gettoni(p, "K") == 0:
+					voglio.append("K")
+				voglio.append_array(["O", "M", "K", "G"] if not aria else ["M", "K", "O", "G"])
+				for v in voglio:
+					if v in ids_ok:
+						return v
+				return op[0].id
+			if t.begins_with("Quale Incendio spegni"):
+				for o in op:
+					if str(o.id) == r.lander_stanza:
+						return o.id
+				for o in op:
+					if not r.pg_in(str(o.id)).is_empty():
+						return o.id
+				return op[0].id
 			if t.begins_with("Armeria"):
 				return "M" if r.conta_gettoni(r.pg[i], "M") < 2 else "fine"
 			if t.begins_with("Controllo porte"):

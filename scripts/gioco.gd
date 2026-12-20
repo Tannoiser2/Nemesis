@@ -105,6 +105,8 @@ func turno(i: int) -> void:
 	cambiato.emit()
 	var limite = 2
 	var sicurezza_giri = 0
+	if ia != null:
+		ia.vietate.erase(i)
 	while p.stato == "attivo" and not p.passato and (p.azioni < limite or p.adrenalina) and not finita_partita:
 		sicurezza_giri += 1
 		if sicurezza_giri > 40:
@@ -117,6 +119,11 @@ func turno(i: int) -> void:
 			await neo_risolvi_pendenti()
 		if fatta:
 			p.azioni += 1
+		elif p.ia and p.stato == "attivo":
+			# l'IA non riprova la stessa scelta fallita in questo turno
+			ia.vieta(i, scelta)
+			if sicurezza_giri > 12:
+				await passa(i)
 		cambiato.emit()
 		if p.stato != "attivo":
 			break
@@ -135,7 +142,11 @@ func scegli_azione(i: int):
 	var p: Dictionary = pg[i]
 	var op = azioni_disponibili(i)
 	if p.ia:
-		return ia.scegli_azione(self, i, op)
+		var sc = await ia.scegli_azione(self, i, op)
+		if ia.opz.get("debug", 0) == 2 and not has_meta("clone"):
+			var nc = p.mano[sc.carta].get("id", "?") if sc is Dictionary and sc.get("tipo", "") == "carta" and sc.carta < p.mano.size() else ""
+			info("   <IA %s: %s %s %s in combattimento=%s intrusi stanza=%d mun=%d>" % [p.nome, str(sc), nc, str(ia.piano.get(i, {})), in_combattimento(i), intrusi_in(p.pos).size(), ia._munizioni(self, p)])
+		return sc
 	in_attesa = true
 	cambiato.emit()
 	richiesta.emit(i, "azione", {"opzioni": op})
@@ -627,3 +638,111 @@ func chiudi_partita() -> void:
 	calcola_esito()
 	cambiato.emit()
 	finita.emit(esito)
+
+# =====================================================================
+#  Simulazione per la pianificazione dell'IA (su una copia della partita)
+# =====================================================================
+
+## copia indipendente della partita: tutti i personaggi decisi dall'IA, niente pause
+func clona(seme := -1) -> Gioco:
+	var c = Gioco.new(D)
+	for pr in get_property_list():
+		if not (pr.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var n: String = pr.name
+		if n in ["ia", "eff", "D", "rng", "diario"]:
+			continue
+		var v = get(n)
+		if v is Dictionary or v is Array:
+			c.set(n, v.duplicate(true))
+		else:
+			c.set(n, v)
+	c.eff = c
+	c.rng = RandomNumberGenerator.new()
+	if seme >= 0:
+		c.rng.seed = seme
+	else:
+		c.rng.randomize()
+	c.veloce = true
+	c.diario = []
+	# le informazioni nascoste non si conoscono: le simulazioni rimescolano mazzi, pile e Antiaereo
+	for m in ["eventi", "attacchi", "esplorazione", "regina", "ferite", "contaminazione", "ogg_G", "ogg_R", "ogg_V"]:
+		if c.mazzi.has(m):
+			c.mescola_rng(c.mazzi[m])
+	for t in c.pile_stanze:
+		c.mescola_rng(c.pile_stanze[t])
+	c.mescola_rng(c.pila_corridoi)
+	for q in c.pg:
+		c.mescola_rng(q.mazzo)
+	if not c.aa_visto and not c.aa_rimossi and c.aa.size() == 2 and c.rng.randf() < 0.5:
+		c.aa.reverse()
+	for p in c.pg:
+		p.ia = true
+		p.remoto = false
+	return c
+
+func mescola_rng(a: Array) -> void:
+	for k in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, k)
+		var t = a[k]
+		a[k] = a[j]
+		a[j] = t
+
+## dopo un'azione di i: finisce il suo turno, il resto della fase dei giocatori, il round e quello successivo
+func simula_orizzonte(i: int, fatta: bool, round_extra := 1) -> void:
+	var p: Dictionary = pg[i]
+	if fatta:
+		p.azioni += 1
+	var giri = 0
+	while p.stato == "attivo" and not p.passato and (p.azioni < 2 or p.adrenalina) and not finita_partita and giri < 8:
+		giri += 1
+		var scelta = await scegli_azione(i)
+		if scelta == null:
+			continue
+		if await esegui(i, scelta):
+			p.azioni += 1
+		elif p.stato == "attivo":
+			ia.vieta(i, scelta)
+		if neo():
+			await neo_risolvi_pendenti()
+	if p.stato == "attivo" and not finita_partita:
+		await effetti_fine_turno(i)
+	corrente = -1
+	if controlla_fine():
+		return
+	# gli altri giocatori di questa fase
+	var ordine: Array = ordine_turno(true)
+	var dopo: Array = ordine.slice(ordine.find(i) + 1) if ordine.has(i) else ordine
+	for j in dopo:
+		if pg[j].stato == "attivo" and not pg[j].passato:
+			await turno(j)
+			if controlla_fine():
+				return
+	var g2 = 0
+	while not finita_partita and g2 < 30:
+		g2 += 1
+		var qualcuno = false
+		for j in ordine_turno(true):
+			if pg[j].stato != "attivo" or pg[j].passato:
+				continue
+			qualcuno = true
+			await turno(j)
+			if controlla_fine():
+				return
+		if not qualcuno:
+			break
+	corrente = -1
+	for k in round_extra + 1:
+		if k > 0:
+			await fase_giocatori()
+			if controlla_fine():
+				return
+		await fase_intrusi()
+		if controlla_fine():
+			return
+		await fase_evento()
+		if controlla_fine():
+			return
+		await fase_pulizia()
+		if controlla_fine():
+			return

@@ -7,6 +7,8 @@ func _init() -> void:
 		if kv.size() == 2:
 			args[kv[0]] = kv[1]
 	var n := int(args.get("partite", "10"))
+	var t_inizio := Time.get_ticks_msec()
+	var stat_ia := {}
 	var modo: String = args.get("modo", "semi")
 	var dati: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/carte.json"))
 	var stat := {"vinti": 0, "vivi": 0, "pg": 0, "round": 0, "errori": 0}
@@ -17,8 +19,15 @@ func _init() -> void:
 		var r := Gioco.new(dati)
 		r.ia = IA.new()
 		r.ia.prova_carte = args.has("carte")
+		r.ia.solo_fuga = args.has("solo_fuga")
+		for kx in args:
+			if str(kx).begins_with("x_"):
+				r.ia.opz[str(kx).substr(2)] = int(args[kx])
+		r.ia.pianifica = args.get("pianifica", "0") != "0"
+		r.ia.budget_ms = int(args.get("budget", "400"))
+		r.ia.simulazioni = int(args.get("sim", "2"))
 		r.veloce = true
-		var np := 1 + g % 5
+		var np := int(args.get("np", "0")) if args.has("np") else 1 + g % 5
 		var scelte := []
 		var lst := ids.duplicate()
 		for k in np:
@@ -27,7 +36,7 @@ func _init() -> void:
 				var orig: Array = dati.origini_appaltatore
 				sc.origine = orig[(g * 7 + k) % orig.size()].id
 			scelte.append(sc)
-		r.prepara(scelte, {"modo": modo, "seme": 1000 + g, "razza": args.get("razza", "base"), "xyrian": args.has("xyrian")})
+		r.prepara(scelte, {"modo": modo, "seme": 1000 + g, "razza": args.get("razza", "base"), "xyrian": args.has("xyrian"), "compiti_coop": int(args.get("compiti", str(np)))})
 		if args.has("diario"):
 			r.messaggio.connect(func(t, k): print("   [R%d] %s" % [r.round, t]))
 		await r.gioca()
@@ -36,6 +45,16 @@ func _init() -> void:
 		stat.pg += np
 		stat.vivi += e.vivi.size()
 		stat.vinti += e.vincitori.size()
+		if args.has("obiettivi"):
+			for q in r.pg:
+				var ob = q.obiettivi[q.scelto].id if q.scelto >= 0 and not q.obiettivi.is_empty() else "-"
+				print("   %s: %s fuga=%s obiettivo=%s" % [q.nome, q.stato, q.fuga, ob])
+			print("   compiti: ", r.compiti.map(func(c): return c.id + ("(OK)" if r.condizione_compito(c) else "")))
+		for k in r.ia.statistiche:
+			stat_ia[k] = stat_ia.get(k, 0) + r.ia.statistiche[k]
 		print("partita %d: %d pg, round %d, vivi %s, vincitori %s, regina %s, stanze %d, intrusi %d" % [g, np, r.round, e.vivi, e.vincitori, "viva" if r.regina_viva else "morta", r.stanze.size(), r.intrusi.size()])
 	print("TOTALE: ", stat)
+	if args.get("pianifica", "0") != "0":
+		print("IA: ", stat_ia)
+	print("tempo s: ", (Time.get_ticks_msec() - t_inizio) / 1000.0)
 	quit()

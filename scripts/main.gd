@@ -150,6 +150,7 @@ var scelte_avvio = []     # [{id, ia}]
 var modo_avvio = "semi"
 var razza_avvio = "base"
 var xyr_avvio = false
+var compiti_avvio = 0     # cooperativa: numero di Compiti (0 = uno per personaggio, come da regolamento)
 var lista_avvio: VBoxContainer
 
 func crea_avvio() -> void:
@@ -191,6 +192,17 @@ func crea_avvio() -> void:
 	bcoop.name = "coop"
 	hm.add_child(bsemi)
 	hm.add_child(bcoop)
+	var hc = HBoxContainer.new()
+	hc.add_theme_constant_override("separation", 10)
+	hc.name = "riga_compiti"
+	v.add_child(hc)
+	hc.add_child(etichetta("Compiti (cooperativa):", 20))
+	for d in [[1, "Facile: 1"], [2, "Media: 2"], [0, "Regolamento: 1 per personaggio"]]:
+		var n: int = d[0]
+		var bc = bottone(d[1], func(): compiti_avvio = n; aggiorna_avvio())
+		bc.toggle_mode = true
+		bc.name = "compiti_%d" % n
+		hc.add_child(bc)
 	var hr = HBoxContainer.new()
 	hr.add_theme_constant_override("separation", 10)
 	v.add_child(hr)
@@ -239,6 +251,9 @@ func aggiorna_avvio() -> void:
 	(avvio.find_child("razza_base", true, false) as Button).button_pressed = razza_avvio == "base"
 	(avvio.find_child("razza_neo", true, false) as Button).button_pressed = razza_avvio == "neoflesh"
 	(avvio.find_child("xyrian", true, false) as Button).button_pressed = xyr_avvio
+	for n in [0, 1, 2]:
+		(avvio.find_child("compiti_%d" % n, true, false) as Button).button_pressed = compiti_avvio == n
+	(avvio.find_child("riga_compiti", true, false) as Control).visible = modo_avvio == "coop"
 	for c in lista_avvio.get_children():
 		c.queue_free()
 	for j in scelte_avvio.size():
@@ -299,9 +314,13 @@ func aggiorna_avvio() -> void:
 		lista_avvio.add_child(h)
 
 func inizia(seme := -1) -> void:
+	if g != null:
+		g.eff = null   # libera la partita precedente (riferimento circolare)
 	g = Gioco.new(dati)
 	g.ia = IA.new()
 	var op = {"modo": modo_avvio, "razza": razza_avvio, "xyrian": xyr_avvio}
+	if modo_avvio == "coop" and compiti_avvio > 0:
+		op.compiti_coop = mini(compiti_avvio, scelte_avvio.size())
 	if seme >= 0:
 		op.seme = seme
 	g.prepara(scelte_avvio, op)
@@ -1044,6 +1063,9 @@ func prova_automatica(quale: String, args: Array) -> void:
 	match quale:
 		"avvio":
 			for a in args:
+				if a == "coop":
+					modo_avvio = "coop"
+					aggiorna_avvio()
 				if a.begins_with("pers="):
 					scelte_avvio = []
 					for id in a.substr(5).split(","):
@@ -1074,7 +1096,8 @@ func prova_automatica(quale: String, args: Array) -> void:
 					if turni <= 0:
 						break
 					turni -= 1
-					_rispondi(g.ia.decidi(g, attesa.pg, attesa.tipo, attesa.dati) if attesa.tipo != "azione" else g.ia.scegli_azione(g, attesa.pg, attesa.dati.opzioni))
+					var risp = g.ia.decidi(g, attesa.pg, attesa.tipo, attesa.dati) if attesa.tipo != "azione" else await g.ia.scegli_azione(g, attesa.pg, attesa.dati.opzioni)
+					_rispondi(risp)
 	for a in args:
 		if a == "vista=3d":
 			cambia_vista()

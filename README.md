@@ -68,3 +68,10 @@ Terza fazione imprevedibile: Tracce nelle Stanze, segnalino Xyrian nella sacca, 
 con le carte Attivazione, Status (Intrappolato, Segnato, Avvelenato), Oggetti Xyrian (armature), Alleanza,
 3 Esplorazioni e 1 Evento Xyrian nei mazzi. Codice in `scripts/xyriani.gd`, dati in `tools/dati/xyrian.json`.
 Interpretazioni: l'«Attacco Xyrian» contro gli Intrusi è un colpo critico; «sposta il Lander in su» lo anticipa di un round.
+
+## Personaggi del computer (IA)
+- **Strategia** (`ia.gd`, `_strategia`): i lavori della squadra (stanze per i Compiti, Antiaereo, Supporto vitale A, spegnere la Zona d'atterraggio, Ibernatorio) vanno al personaggio più vicino; in cooperativa al massimo uno alla volta si allontana per i Compiti. Gli altri tengono il **fortino nella Zona d'atterraggio**: segnalini Sicurezza, raffiche nei corridoi, cintura sempre piena (ossigeno prima di tutto), si spara alla Regina invece di scappare, e si sale sul Lander appena atterra.
+- **Percorsi pesati sul rischio**: Intrusi nei corridoi (attacchi di opportunità), stanze con Intrusi o Incendi, Rumori.
+- **Pianificazione** (`scegli_azione`): ogni azione candidata viene giocata su copie della partita (mazzi, sacca e Antiaereo rimescolati: l'IA non sbircia) fino alla fine del round successivo, con gli stessi semi per tutte le alternative; si cambia la scelta euristica solo se un'alternativa è migliore oltre due errori standard. Tempo per decisione: `budget_ms` (800 ms).
+- Obiettivo segreto: lo sceglie solo quando uno dei due è già raggiunto, altrimenti a fine partita (come da regolamento).
+- Prove: `godot --headless -s tests/sim.gd -- partite=300 np=3 modo=semi` (euristica), `pianifica=1 budget=500` (con pianificazione), `compiti=1` (cooperativa facile), `x_nome=valore` per i parametri di prova.

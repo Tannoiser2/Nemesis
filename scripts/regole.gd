@@ -36,6 +36,7 @@ var auto_round = -1
 var auto_rimossa = false
 var aa: Array = []
 var aa_rimossi = false
+var aa_visto = false        # qualcuno ha guardato i segnalini Antiaereo (Controllo supporto vitale B)
 var supporto = {"A": false, "B": false, "C": false}
 var supporto_rimosso = false
 var hib_attivo = false
