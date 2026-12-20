@@ -9,6 +9,7 @@ func _init() -> void:
 	var n := int(args.get("partite", "10"))
 	var t_inizio := Time.get_ticks_msec()
 	var stat_ia := {}
+	var stat_ob := {}
 	var modo: String = args.get("modo", "semi")
 	var dati: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/carte.json"))
 	var stat := {"vinti": 0, "vivi": 0, "pg": 0, "round": 0, "errori": 0}
@@ -50,10 +51,24 @@ func _init() -> void:
 				var ob = q.obiettivi[q.scelto].id if q.scelto >= 0 and not q.obiettivi.is_empty() else "/".join(q.obiettivi.map(func(o): return o.id))
 				print("   %s: %s fuga=%s obiettivo=%s" % [q.nome, q.stato, q.fuga, ob])
 			print("   compiti: ", r.compiti.map(func(c): return c.id + ("(OK)" if r.condizione_compito(c) else "")))
+		if args.has("perob"):
+			for q in r.pg:
+				for o in q.obiettivi:
+					var key: String = o.cond
+					var d0: Dictionary = stat_ob.get(key, {"n": 0, "vinti": 0, "vivi": 0})
+					d0.n += 1
+					if q.i in e.vivi:
+						d0.vivi += 1
+					if q.i in e.vincitori and r.condizione_obiettivo(q.i, o, e.vivi):
+						d0.vinti += 1
+					stat_ob[key] = d0
 		for k in r.ia.statistiche:
 			stat_ia[k] = stat_ia.get(k, 0) + r.ia.statistiche[k]
 		print("partita %d: %d pg, round %d, vivi %s, vincitori %s, regina %s, stanze %d, intrusi %d" % [g, np, r.round, e.vivi, e.vincitori, "viva" if r.regina_viva else "morta", r.stanze.size(), r.intrusi.size()])
 	print("TOTALE: ", stat)
+	if args.has("perob"):
+		for k in stat_ob:
+			print("OB %s %s" % [k, stat_ob[k]])
 	if args.get("pianifica", "0") != "0":
 		print("IA: ", stat_ia)
 	print("tempo s: ", (Time.get_ticks_msec() - t_inizio) / 1000.0)

@@ -212,8 +212,8 @@ func _condizioni(r, i: int) -> Array:
 	var coop: bool = r.modo == "coop"
 	var p: Dictionary = r.pg[i]
 	var ob := {}
-	if not coop and p.scelto >= 0 and not p.obiettivi.is_empty():
-		ob = p.obiettivi[p.scelto]
+	if not coop and not p.obiettivi.is_empty():
+		ob = _obiettivo_mira(r, i)
 	if coop or ob.get("cond", "") == "compito":
 		for c in r.compiti:
 			if r.condizione_compito(c):
@@ -224,6 +224,69 @@ func _condizioni(r, i: int) -> Array:
 	if not ob.is_empty() and ob.cond not in conds:
 		conds.append(ob.cond)
 	return conds
+
+## difficoltà di una condizione (stima: quanto costa realizzarla)
+const DIFF_COND := {"stanze_A": 2, "no_inesplorati_A": 2, "struttura_intatta": 0, "stanze_B": 4,
+	"dati_fuori": 3, "dati_lander": 3, "via_rinforzata": 5, "ibernatorio_attivo": 6, "supporto_tutto_on": 6,
+	"reattore_spento": 8, "stanze_C": 9, "regina_morta": 9, "uova_fuori2": 10, "uovo_fuori": 8,
+	"robot_reattore": 10, "nido_distrutto": 9}
+
+## l'obiettivo a cui il personaggio lavora: quello scelto, altrimenti il più fattibile dei due
+func _obiettivo_mira(r, i: int) -> Dictionary:
+	var p: Dictionary = r.pg[i]
+	if p.obiettivi.is_empty():
+		return {}
+	if p.scelto >= 0:
+		return p.obiettivi[p.scelto]
+	if opz.get("mira", 1) == 0:
+		return {}
+	var vivi: Array = r.pg.filter(func(q): return q.stato != "morto").map(func(q): return q.i)
+	var best := {}
+	var bv := -1e9
+	for o in p.obiettivi:
+		var v := _fattibilita(r, i, o, vivi)
+		if v > bv:
+			bv = v
+			best = o
+	return best
+
+func _costo_compito(r) -> float:
+	var c := 0.0
+	for t in r.compiti:
+		if r.condizione_compito(t):
+			continue
+		for x in t.get("cond", []):
+			if not r.cond(x):
+				c += DIFF_COND.get(x, 6)
+	return c
+
+func _fattibilita(r, i: int, o: Dictionary, vivi: Array) -> float:
+	var cnd: String = o.get("cond", "")
+	var passivo: bool = cnd in ["unico", "no_compito", "nessuno_lander", "preferiti"] or cnd.begins_with("giocatore")
+	if not passivo and r.condizione_obiettivo(i, o, vivi):
+		return 100.0
+	match cnd:
+		"compito":
+			return 50.0 - 5.0 * _costo_compito(r) + float(opz.get("pref_compito", 20))
+		"no_compito":
+			return 10.0 + 2.0 * minf(_costo_compito(r), 12.0)
+		"preferiti":
+			return 30.0
+		"unico", "unico_dati":
+			return 12.0
+		"nessuno_lander":
+			return 10.0
+		"regina_morta", "nido_distrutto":
+			return 50.0 - 5.0 * DIFF_COND[cnd]
+		"uovo":
+			return 0.0
+		"dati_supporto_off":
+			return 15.0
+		"fuggiti_contam3":
+			return 8.0
+	if cnd.begins_with("giocatore"):
+		return 15.0 if cnd != "giocatore_%d" % (i + 1) else 0.0
+	return 5.0
 
 ## chi trasporta Dati/Uova che devono uscire con un certo mezzo
 func _portatori(r, i: int, conds: Array) -> Dictionary:
@@ -320,7 +383,7 @@ func _lavori(r, i: int) -> Array:
 		else:
 			riserva["C"] = true
 	# esplorazione mirata (un'esplorazione costa cara: Rumore, nuovi Intrusi)
-	var esp: int = opz.get("esp", 1 if r.modo == "coop" else 0)
+	var esp: int = opz.get("esp", 1)
 	if esp == 0 or (esp == 2 and r.round > 6):
 		esplora_sez = {}
 	# la Sezione C è lontana e quasi sempre mortale: per i compiti non ci si va a cercare stanze
@@ -328,6 +391,15 @@ func _lavori(r, i: int) -> Array:
 		esplora_sez.erase("C")
 	for z in riserva:
 		esplora_sez[z] = true
+	# senza lavori per l'obiettivo, nei primi round si esplora comunque (oggetti, stanze utili)
+	if esplora_sez.is_empty() and not solo_fuga and r.round <= opz.get("giro", 0) and r.modo != "coop":
+		var pz: Dictionary = r.pg[i]
+		if r.stato_salute(pz) == "sano" and pz.ferite.is_empty() and not pz.larva:
+			for z in ["A", "B"]:
+				var e0 := _esplorazione_sez(r, i, z)
+				if not e0.is_empty():
+					l.append({"id": "giro", "stanza": e0.stanza, "corr": e0.corr, "prio": 0, "max": 6.0})
+					break
 	for z in esplora_sez:
 		var e := _esplorazione_sez(r, i, z)
 		if not e.is_empty():
@@ -537,6 +609,15 @@ func _strategia(r, i: int) -> Dictionary:
 	if not e.is_empty() and r.round <= opz.get("esp_max", 11) and not _lander_possibile(r):
 		return {"stanza": e.stanza, "corr": e.corr, "motivo": "esplora"}
 	return {}
+
+## nessun lavoro per compito/obiettivo ancora possibile per i (o per la squadra in coop)
+func _niente_da_fare(r, i: int) -> bool:
+	if r.modo == "coop":
+		return _compiti_fatti(r)
+	var conds := _condizioni(r, i)
+	if conds.is_empty():
+		return true
+	return _lavori(r, i).filter(func(w): return not w.id in SQUADRA).is_empty()
 
 ## il Lander decolla adesso? (aspetta solo un compagno già nella Zona d'atterraggio, se è tranquilla)
 func _compiti_fatti(r) -> bool:
@@ -936,7 +1017,7 @@ func scegli_euristica(r, i: int, op: Array):
 			piano[i] = {"lander": true}
 			return {"tipo": "carta", "carta": cl0}
 	# il Lander è qui: salire a bordo prima di tutto
-	if r.lander == "atterrato" and s == r.lander_stanza and not r.in_combattimento(i) and opz.get("sali", 1) == 1:
+	if r.lander == "atterrato" and s == r.lander_stanza and not r.in_combattimento(i) and opz.get("sali", 1) == 1 and (opz.get("sali_presto", 0) == 1 or _strategia(r, i).get("motivo", "fuga") == "fuga"):
 		# prima si ripuliscono i corridoi attorno: un Intruso che entra fa scendere tutti dal Lander
 		if ok.has("raffica") and opz.get("pulisci", 1) == 1 and carte >= 3:
 			var kb := ""
@@ -959,7 +1040,7 @@ func scegli_euristica(r, i: int, op: Array):
 			if not rz0.is_empty():
 				return rz0
 	# nell'Incendio ogni turno costa 1 Salute: spegnerlo, uscirne, oppure fare una sola azione e passare
-	if r.stanze[s].fuoco and opz.get("fuoco", 0) >= 1:
+	if r.stanze[s].fuoco and opz.get("fuoco", 1) >= 1:
 		for o in r.tutti_oggetti(p):
 			if o.id in ["fire_extinguisher", "phosphates"] and r.oggetto_usabile(i, o) and ok.has("oggetto"):
 				piano[i] = {"ogg": o.nome, "fuoco": true}
@@ -979,7 +1060,7 @@ func scegli_euristica(r, i: int, op: Array):
 				if r.stanze.has(o2):
 					if r.stanze[o2].fuoco or not r.intrusi_in(o2).is_empty():
 						continue
-				elif opz.get("fuoco", 0) == 2:
+				elif opz.get("fuoco", 1) == 2:
 					v += 5.0   # esplorare pur di uscire dal fuoco
 				else:
 					continue
@@ -1128,7 +1209,7 @@ func scegli_euristica(r, i: int, op: Array):
 	if opz.get("sicprima", 0) >= 1 and ok.has("sicurezza") and r.stanze[s].sic < opz.get("sicprima", 0) and carte >= 1:
 		return {"id": "sicurezza"}
 	# anticipare il Lander: ogni carta che lo sposta lo fa arrivare un round prima
-	if r.lander == "volo" and r.lander_round > r.round + 1 and opz.get("anticipa", 1) == 1 and not (r.modo == "coop" and opz.get("coop_attesa", 1) == 1 and not _compiti_fatti(r)):
+	if r.lander == "volo" and r.lander_round > r.round + 1 and opz.get("anticipa", 1) == 1 and r.lander_round - 1 > opz.get("anticipa_da", 6) and not (opz.get("coop_attesa", 1) == 1 and r.round < 12 and not _niente_da_fare(r, i)):
 		var cl = _carta(r, i, ["chain_of_command", "fire_at_will", "officer_channel", "stay_calm", "lets_go", "piloting"])
 		if cl >= 0:
 			piano[i] = {"lander": true}
