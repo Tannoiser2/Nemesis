@@ -797,7 +797,7 @@ func _strategia(r, i: int) -> Dictionary:
 					x["c"] = 0.0
 				return x
 	# esplorazione di gruppo: chi non ha un lavoro scorta un compagno che esplora
-	if lavoro.is_empty() and opz.get("gruppo", 1) >= 1:
+	if lavoro.is_empty() and opz.get("gruppo", 0) >= 1:
 		var p0: Dictionary = r.pg[i]
 		var sano: bool = r.stato_salute(p0) == "sano" and p0.ferite.size() < 2 and not p0.larva and r.carte_pagabili(p0).size() >= opz.get("gruppo_carte", 2)
 		var mancano0: int = 14 - r.round
@@ -810,7 +810,7 @@ func _strategia(r, i: int) -> Dictionary:
 				var idj: String = ass[j].id
 				if not (idj.begins_with("esplora") or idj.begins_with("giro") or ass[j].get("compito", false) or (_imp(i) == 1 and not idj in ["lsvA", "aa", "spegni", "hib"])):
 					continue
-				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA and _imp(i) == 0:
+				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 0) == 1 and not idj in SQUADRA and _imp(i) == 0:
 					continue   # in semicooperativa si scorta solo per il compito o per i lavori di squadra
 				var dj: float = _costo_verso(r, i, r.pg[j].pos)
 				if dj < bd:
@@ -829,7 +829,7 @@ func _strategia(r, i: int) -> Dictionary:
 		var x := lavoro.duplicate()
 		x.motivo = lavoro.id
 		# avanzare insieme: prima di lasciare la stanza si aspetta un compagno libero che faccia da scorta
-		if opz.get("insieme", 1) == 1 and _imp(i) == 1 and x.get("stanza", "") != r.pg[i].pos and not lavoro.id in ["lsvA", "aa", "spegni", "hib"]:
+		if opz.get("insieme", 0) == 1 and _imp(i) == 1 and x.get("stanza", "") != r.pg[i].pos and not lavoro.id in ["lsvA", "aa", "spegni", "hib"]:
 			var chiave_a := "%d:%d" % [i, r.round]
 			if attese.get(chiave_a, 0) < opz.get("attese", 1) and r.intrusi_in(r.pg[i].pos).is_empty():
 				var qui := false
@@ -1594,7 +1594,7 @@ func _scegli_eur(r, i: int, op: Array):
 	if opz.get("sicprima", 0) >= 1 and ok.has("sicurezza") and r.stanze[s].sic < opz.get("sicprima", 0) and carte >= 1:
 		return {"id": "sicurezza"}
 	# anticipare il Lander: ogni carta che lo sposta lo fa arrivare un round prima
-	if r.lander == "volo" and r.lander_round > r.round + 1 and opz.get("anticipa", 1) == 1 and ultimo_ritardo < r.round - 1 and r.lander_round - 1 > opz.get("anticipa_da", 6) and not (opz.get("coop_attesa", 1) == 1 and r.round < 12 and not _niente_da_fare(r, i)):
+	if r.lander == "volo" and r.lander_round > r.round + 1 and opz.get("anticipa", 1) == 1 and ultimo_ritardo < r.round - 1 and r.lander_round - 1 > opz.get("anticipa_da", 3) and not (opz.get("coop_attesa", 1) == 1 and r.round < 12 and not _niente_da_fare(r, i)):
 		var cl = _carta(r, i, ["chain_of_command", "fire_at_will", "officer_channel", "stay_calm", "lets_go", "piloting"])
 		if cl >= 0:
 			piano[i] = {"lander": true}
@@ -1695,7 +1695,7 @@ func _scegli_eur(r, i: int, op: Array):
 			return {"id": "stanza"}
 	# sortita: dopo aver esplorato si torna al riparo nello stesso turno
 	var rit: Dictionary = ritorno.get(i, {})
-	if opz.get("sortita", 1) == 1 and not rit.is_empty() and rit.round == r.round and s != rit.da and r.stanze.has(rit.da) and not r.in_combattimento(i) and ok.has("muovi"):
+	if opz.get("sortita", 0) == 1 and not rit.is_empty() and rit.round == r.round and s != rit.da and r.stanze.has(rit.da) and not r.in_combattimento(i) and ok.has("muovi"):
 		ritorno.erase(i)
 		var resta := false
 		var kr := ""
