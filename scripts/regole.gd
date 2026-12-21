@@ -558,6 +558,8 @@ func aggiungi_contaminazione(i: int, n := 1) -> void:
 	info("%s prende %d Contaminazione." % [p.nome, n], "pericolo")
 
 func perdi_ossigeno(i: int, n := 1) -> void:
+	if OS.has_environment("DIAG_NOOX"):
+		return
 	var p: Dictionary = pg[i]
 	for k in n:
 		if p.oss > 0:
@@ -855,7 +857,7 @@ func regina_in_gioco() -> Dictionary:
 
 ## mette un intruso in una stanza o in un corridoio. Restituisce l'intruso o {}.
 func piazza_intruso(t: String, dove: String, in_corr: bool, attacca := true, bersaglio := -1) -> Dictionary:
-	if t == "regina" and not regina_viva:
+	if t == "regina" and (not regina_viva or OS.has_environment("DIAG_NOQ")):
 		return {}
 	if conta_modelli(t) >= limiti[t]:
 		return {}
@@ -1805,7 +1807,7 @@ func muovi(i: int, k: String, op := {}) -> void:
 	var da: String = p.pos
 	var dest = altro_capo(k, da)
 	movimento_dest = dest
-	if not op.get("no_opportunita", false):
+	if not op.get("no_opportunita", false) and not OS.has_environment("DIAG_NOOPP"):
 		var att = intrusi_in(da) + intrusi_corr(k)
 		if OS.has_environment("DIAG_OPP") and not att.is_empty():
 			print("DIAGOPP stanza=%d corr=%d ia=%s salute=%d" % [intrusi_in(da).size(), intrusi_corr(k).size(), str(pg[i].ia), pg[i].salute])

@@ -1305,6 +1305,19 @@ func _valore_pg(r, q: Dictionary) -> float:
 # =====================================================================
 
 func scegli_euristica(r, i: int, op: Array):
+	var az = _scegli_eur(r, i, op)
+	if OS.has_environment("DIAG_RAF"):
+		var p0: Dictionary = r.pg[i]
+		var n0 := 0
+		for k in r.corridoi_di(p0.pos):
+			if not r.porta_chiusa(k):
+				n0 = maxi(n0, r.intrusi_corr(k).size())
+		if n0 > 0:
+			var puo: bool = op.any(func(a): return a.id == "raffica" and a.ok)
+			print("DIAGR adj=%d comb=%s puo=%s mun=%d carte=%d -> %s" % [n0, str(r.in_combattimento(i)), str(puo), _munizioni(r, p0), r.carte_pagabili(p0).size(), str(az.get("id", az.get("tipo", "?"))) if az is Dictionary else "?"])
+	return az
+
+func _scegli_eur(r, i: int, op: Array):
 	var p: Dictionary = r.pg[i]
 	_cp.clear()
 	_r = r
@@ -1326,6 +1339,12 @@ func scegli_euristica(r, i: int, op: Array):
 				continue   # dipendono da chi sopravvive: si decide alla fine
 			if r.condizione_obiettivo(i, p.obiettivi[k], vivi_ora):
 				return {"tipo": "obiettivo", "k": k}
+	# come fanno i giocatori veri: scartare presto un Obiettivo vale carte in più (3, poi 2, poi 1)
+	if r.modo != "coop" and p.scelto < 0 and p.obiettivi.size() == 2 and r.round <= opz.get("ob_presto", 0) and not _vietata(i, {"tipo": "obiettivo", "k": 0}) and not _vietata(i, {"tipo": "obiettivo", "k": 1}):
+		var mira := _obiettivo_mira(r, i)
+		var km: int = p.obiettivi.find(mira)
+		if km >= 0:
+			return {"tipo": "obiettivo", "k": km}
 	if carte == 0:
 		return {"id": "passa"}
 	if prova_carte and randf() < 0.45 and p.get("_prove", 0) < 6:
@@ -1626,6 +1645,20 @@ func scegli_euristica(r, i: int, op: Array):
 		if bk != "" and bn >= soglia:
 			piano[i] = {"raffica": bk}
 			return {"id": "raffica"}
+	# come i giocatori veri: perquisire spesso (ogni perquisizione è un oggetto: munizioni, cure, armature)
+	var cs: int = opz.get("cerca_spesso", 0)
+	if cs > 0 and r.icone_oggetto(s) != "" and carte >= opz.get("cerca_carte", 2) and r.intrusi_in(s).is_empty():
+		var chc := "c%d:%s:%d" % [i, s, r.round]
+		var libero := true
+		for k9 in r.corridoi_di(s):
+			if not r.porta_chiusa(k9) and not r.intrusi_corr(k9).is_empty():
+				libero = false
+		if libero and cercate.get(chc, 0) < cs:
+			var c9 = _carta(r, i, ["search"])
+			if c9 >= 0:
+				cercate[chc] = cercate.get(chc, 0) + 1
+				cercate[str(i) + s] = true
+				return {"tipo": "carta", "carta": c9}
 	# 4) piano strategico: lavoro assegnato, oppure fuga
 	var st := _strategia(r, i)
 	# riparazioni: la propria arma, e la stanza dove si aspetta il Lander
