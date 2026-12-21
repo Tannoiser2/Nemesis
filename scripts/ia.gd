@@ -197,7 +197,7 @@ func _meta_obiettivo(r, i: int) -> String:
 #  assegnati al personaggio più vicino; chi non ha lavori pensa a fuggire
 # =====================================================================
 
-const SQUADRA := ["aa", "lsvA", "spegni", "hib", "esploraB_aa", "esploraLSA"]
+const SQUADRA := ["aa", "lsvA", "spegni", "hib", "esploraB_aa", "esploraLSA", "giro_sq"]
 const STANZA_COND := {"reattore_spento": "reactor", "ibernatorio_attivo": "lsc_c", "nido_distrutto": "nest"}
 
 func _lander_sicuro(r) -> bool:
@@ -431,13 +431,15 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 	for z in riserva:
 		esplora_sez[z] = true
 	# senza lavori per l'obiettivo, nei primi round si esplora comunque (oggetti, stanze utili)
-	if esplora_sez.is_empty() and not solo_fuga and r.round <= opz.get("giro", 0) and r.modo != "coop":
+	if esplora_sez.is_empty() and not solo_fuga and r.round <= opz.get("giro", 3) and r.modo != "coop":
 		var pz: Dictionary = r.pg[i]
-		if r.stato_salute(pz) == "sano" and pz.ferite.is_empty() and not pz.larva:
+		var gia: int = esplorate.get("%d:%d" % [i, r.round], 0)
+		var carte_ok: bool = r.carte_pagabili(pz).size() >= opz.get("giro_carte", 4)
+		if r.stato_salute(pz) == "sano" and pz.ferite.is_empty() and not pz.larva and gia < opz.get("giro_n", 1) and carte_ok:
 			for z in ["A", "B"]:
 				var e0 := _esplorazione_sez(r, i, z)
 				if not e0.is_empty():
-					l.append({"id": "giro", "stanza": e0.stanza, "corr": e0.corr, "prio": 0, "max": 6.0})
+					l.append({"id": "giro" if opz.get("giro_sq", 1) == 0 else "giro_sq", "stanza": e0.stanza, "corr": e0.corr, "prio": 0, "max": 6.0})
 					break
 	for z in esplora_sez:
 		var e := _esplorazione_sez(r, i, z)
@@ -462,7 +464,7 @@ func _esplorazione_sez(r, i: int, z: String) -> Dictionary:
 			var o: String = r.altro_capo(k, s)
 			if r.stanze.has(o) or (r.corridoi[k].get("hib", false) and not r.hib_scoperto):
 				continue
-			var v: float = d.c[s] + 1.0 + 4.5 * mini(r.intrusi_corr(k).size(), 3) + (1.0 if r.corridoi[k].seg else 0.0)
+			var v: float = d.c[s] + 1.0 + 4.5 * mini(r.intrusi_corr(k).size(), 3) + (opz.get("peso_seg", 6.0) if r.corridoi[k].seg else 0.0)
 			if r.stanze[s].fuoco:
 				v += 3.0   # si esplora volentieri da una stanza senza Incendio
 			if Mappa.sezione(o) != z:
@@ -1413,7 +1415,7 @@ func scegli_euristica(r, i: int, op: Array):
 				if r.inesplorato(st.corr):
 					var chiave_e = "%d:%d" % [i, r.round]
 					esplorate[chiave_e] = esplorate.get(chiave_e, 0) + 1
-					if str(st.get("motivo", "")).begins_with("esplora") and _azioni_round(r, i) % 2 == 0:
+					if (str(st.get("motivo", "")).begins_with("esplora") or (str(st.get("motivo", "")).begins_with("giro") and opz.get("giro_torna", 1) == 1)) and _azioni_round(r, i) % 2 == 0:
 						ritorno[i] = {"da": s, "round": r.round}
 				return _mossa(ok, carte)
 			if st.get("attendi", false) and (r.lander != "atterrato" or st.get("motivo", "") in ["scorta", "segue", "fortino"]):
