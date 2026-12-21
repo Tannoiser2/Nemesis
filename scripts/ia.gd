@@ -672,10 +672,120 @@ func _ora_di_fuggire(r, i: int, lavoro: Dictionary, f: Dictionary) -> bool:
 		return true
 	return false
 
+# ---------------------------------------------------------------------
+#  Squadra compatta: i compagni in forze avanzano INSIEME, una stanza per volta,
+#  verso una sola meta (il lavoro più importante fra quelli di tutti). Chi apre
+#  la strada aspetta gli altri; nessuno attraversa un Corridoio pieno di Intrusi.
+# ---------------------------------------------------------------------
+func _membri_squadra(r) -> Array:
+	var l := []
+	for q in r.pg:
+		if q.stato != "attivo" or not q.ia or _imp(q.i) != 1:
+			continue
+		if r.stato_salute(q) == "pesante" or q.ferite.size() >= 2 or q.larva:
+			continue
+		l.append(q.i)
+	return l
+
+func _meta_squadra(r, membri: Array) -> Dictionary:
+	var cand := []
+	for j in membri:
+		for w in _lavori(r, j):
+			var x: Dictionary = w.duplicate()
+			x["di"] = j
+			cand.append(x)
+	if cand.is_empty():
+		return {}
+	var cur: Dictionary = incarichi.get("meta_sq", {})
+	if not cur.is_empty():
+		for x in cand:
+			if x.id == cur.id and x.di == cur.di and x.stanza == cur.stanza and x.get("corr", "") == cur.get("corr", ""):
+				return x
+	var best := {}
+	var bv := -1e9
+	for x in cand:
+		var c: float = _costo_verso(r, x.di, x.stanza)
+		if c > float(opz.get("sq_max", 14)):
+			continue
+		var v: float = 10.0 * x.get("prio", 0) - c - 0.01 * x.di
+		if x.get("compito", false):
+			v += 5.0
+		if v > bv:
+			bv = v
+			best = x
+	if not best.is_empty():
+		incarichi["meta_sq"] = {"id": best.id, "di": best.di, "stanza": best.stanza, "corr": best.get("corr", "")}
+	return best
+
+func _squadra(r, i: int) -> Dictionary:
+	var membri := _membri_squadra(r)
+	if not i in membri or membri.size() < 2:
+		return {}
+	var meta := _meta_squadra(r, membri)
+	if meta.is_empty():
+		return {}
+	var T: String = meta.stanza
+	var fronte := -1
+	var cf := 1e9
+	for j in membri:
+		var c: float = _costo_verso(r, j, T)
+		if c < cf - 0.01:
+			cf = c
+			fronte = j
+	var F: String = r.pg[fronte].pos
+	var qui: String = r.pg[i].pos
+	var fermo := {"stanza": qui, "attendi": true, "c": 0.0, "motivo": "aspetta_scorta", "squadra": true, "lavoro": meta}
+	if qui != F:
+		# raggiungere chi è in testa, ma mai attraverso un Corridoio con Intrusi
+		var k := _corr_verso(r, i, F)
+		if k == "" or not r.intrusi_corr(k).is_empty():
+			return fermo
+		return {"stanza": F, "c": _costo_verso(r, i, F), "motivo": "raggiungi", "squadra": true, "lavoro": meta}
+	var tutti := true
+	var passato := false
+	for j in membri:
+		if r.pg[j].pos != F and _costo_verso(r, j, F) < 7.0:
+			tutti = false
+		if r.pg[j].passato and r.pg[j].pos == F:
+			passato = true
+	if F == T and not meta.has("corr"):
+		# alla stanza del lavoro: lo fa chi deve, gli altri coprono
+		var squadra_lav: bool = meta.id in SQUADRA or meta.get("compito", false)
+		if i == meta.di or (squadra_lav and r.pg[meta.di].pos != T and i == fronte):
+			var x: Dictionary = meta.duplicate()
+			x["motivo"] = meta.id
+			x["squadra"] = true
+			x["lavoro"] = meta
+			return x
+		return fermo
+	if not tutti or passato:
+		return fermo
+	var x2: Dictionary = meta.duplicate()
+	x2["motivo"] = meta.id
+	x2["squadra"] = true
+	x2["lavoro"] = meta
+	if F == T:
+		return x2   # esplorare attraverso meta.corr
+	x2.erase("corr")
+	x2.erase("uso")
+	var k2 := _corr_verso(r, i, T)
+	if k2 == "" or not r.intrusi_corr(k2).is_empty():
+		return fermo
+	return x2
+
 ## piano strategico di i: {"stanza", "uso", "corr", "attendi", "motivo"}
 func _strategia(r, i: int) -> Dictionary:
 	if opz.get("campo", 0) == 1 and r.lander in ["volo", "atterrato"]:
 		return {"stanza": r.lander_stanza, "uso": "sali", "attendi": true, "c": _costo_verso(r, i, r.lander_stanza), "motivo": "fuga"}
+	if opz.get("compatta", 0) == 1 and _imp(i) == 1:
+		var sq := _squadra(r, i)
+		if not sq.is_empty():
+			var f0 := _fuga(r, i)
+			if _ora_di_fuggire(r, i, sq.lavoro, f0):
+				var xf := f0.duplicate()
+				xf.motivo = "fuga"
+				return xf
+			return sq
 	var ass := _assegna(r, i)
 	var lavoro: Dictionary = ass.get(i, {})
 	var f := _fuga(r, i)
@@ -1069,10 +1179,16 @@ func _simula(r, i: int, c: Dictionary, seme := -1) -> float:
 	return v
 
 ## valore della situazione per il personaggio i (e, in parte, per la squadra)
+var _vt := false
+
 func valuta(r, i: int) -> float:
 	_cp.clear()
 	var v := 0.0
 	var coop: bool = r.modo == "coop"
+	# «giocare per vincere»: fuggire senza l'obiettivo è una sconfitta come morire,
+	# quindi contano di più missione e obiettivi e un po' meno la pelle
+	var vt: bool = opz.get("vittoria", 0) == 1
+	_vt = vt
 	for q in r.pg:
 		var w: float = 1.0 if q.i == i else (0.85 if coop else 0.3)
 		v += w * _valore_pg(r, q)
@@ -1083,14 +1199,14 @@ func valuta(r, i: int) -> float:
 		for x in c.get("cond", []):
 			if r.cond(x):
 				fatti += 1
-		v += 120.0 * fatti
+		v += (float(opz.get("v_cond", 450)) if vt else 120.0) * fatti
 		if r.condizione_compito(c):
-			v += 350.0
+			v += float(opz.get("v_compito", 1200)) if vt else 350.0
 	if not coop and p.stato != "morto" and not p.obiettivi.is_empty():
 		var vivi = r.pg.filter(func(q): return q.stato != "morto").map(func(q): return q.i)
 		var obs: Array = [p.obiettivi[p.scelto]] if p.scelto >= 0 else p.obiettivi
 		if obs.any(func(o): return r.condizione_obiettivo(i, o, vivi)):
-			v += 300.0
+			v += float(opz.get("v_ob", 900)) if vt else 300.0
 	# avanzamento del piano strategico (distanza dalla meta di ciascuno)
 	for q in r.pg:
 		if q.stato != "attivo" or not (coop or q.i == i):
@@ -1099,7 +1215,7 @@ func valuta(r, i: int) -> float:
 		var st := _strategia(r, q.i)
 		if not st.is_empty():
 			var cst: float = _costo_verso(r, q.i, st.stanza) + (2.0 if st.has("corr") else 0.0)
-			v -= w2 * 25.0 * minf(cst, 20.0)
+			v -= w2 * (float(opz.get("v_passo", 40)) if vt else 25.0) * minf(cst, 20.0)
 		if q.dati:
 			v += 60.0
 		if q.uova > 0:
@@ -1117,10 +1233,20 @@ func valuta(r, i: int) -> float:
 	v -= 6.0 * r.intrusi.filter(func(x): return x.get("tipo", "") not in ["X", "Y"]).size()
 	if r.finita_partita and not r.esito.is_empty():
 		if i in r.esito.get("vincitori", []):
-			v += 1500.0
+			v += float(opz.get("v_vince", 3500)) if vt else 1500.0
 	return v
 
 func _valore_pg(r, q: Dictionary) -> float:
+	if _vt:
+		match q.stato:
+			"morto":
+				return -float(opz.get("v_morte", 1400))
+			"fuggito":
+				return float(opz.get("v_fuga", 900)) + (100.0 if q.fuga == "lander" else 0.0)
+			"ibernato":
+				return float(opz.get("v_fuga", 900)) - 100.0
+			"lander":
+				return float(opz.get("v_fuga", 900)) - 200.0
 	match q.stato:
 		"morto":
 			return -3000.0
@@ -1345,8 +1471,14 @@ func scegli_euristica(r, i: int, op: Array):
 			if dove != "":
 				piano[i] = {"corr": dove}
 				return _mossa(ok, carte)
-		if ok.has("corpo"):
+		if ok.has("corpo") and (opz.get("corpo_solo_piccoli", 1) == 0 or solo_piccoli):
 			return {"id": "corpo"}
+		# niente corpo a corpo con Regina e Droni: ci si sgancia, se c'è una via libera
+		if ok.has("muovi") and opz.get("corpo_solo_piccoli", 1) == 1:
+			var dove9 = _via_di_fuga(r, i)
+			if dove9 != "":
+				piano[i] = {"corr": dove9}
+				return _mossa(ok, carte)
 		return {"id": "passa"}
 	# fuoco: spegnerlo o uscire dalla stanza in fiamme
 	if r.stanze[s].fuoco:
@@ -1488,6 +1620,9 @@ func scegli_euristica(r, i: int, op: Array):
 		var soglia: int = 1 if mun >= 4 else (2 if mun >= 2 else 3)
 		if opz.get("raffica", 1) == 0:
 			soglia = 1
+		# l'ultimo colpo resta nell'arma: sparare nelle stanze non consuma Munizioni, ma serve un'arma carica
+		if opz.get("riserva", 1) == 1 and mun <= 1:
+			soglia = 99
 		if bk != "" and bn >= soglia:
 			piano[i] = {"raffica": bk}
 			return {"id": "raffica"}
@@ -1545,7 +1680,7 @@ func scegli_euristica(r, i: int, op: Array):
 				if r.inesplorato(st.corr):
 					var chiave_e = "%d:%d" % [i, r.round]
 					esplorate[chiave_e] = esplorate.get(chiave_e, 0) + 1
-					if (str(st.get("motivo", "")).begins_with("esplora") or (str(st.get("motivo", "")).begins_with("giro") and opz.get("giro_torna", 1) == 1)) and _azioni_round(r, i) % 2 == 0:
+					if (str(st.get("motivo", "")).begins_with("esplora") or (str(st.get("motivo", "")).begins_with("giro") and opz.get("giro_torna", 1) == 1)) and _azioni_round(r, i) % 2 == 0 and not st.get("squadra", false):
 						ritorno[i] = {"da": s, "round": r.round}
 				return _mossa(ok, carte)
 			if st.get("attendi", false) and (r.lander != "atterrato" or st.get("motivo", "") in ["scorta", "segue", "fortino", "aspetta_scorta"]):
@@ -2021,7 +2156,8 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return -1
 			if t.begins_with("Cintura tattica: scegli"):
 				var n = int(t.substr(t.find("segnalino ") + 10, 1))
-				return ["O", "M", "K", "O"][n - 1]
+				var cint: String = ["OMKO", "MMOK", "MMMO", "MOOK", "MMOO", "MGOK", "MMGO", "MGGO", "GGOO", "MMMM", "MMGG"][int(opz.get("cintura", 8))]
+				return cint[n - 1]
 			if t.begins_with("Quale segnalino prendi"):
 				var p: Dictionary = r.pg[i]
 				var ids_ok: Array = op.map(func(o): return str(o.id))

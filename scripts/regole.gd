@@ -581,6 +581,8 @@ func muori(i: int, perche := "") -> void:
 	if p.stato != "attivo" and p.stato != "lander":
 		return
 	p.stato = "morto"
+	if OS.has_environment("DIAG_MORTE"):
+		print("DIAGM R%d %s sez=%s def=%s intr=%d sic=%d comp=%d fase=%s" % [round, perche.substr(0, 12), Mappa.sezione(p.pos), str(stanze[p.pos].def) if stanze.has(p.pos) else "?", intrusi_in(p.pos).size(), stanze[p.pos].sic if stanze.has(p.pos) else 0, pg_in(p.pos).size(), str(fase)])
 	fx.emit("morte_pg", {"pg": i, "dove": p.pos})
 	info("%s è morto %s." % [p.nome, perche], "morte")
 	# gli oggetti vanno persi
