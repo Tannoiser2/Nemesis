@@ -334,7 +334,10 @@ func inizia(seme := -1) -> void:
 		g.eff = null   # libera la partita precedente (riferimento circolare)
 	g = Gioco.new(dati)
 	g.ia = IA.new()
+	# Ambiziosi: inseguono missione e obiettivo, e a ogni turno il pianificatore valuta se è il caso di rischiare;
+	# Prudenti: pensano sempre e solo a sopravvivere
 	g.ia.opz["impegno"] = 1 if stile_ia == "ambiziosi" else 0
+	g.ia.opz["cambia_modo"] = 1 if stile_ia == "ambiziosi" else 0
 	var op = {"modo": modo_avvio, "razza": razza_avvio, "xyrian": xyr_avvio}
 	if modo_avvio == "coop" and compiti_avvio > 0:
 		op.compiti_coop = mini(compiti_avvio, scelte_avvio.size())

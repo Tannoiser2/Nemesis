@@ -35,7 +35,25 @@ func _corr_verso(r, i: int, meta: String) -> String:
 
 ## percorsi pesati sul rischio (Dijkstra sulle stanze scoperte):
 ## Intrusi nei corridoi (attacchi di opportunità), stanze con Intrusi o Incendi, Rumori
+var _oriz := 1               # round simulati oltre quello in corso
+var _ms_sim := 0.0           # durata media di una simulazione (ms)
+var modi := {}              # i -> 1 ambizioso / 0 prudente: lo sceglie il pianificatore, turno per turno
+
+## quanto il personaggio i insegue missione e obiettivo (1) o pensa solo a sopravvivere (0)
+func _imp(i: int) -> int:
+	return modi.get(i, opz.get("impegno", 1))
+
+var _cp := {}                # cache dei percorsi per la decisione in corso (la situazione non cambia mentre si decide)
+
 func _percorsi(r, i: int) -> Dictionary:
+	var ck := "%d:%d" % [r.get_instance_id(), i]
+	if _cp.has(ck):
+		return _cp[ck]
+	var d0 := _percorsi_calcola(r, i)
+	_cp[ck] = d0
+	return d0
+
+func _percorsi_calcola(r, i: int) -> Dictionary:
 	var da: String = r.pg[i].pos
 	var c := {da: 0.0}
 	var prec := {da: ""}
@@ -277,7 +295,7 @@ func _fattibilita(r, i: int, o: Dictionary, vivi: Array) -> float:
 	if not passivo and r.condizione_obiettivo(i, o, vivi):
 		return 100.0
 	# impegno: gli obiettivi che chiedono di agire si perseguono davvero (non si ripiega su quelli passivi)
-	if opz.get("impegno", 1) == 1:
+	if _imp(i) == 1:
 		match cnd:
 			"compito":
 				return 80.0 - minf(_costo_compito(r), 20.0)
@@ -385,7 +403,7 @@ func _lavori_cond(r, i: int, c: String, port: Dictionary, esplora_sez: Dictionar
 					else:
 						esplora_sez["C"] = true
 			"regina_morta":
-				if opz.get("impegno", 1) == 1 and r.regina_viva:
+				if _imp(i) == 1 and r.regina_viva:
 					for x in r.intrusi:
 						if x.t != "regina":
 							continue
@@ -461,7 +479,7 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 	if esp == 0 or (esp == 2 and r.round > 6):
 		esplora_sez = {}
 	# la Sezione C è lontana e quasi sempre mortale: per i compiti non ci si va a cercare stanze
-	if opz.get("no_c", 1) == 1 and opz.get("impegno", 1) == 0 and not (opz.get("c_compito", 0) == 1 and str(esplora_sez.get("C", "")) == "c"):
+	if opz.get("no_c", 1) == 1 and _imp(i) == 0 and not (opz.get("c_compito", 0) == 1 and str(esplora_sez.get("C", "")) == "c"):
 		esplora_sez.erase("C")
 	for z in riserva:
 		esplora_sez[z] = true
@@ -680,9 +698,9 @@ func _strategia(r, i: int) -> Dictionary:
 				if j == i or r.pg[j].stato != "attivo":
 					continue
 				var idj: String = ass[j].id
-				if not (idj.begins_with("esplora") or idj.begins_with("giro") or ass[j].get("compito", false) or (opz.get("impegno", 1) == 1 and not idj in ["lsvA", "aa", "spegni", "hib"])):
+				if not (idj.begins_with("esplora") or idj.begins_with("giro") or ass[j].get("compito", false) or (_imp(i) == 1 and not idj in ["lsvA", "aa", "spegni", "hib"])):
 					continue
-				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA and opz.get("impegno", 1) == 0:
+				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA and _imp(i) == 0:
 					continue   # in semicooperativa si scorta solo per il compito o per i lavori di squadra
 				var dj: float = _costo_verso(r, i, r.pg[j].pos)
 				if dj < bd:
@@ -701,7 +719,7 @@ func _strategia(r, i: int) -> Dictionary:
 		var x := lavoro.duplicate()
 		x.motivo = lavoro.id
 		# avanzare insieme: prima di lasciare la stanza si aspetta un compagno libero che faccia da scorta
-		if opz.get("insieme", 1) == 1 and opz.get("impegno", 1) == 1 and x.get("stanza", "") != r.pg[i].pos and not lavoro.id in ["lsvA", "aa", "spegni", "hib"]:
+		if opz.get("insieme", 1) == 1 and _imp(i) == 1 and x.get("stanza", "") != r.pg[i].pos and not lavoro.id in ["lsvA", "aa", "spegni", "hib"]:
 			var chiave_a := "%d:%d" % [i, r.round]
 			if attese.get(chiave_a, 0) < opz.get("attese", 1) and r.intrusi_in(r.pg[i].pos).is_empty():
 				var qui := false
@@ -861,35 +879,81 @@ func _scegli_azione(r, i: int, op: Array):
 	if not r.has_method("clona") or r.pg[i].stato != "attivo":
 		return h
 	var cands: Array = _candidati(r, i, op, h)
+	var modo0: int = _imp(i)
+	cands[0]["modo"] = modo0
+	if opz.get("cambia_modo", 1) == 1 and r.modo != "coop":
+		# la stessa situazione giocata nell'altro modo (prudente invece che ambizioso, o viceversa)
+		var piano0: Dictionary = piano.get(i, {}).duplicate(true)
+		var salva := [incarichi.duplicate(), esplorate.duplicate(), attese.duplicate(), ritorno.duplicate(true), cercate.duplicate(true), ultimo_ritardo]
+		modi[i] = 1 - modo0
+		var h2 = scegli_euristica(r, i, op)
+		var piano2: Dictionary = piano.get(i, {}).duplicate(true)
+		if modi.has(i) and opz.get("impegno", 1) == modo0:
+			modi.erase(i)
+		else:
+			modi[i] = modo0
+		piano[i] = piano0
+		incarichi = salva[0]
+		esplorate = salva[1]
+		attese = salva[2]
+		ritorno = salva[3]
+		cercate = salva[4]
+		ultimo_ritardo = salva[5]
+		_cp.clear()
+		if h2 is Dictionary and h2.get("tipo", "") != "obiettivo" and not _vietata(i, h2):
+			cands.insert(1, {"scelta": h2, "piano": piano2, "k": "modo%d" % (1 - modo0), "modo": 1 - modo0})
 	if cands.size() <= 1:
 		return h
 	statistiche.decisioni += 1
 	var t0 := Time.get_ticks_msec()
-	# confronto a coppie con gli stessi semi (stessa fortuna) contro la scelta euristica:
-	# si cambia solo se un'alternativa è chiaramente migliore
+	# quanto lontano guardare: due round dopo quello in corso se il dispositivo è abbastanza veloce, altrimenti uno
+	_oriz = opz.get("orizzonte", 0)
+	if _oriz <= 0:
+		_oriz = 2 if budget_ms / maxf(_ms_sim, 0.5) >= 90.0 else 1
+	var sim0: int = statistiche.simulazioni
+	# confronto a coppie con gli stessi semi (stessa fortuna) contro la scelta euristica.
+	# Primo giro: tutte le alternative con un seme; poi restano in gara l'euristica, l'altro modo
+	# e le alternative più promettenti, così ognuna riceve abbastanza prove.
 	var valori := {}     # k -> Array di valori, uno per seme
 	var vivi: Array = cands.duplicate()
 	var base: int = randi() % 1000000
 	var giro := 0
+	var tieni: int = opz.get("tieni", 3)
 	while true:
 		var seme: int = base + giro * 7919
-		for c in vivi:
+		for c in vivi.duplicate():
+			if not vivi.has(c):
+				continue
 			var v: float = await _simula(r, i, c, seme)
 			if not valori.has(c.k):
 				valori[c.k] = []
 			valori[c.k].append(v)
 			statistiche.simulazioni += 1
+			if giro == 0 and c == cands[0]:
+				# dispositivo lento (poche simulazioni nel tempo a disposizione): meno alternative, ma provate bene
+				var una: float = maxf(1.0, float(Time.get_ticks_msec() - t0))
+				var possibili: int = int(budget_ms / una)
+				var n_altri: int = clampi(possibili / 5 - 2, 1, 9)
+				var altri0: Array = vivi.filter(func(x): return not (x == cands[0] or x.has("modo")))
+				if altri0.size() > n_altri:
+					vivi = vivi.filter(func(x): return x == cands[0] or x.has("modo")) + altri0.slice(0, n_altri)
+				tieni = mini(tieni, n_altri)
 		giro += 1
 		var t: int = Time.get_ticks_msec() - t0
-		if t > budget_ms or giro >= simulazioni * 6:
+		if t > budget_ms or giro >= simulazioni * 8:
 			break
 		if not r.veloce and Engine.get_main_loop() != null:
 			await Engine.get_main_loop().process_frame   # l'interfaccia resta fluida mentre l'IA pensa
-		# dimezzamento: si tengono l'euristica e le alternative più promettenti
-		if giro >= 2 * simulazioni and giro % simulazioni == 0 and vivi.size() > 2:
-			var altri: Array = vivi.slice(1)
-			altri.sort_custom(func(a, b): return _diff(valori, a.k, cands[0].k).x > _diff(valori, b.k, cands[0].k).x)
-			vivi = [cands[0]] + altri.slice(0, maxi(1, altri.size() / 2))
+		if giro == 1 and vivi.size() > tieni + 2:
+			var fissi: Array = vivi.filter(func(c): return c == cands[0] or c.has("modo"))
+			var altri: Array = vivi.filter(func(c): return not (c == cands[0] or c.has("modo")))
+			altri.sort_custom(func(a, b): return valori[a.k][0] > valori[b.k][0])
+			vivi = fissi + altri.slice(0, tieni)
+	var fatte: int = statistiche.simulazioni - sim0
+	if fatte > 0:
+		# tempo medio di una simulazione a orizzonte 1 (media mobile)
+		var ms: float = float(Time.get_ticks_msec() - t0) / fatte / (1.5 if _oriz >= 2 else 1.0)
+		_ms_sim = ms if _ms_sim <= 0.0 else lerpf(_ms_sim, ms, 0.2)
 	var best = cands[0]
 	var bv := 0.0
 	for c in cands.slice(1):
@@ -897,10 +961,13 @@ func _scegli_azione(r, i: int, op: Array):
 			continue
 		var d: Vector2 = _diff(valori, c.k, cands[0].k)
 		var n: int = mini(valori[c.k].size(), valori[cands[0].k].size())
-		if n < 4:
+		if n < (3 if c.has("modo") else 4):
 			continue
-		# miglioramento medio meno 2 errori standard, oltre una soglia minima
+		# miglioramento medio meno 2 errori standard, oltre una soglia minima;
+		# fra i due modi (ambizioso / prudente) basta un vantaggio più piccolo: sono entrambi piani sensati
 		var prudente: float = d.x - 2.0 * d.y - 60.0
+		if c.has("modo") and c.modo != modo0:
+			prudente = d.x - float(opz.get("modo_se", 10)) / 10.0 * d.y - float(opz.get("modo_soglia", 20))
 		if prudente > bv:
 			bv = prudente
 			best = c
@@ -910,6 +977,9 @@ func _scegli_azione(r, i: int, op: Array):
 			var dd: Vector2 = _diff(valori, best.k, cands[0].k)
 			print("      [PIANO] %s R%d: %s%s -> %s%s  (+%.0f ±%.0f, n=%d)" % [r.pg[i].nome, r.round, cands[0].scelta, cands[0].piano, best.scelta, best.piano, dd.x, dd.y, valori[best.k].size()])
 	piano[i] = best.piano.duplicate(true)
+	if best.has("modo") and best.modo != modo0:
+		modi[i] = best.modo
+		statistiche["modi"] = statistiche.get("modi", 0) + 1
 	return best.scelta
 
 ## differenza media (x) e suo errore standard (y) fra i valori di a e b sugli stessi semi
@@ -985,9 +1055,14 @@ func _simula(r, i: int, c: Dictionary, seme := -1) -> float:
 	ia2.turni = turni.duplicate(true)
 	ia2.incarichi = incarichi.duplicate()
 	ia2.solo_fuga = solo_fuga
+	ia2.modi = modi.duplicate()
+	if c.has("modo"):
+		ia2.modi[i] = c.modo
+	ia2.attese = attese.duplicate()
+	ia2.ritorno = ritorno.duplicate(true)
 	g2.ia = ia2
 	var fatta: bool = await g2.esegui(i, c.scelta)
-	await g2.simula_orizzonte(i, fatta)
+	await g2.simula_orizzonte(i, fatta, _oriz)
 	var v := valuta(g2, i)
 	g2.eff = null   # rompe il riferimento circolare: la copia viene liberata
 	g2.ia = null
@@ -995,6 +1070,7 @@ func _simula(r, i: int, c: Dictionary, seme := -1) -> float:
 
 ## valore della situazione per il personaggio i (e, in parte, per la squadra)
 func valuta(r, i: int) -> float:
+	_cp.clear()
 	var v := 0.0
 	var coop: bool = r.modo == "coop"
 	for q in r.pg:
@@ -1104,6 +1180,7 @@ func _valore_pg(r, q: Dictionary) -> float:
 
 func scegli_euristica(r, i: int, op: Array):
 	var p: Dictionary = r.pg[i]
+	_cp.clear()
 	_r = r
 	_i = i
 	piano[i] = {}
@@ -1769,6 +1846,7 @@ func _stanza_utile(r, i: int) -> bool:
 # =====================================================================
 
 func decidi(r, i: int, tipo: String, dati: Dictionary):
+	_cp.clear()
 	var pi: Dictionary = piano.get(i, {})
 	match tipo:
 		"si_no":
