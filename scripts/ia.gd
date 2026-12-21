@@ -58,9 +58,14 @@ func _percorsi(r, i: int) -> Dictionary:
 			var o: String = r.altro_capo(k, s)
 			if not r.stanze.has(o) or fatti.has(o):
 				continue
-			if r.porta_chiusa(k) or (o == Mappa.IBERNATORIO and not r.hib_scoperto):
+			if o == Mappa.IBERNATORIO and not r.hib_scoperto:
 				continue
-			var costo := 1.0 + 4.5 * mini(r.intrusi_corr(k).size(), 3)
+			var porta_extra := 0.0
+			if r.porta_chiusa(k):
+				if opz.get("porte_apri", 1) == 0 or not _puo_aprire(r, i):
+					continue
+				porta_extra = 3.0
+			var costo := 1.0 + porta_extra + 4.5 * mini(r.intrusi_corr(k).size(), 3)
 			if s == da:
 				costo += uscita
 			if r.corridoi[k].seg:
@@ -270,6 +275,21 @@ func _fattibilita(r, i: int, o: Dictionary, vivi: Array) -> float:
 	var passivo: bool = cnd in ["unico", "no_compito", "nessuno_lander", "preferiti"] or cnd.begins_with("giocatore")
 	if not passivo and r.condizione_obiettivo(i, o, vivi):
 		return 100.0
+	# impegno: gli obiettivi che chiedono di agire si perseguono davvero (non si ripiega su quelli passivi)
+	if opz.get("impegno", 1) == 1:
+		match cnd:
+			"compito":
+				return 80.0 - minf(_costo_compito(r), 20.0)
+			"regina_morta":
+				return 62.0 if r.regina_viva else 0.0
+			"dati_fuori", "dati_lander", "dati_supporto_off", "unico_dati":
+				return 60.0
+			"nido_distrutto":
+				return 55.0
+			"uovo":
+				return 50.0
+			"fuggiti_contam3":
+				return 25.0
 	match cnd:
 		"compito":
 			return 50.0 - 5.0 * _costo_compito(r) + float(opz.get("pref_compito", 20))
@@ -363,6 +383,20 @@ func _lavori_cond(r, i: int, c: String, port: Dictionary, esplora_sez: Dictionar
 						l.append({"id": "uovo", "stanza": s, "uso": "", "prio": 3})
 					else:
 						esplora_sez["C"] = true
+			"regina_morta":
+				if opz.get("impegno", 1) == 1 and r.regina_viva:
+					for x in r.intrusi:
+						if x.t != "regina":
+							continue
+						var dove: String = x.st
+						if dove == "" and x.co != "":
+							# la Regina è in un Corridoio: ci si piazza in una stanza ai suoi capi per sparare la raffica
+							for e in Mappa.estremi(x.co):
+								if r.stanze.has(e):
+									dove = e
+									break
+						if dove != "" and r.stanze.has(dove):
+							l.append({"id": "caccia", "stanza": dove, "uso": "", "prio": 2})
 			"stanze_A", "stanze_B", "stanze_C":
 				esplora_sez[c.substr(7, 1)] = true
 			"no_inesplorati_A":
@@ -426,7 +460,7 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 	if esp == 0 or (esp == 2 and r.round > 6):
 		esplora_sez = {}
 	# la Sezione C è lontana e quasi sempre mortale: per i compiti non ci si va a cercare stanze
-	if opz.get("no_c", 1) == 1 and not (opz.get("c_compito", 0) == 1 and str(esplora_sez.get("C", "")) == "c"):
+	if opz.get("no_c", 1) == 1 and opz.get("impegno", 1) == 0 and not (opz.get("c_compito", 0) == 1 and str(esplora_sez.get("C", "")) == "c"):
 		esplora_sez.erase("C")
 	for z in riserva:
 		esplora_sez[z] = true
@@ -1541,7 +1575,38 @@ func _passa_o_difendi(r, i: int, ok: Dictionary, carte: int) -> Dictionary:
 		return {"id": "sicurezza"}
 	return {"id": "passa"}
 
+## ha un modo per aprire o distruggere una Porta (carte in mano oppure oggetti)
+func _puo_aprire(r, i: int) -> bool:
+	var p: Dictionary = r.pg[i]
+	for c in p.mano:
+		if c.k == "azione" and c.id in ["repairs", "fast_repairs", "demolition"]:
+			return true
+	for o in r.tutti_oggetti(p):
+		if o.id in ["tools", "entrenching_tool"]:
+			return true
+	return false
+
+## apre (o distrugge) la Porta chiusa del Corridoio k
+func _apri_porta(r, i: int, k: String, ok: Dictionary, carte: int) -> Dictionary:
+	var cr = _carta(r, i, ["fast_repairs", "demolition"])
+	if cr < 0 and carte >= 2:
+		cr = _carta(r, i, ["repairs"])
+	if cr >= 0:
+		piano[i] = {"porta": k}
+		return {"tipo": "carta", "carta": cr}
+	for o in r.tutti_oggetti(r.pg[i]):
+		if o.id in ["tools", "entrenching_tool"] and ok.has("oggetto") and r.oggetto_usabile(i, o):
+			piano[i] = {"porta": k, "ogg": o.nome}
+			return {"id": "oggetto"}
+	return {}
+
 func _mossa(ok: Dictionary, carte: int) -> Dictionary:
+	# una Porta chiusa sul percorso: prima la si apre
+	if _r != null and piano.get(_i, {}).has("corr") and _r.corridoi.has(piano[_i].corr) and _r.porta_chiusa(piano[_i].corr):
+		var ap := _apri_porta(_r, _i, piano[_i].corr, ok, carte)
+		if not ap.is_empty():
+			return ap
+		return {"id": "passa"} if ok.has("passa") else {}
 	# carte che fanno muovere senza Rumore o senza attacchi
 	if opz.get("speciali", 1) == 1 and _r != null and piano.get(_i, {}).has("corr"):
 		var sp := _mossa_speciale(_r, _i, ok, carte, piano[_i].corr)

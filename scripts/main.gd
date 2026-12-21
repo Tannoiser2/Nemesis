@@ -153,6 +153,7 @@ var scelte_avvio = []     # [{id, ia}]
 var modo_avvio = "semi"
 var razza_avvio = "base"
 var xyr_avvio = false
+var stile_ia := "ambiziosi"   # compagni IA: ambiziosi (missione e obiettivo) o prudenti
 var compiti_avvio = 0     # cooperativa: numero di Compiti (0 = uno per personaggio, come da regolamento)
 var lista_avvio: VBoxContainer
 
@@ -206,6 +207,16 @@ func crea_avvio() -> void:
 		bc.toggle_mode = true
 		bc.name = "compiti_%d" % n
 		hc.add_child(bc)
+	var hi = HBoxContainer.new()
+	hi.add_theme_constant_override("separation", 10)
+	v.add_child(hi)
+	hi.add_child(etichetta("Compagni IA:", 20))
+	for d in [["ambiziosi", "Ambiziosi: inseguono missione e obiettivo"], ["prudenti", "Prudenti: pensano a sopravvivere"]]:
+		var stile: String = d[0]
+		var bi = bottone(d[1], func(): stile_ia = stile; aggiorna_avvio())
+		bi.toggle_mode = true
+		bi.name = "ia_" + stile
+		hi.add_child(bi)
 	var hr = HBoxContainer.new()
 	hr.add_theme_constant_override("separation", 10)
 	v.add_child(hr)
@@ -254,6 +265,8 @@ func aggiorna_avvio() -> void:
 	(avvio.find_child("razza_base", true, false) as Button).button_pressed = razza_avvio == "base"
 	(avvio.find_child("razza_neo", true, false) as Button).button_pressed = razza_avvio == "neoflesh"
 	(avvio.find_child("xyrian", true, false) as Button).button_pressed = xyr_avvio
+	for st in ["ambiziosi", "prudenti"]:
+		(avvio.find_child("ia_" + st, true, false) as Button).button_pressed = stile_ia == st
 	for n in [0, 1, 2]:
 		(avvio.find_child("compiti_%d" % n, true, false) as Button).button_pressed = compiti_avvio == n
 	(avvio.find_child("riga_compiti", true, false) as Control).visible = modo_avvio == "coop"
@@ -321,6 +334,7 @@ func inizia(seme := -1) -> void:
 		g.eff = null   # libera la partita precedente (riferimento circolare)
 	g = Gioco.new(dati)
 	g.ia = IA.new()
+	g.ia.opz["impegno"] = 1 if stile_ia == "ambiziosi" else 0
 	var op = {"modo": modo_avvio, "razza": razza_avvio, "xyrian": xyr_avvio}
 	if modo_avvio == "coop" and compiti_avvio > 0:
 		op.compiti_coop = mini(compiti_avvio, scelte_avvio.size())
