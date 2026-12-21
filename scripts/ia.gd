@@ -19,6 +19,7 @@ var _r = null               # partita e personaggio della decisione in corso (pe
 var _i := -1
 var turni := {}             # i -> [round, turni giocati nel round]
 var statistiche = {"decisioni": 0, "simulazioni": 0, "cambi": 0}
+var attese := {}            # i:round -> volte che ha aspettato la scorta
 var ritorno := {}           # i -> {da, round}: stanza a cui tornare dopo una sortita
 var ultimo_ritardo := -9    # round dell'ultimo ritardo del Lander (niente ping-pong con chi lo anticipa)
 
@@ -65,7 +66,7 @@ func _percorsi(r, i: int) -> Dictionary:
 				if opz.get("porte_apri", 1) == 0 or not _puo_aprire(r, i):
 					continue
 				porta_extra = 3.0
-			var costo := 1.0 + porta_extra + 4.5 * mini(r.intrusi_corr(k).size(), 3)
+			var costo: float = 1.0 + porta_extra + float(opz.get("peso_corr", 4.5)) * mini(r.intrusi_corr(k).size(), 3)
 			if s == da:
 				costo += uscita
 			if r.corridoi[k].seg:
@@ -679,9 +680,9 @@ func _strategia(r, i: int) -> Dictionary:
 				if j == i or r.pg[j].stato != "attivo":
 					continue
 				var idj: String = ass[j].id
-				if not (idj.begins_with("esplora") or idj == "giro" or ass[j].get("compito", false)):
+				if not (idj.begins_with("esplora") or idj.begins_with("giro") or ass[j].get("compito", false) or (opz.get("impegno", 1) == 1 and not idj in ["lsvA", "aa", "spegni", "hib"])):
 					continue
-				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA:
+				if r.modo != "coop" and not ass[j].get("compito", false) and opz.get("gruppo", 1) == 1 and not idj in SQUADRA and opz.get("impegno", 1) == 0:
 					continue   # in semicooperativa si scorta solo per il compito o per i lavori di squadra
 				var dj: float = _costo_verso(r, i, r.pg[j].pos)
 				if dj < bd:
@@ -699,6 +700,24 @@ func _strategia(r, i: int) -> Dictionary:
 	if not lavoro.is_empty():
 		var x := lavoro.duplicate()
 		x.motivo = lavoro.id
+		# avanzare insieme: prima di lasciare la stanza si aspetta un compagno libero che faccia da scorta
+		if opz.get("insieme", 1) == 1 and opz.get("impegno", 1) == 1 and x.get("stanza", "") != r.pg[i].pos and not lavoro.id in ["lsvA", "aa", "spegni", "hib"]:
+			var chiave_a := "%d:%d" % [i, r.round]
+			if attese.get(chiave_a, 0) < opz.get("attese", 1) and r.intrusi_in(r.pg[i].pos).is_empty():
+				var qui := false
+				var vicino := false
+				for q in r.pg:
+					if q.i == i or q.stato != "attivo" or not q.ia or ass.has(q.i):
+						continue
+					if r.stato_salute(q) != "sano" or q.larva:
+						continue
+					if q.pos == r.pg[i].pos:
+						qui = true
+					elif _costo_verso(r, q.i, r.pg[i].pos) < 6.0:
+						vicino = true
+				if vicino and not qui:
+					attese[chiave_a] = attese.get(chiave_a, 0) + 1
+					return {"stanza": r.pg[i].pos, "attendi": true, "c": 0.0, "motivo": "aspetta_scorta"}
 		return x
 	# niente da fare e nessuna via di fuga: esplorare verso la Sezione C (Navetta, Ibernatorio)
 	if not _lander_possibile(r) and opz.get("abbattuto", 0) == 2:
@@ -1452,7 +1471,7 @@ func scegli_euristica(r, i: int, op: Array):
 					if (str(st.get("motivo", "")).begins_with("esplora") or (str(st.get("motivo", "")).begins_with("giro") and opz.get("giro_torna", 1) == 1)) and _azioni_round(r, i) % 2 == 0:
 						ritorno[i] = {"da": s, "round": r.round}
 				return _mossa(ok, carte)
-			if st.get("attendi", false) and (r.lander != "atterrato" or st.get("motivo", "") in ["scorta", "segue", "fortino"]):
+			if st.get("attendi", false) and (r.lander != "atterrato" or st.get("motivo", "") in ["scorta", "segue", "fortino", "aspetta_scorta"]):
 				# aspettare il Lander al riparo
 				var vuoti: int = p.cintura.filter(func(g): return g == null).size()
 				var poca_aria: bool = not r.supporto_attivo(Mappa.sezione(s)) and r.conta_gettoni(p, "O") < 2

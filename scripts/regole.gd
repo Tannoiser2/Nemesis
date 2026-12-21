@@ -1805,6 +1805,8 @@ func muovi(i: int, k: String, op := {}) -> void:
 	movimento_dest = dest
 	if not op.get("no_opportunita", false):
 		var att = intrusi_in(da) + intrusi_corr(k)
+		if OS.has_environment("DIAG_OPP") and not att.is_empty():
+			print("DIAGOPP stanza=%d corr=%d ia=%s salute=%d" % [intrusi_in(da).size(), intrusi_corr(k).size(), str(pg[i].ia), pg[i].salute])
 		att.sort_custom(func(a, b): return GRANDEZZA[a.t] > GRANDEZZA[b.t])
 		var prev: int = op.get("previeni", 0)
 		var n = 0
