@@ -1484,6 +1484,19 @@ func _scegli_eur(r, i: int, op: Array):
 			if dove0 != "":
 				piano[i] = {"corr": dove0}
 				return _mossa(ok, carte)
+		# dalla Regina ci si allontana (i giocatori veri lo fanno una volta su quattro, e sempre se feriti)
+		var vr: int = opz.get("via_regina", 0)
+		if regina_qui and vr > 0 and ok.has("muovi") and (vr == 1 or r.stato_salute(p) != "sano" or not p.ferite.is_empty() or (vr == 3 and r.stanze[s].sic < 1)):
+			var dq = _via_di_fuga(r, i)
+			if dq != "":
+				piano[i] = {"corr": dq}
+				return _mossa(ok, carte)
+		# non si combatte dentro un incendio
+		if r.stanze[s].fuoco and opz.get("via_fuoco", 0) == 1 and ok.has("muovi") and nem.size() <= opz.get("via_fuoco_n", 1):
+			var df = _via_di_fuga(r, i)
+			if df != "":
+				piano[i] = {"corr": df}
+				return _mossa(ok, carte)
 		if ok.has("sparo"):
 			return {"id": "sparo"}
 		var c = _carta(r, i, ["weak_spots", "hippocratic_oath", "forcing_fire", "taking_aim", "fast_reload"])
