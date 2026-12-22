@@ -610,11 +610,11 @@ def testo_movimento(c):
         t = 'Tutti gli Intrusi nelle Stanze si muovono.'
     return t
 
-def carta_evento(nome, arr, c):
+def carta_evento(nome, arr, c, tit_max=0.25, corpo_min=0.45):
     H, W = arr.shape[:2]
     linee, lab = linee_testo(arr)
-    alte = [L for L in linee if L['box'][3] < 0.25 * H and L['col'] == 'bianco']
-    corpo = [L for L in linee if L['box'][1] > 0.45 * H]
+    alte = [L for L in linee if L['box'][3] < tit_max * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if L['box'][1] > corpo_min * H]
     if not alte:
         mt = maschera(arr, (0.2 * W, 0.06 * H, 0.8 * W, 0.18 * H), 'bianco', 190)
         bt = bbox(mt)
@@ -631,7 +631,10 @@ def carta_evento(nome, arr, c):
     img = Image.fromarray(arr)
     tb = tit['box']
     scrivi(img, (0.12 * W, tb[1] - 6, 0.88 * W, tb[3] + 6), c['nome'], int(tit['h'] * 1.35), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.0)
+    if len(gs) > 3 and nome.startswith('sang_'):
+        gs = [gs[0], sum(gs[1:-1], []), gs[-1]]
     if len(gs) != 3:
+        print('  evento: gruppi', nome, len(gs))
         # disposizione inattesa: tutto il testo nella zona del corpo
         cb = unisci([L['box'] for L in corpo])
         scrivi(img, (0.08 * W, cb[1], 0.92 * W, cb[3]), '\n'.join(t for t in testi if t), 24, 10, (240, 240, 240))
@@ -1117,7 +1120,220 @@ def carta_xyr(nome, arr, c):
     return {'attivazioni': xyr_attivazione, 'esplorazione': xyr_esplorazione, 'eventi': xyr_evento, 'stati': xyr_stato}[k](nome, arr, c)
 
 RUOTATE = {'supporto_11', 'supporto_12', 'supporto_22'}
+# ---------------------------------------------------------------- Sangrevores
+
+EFF_SANG = dict(EFFETTI)
+EFF_SANG.update({
+    's_infez': 'Prendi 1 Infezione.', 's_infez2': 'Prendi 2 Infezioni.',
+    's_infez_riserva': 'Prendi 1 Infezione. Rimetti lo Spettro nella riserva.',
+    's_perdi2_sangue': 'Perdi 2 Salute e prendi 1 Sangue contaminato.',
+    's_sangue_infez': 'Prendi 1 Sangue contaminato e 1 Infezione.',
+    's_sangue_infez_riserva': 'Prendi 1 Sangue contaminato e 1 Infezione. Rimetti lo Spettro nella riserva.',
+    's_dono_re': 'Pesca 2 Sangue contaminato e tienine 1. Prendi 2 Infezioni.',
+    's_sangue_o_2': 'Scarta 1 Sangue contaminato oppure perdi 2 Salute.',
+    's_morso_infez': 'Se sei Ferito gravemente, muori. Altrimenti prendi 1 Ferita grave e 1 Infezione.',
+    's_morso': 'Se sei Ferito gravemente, muori. Altrimenti prendi 1 Ferita grave.',
+    's_morso_riserva': 'Se sei Ferito gravemente, muori. Altrimenti prendi 1 Ferita grave. Rimetti lo Spettro nella riserva.',
+    's_sete': 'Perdi 1 Salute. Se non sei Sano e senza Ferite gravi, prendi 1 Ferita grave.',
+    's_perdi1_riserva': 'Perdi 1 Salute. Rimetti il Ghoul nella riserva.',
+    'mancato': 'Non succede nulla. Rimescola il mazzo degli Attacchi.',
+})
+EFF_OMBRA = {'perdi1': 'Perdi 1 Salute.', 'pericolo': 'Risolvi un Pericolo.', 'ferita': 'Prendi 1 Ferita grave.',
+    'onda_stanza': 'Metti 1 Ghoul in ogni Corridoio con Ombre adiacente alla tua Stanza.',
+    'onda_sezione': 'Metti 1 Ghoul in ogni Corridoio con Ombre della tua Sezione.',
+    'onda_tutto': 'Metti 1 Ghoul in ogni Corridoio con Ombre della Struttura.',
+    'sviluppo': 'Risolvi uno Sviluppo della sacca.', 'carta_o_oss': 'Scarta 1 carta Azione o spendi 1 Ossigeno.',
+    'ogg_o_1': 'Scarta 1 Oggetto o perdi 1 Salute.', 'colpo_adiacenti': 'Infliggi 1 Colpo in ogni Corridoio adiacente.',
+    'porta': 'Apri o chiudi 1 Porta nella Struttura.', 'gettone': 'Prendi 1 Equipaggiamento tattico a scelta.',
+    'pesca1': 'Pesca 1 carta Azione.', 'infez': 'Prendi 1 Infezione.', 'rimescola': 'Rimescola il mazzo Ombra.'}
+
+def testo_ombra(lst):
+    out = []
+    for e in lst:
+        if e.startswith('ghoul'):
+            out.append('Metti %s Ghoul nel Corridoio.' % e[5:])
+        else:
+            out.append(EFF_OMBRA.get(e, ''))
+    return ' '.join(out)
+
+def sang_attacco(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.22 * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if L['box'][1] > 0.48 * H and L['box'][0] > 0.27 * W and L['col'] == 'bianco']
+    if not alte or not corpo:
+        print('  attacco non riconosciuto', nome); return None
+    tit = max(alte, key=lambda L: L['h'])
+    seq = [c['adulto'], c['drone'], c['regina']]
+    if len(set(seq)) == 1:
+        corpo = [L for L in linee if L['box'][1] > 0.6 * H]
+        cb = unisci([L['box'] for L in corpo])
+        arr = cancella_zone(arr, lab, [tit] + corpo, [(0.05 * W, cb[1] - 6, 0.95 * W, cb[3] + 6)], 100)
+        img = Image.fromarray(arr)
+        tb = tit['box']
+        scrivi(img, (0.12 * W, tb[1] - 6, 0.88 * W, tb[3] + 6), c['nome'], int(tit['h'] * 1.3), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.0)
+        scrivi(img, (0.1 * W, cb[1] - 30, 0.9 * W, cb[3] + 30), EFF_SANG.get(seq[0], ''), 26, 10, (242, 242, 242), 'Medium', interl=1.1)
+        return img
+    gs = gruppi(corpo, 0.035 * H)
+    if len(gs) != 3:
+        seq2 = []
+        for e in seq:
+            if not seq2 or seq2[-1] != e:
+                seq2.append(e)
+        seq = seq2
+    zone = [(0.28 * W, g[0]['box'][1] - 4, 0.985 * W, max(L['box'][3] for L in g) + 4) for g in gs]
+    arr = cancella_zone(arr, lab, [tit] + corpo, zone, 110)
+    img = Image.fromarray(arr)
+    tb = tit['box']
+    scrivi(img, (0.12 * W, tb[1] - 6, 0.88 * W, tb[3] + 6), c['nome'], int(tit['h'] * 1.3), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.0)
+    if len(gs) != len(seq):
+        print('  righe attacco', nome, len(gs), len(seq))
+        gs = [corpo]; seq = [' '.join(EFF_SANG.get(e, '') for e in seq)]
+        testi = seq
+    else:
+        testi = [EFF_SANG.get(e, '') for e in seq]
+    for i, (g, t) in enumerate(zip(gs, testi)):
+        gb = unisci([L['box'] for L in g])
+        sopra = gs[i - 1][-1]['box'][3] if i > 0 else gb[1] - 30
+        sotto = gs[i + 1][0]['box'][1] if i < len(gs) - 1 else H - 6
+        y0 = max(gb[1] - 26, (sopra + gb[1]) / 2 + 3)
+        y1 = min(gb[3] + 26, (gb[3] + sotto) / 2 - 3)
+        scrivi(img, (0.3 * W, y0, 0.975 * W, y1), t, 24, 10, (242, 242, 242), 'Medium', interl=1.1)
+    return img
+
+def sang_ombra(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.2 * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if L['box'][1] > 0.55 * H and L['box'][0] > 0.22 * W]
+    if not alte or not corpo:
+        print('  ombra non riconosciuta', nome); return None
+    tit = max(alte, key=lambda L: L['h'])
+    gs = gruppi(corpo, 0.035 * H)
+    if len(gs) == 3:
+        fondo = [L for L in linee if L not in corpo and L['box'][1] > max(x['box'][3] for x in corpo) and L['box'][2] - L['box'][0] > 0.3 * W]
+        if fondo:
+            gs.append(fondo); corpo = corpo + fondo
+    testi = [testo_ombra(e) for e in c['e']]
+    extra = testo_ombra(c.get('sempre', []))
+    if c.get('rimuovi'):
+        extra = (extra + ' Rimuovi questa carta dal gioco.').strip()
+    if len(gs) == 4:
+        testi.append(extra)
+    elif len(gs) == 3 and extra:
+        testi[2] += ' ' + extra
+    elif len(gs) != 3:
+        print('  righe ombra', nome, len(gs))
+        testi = ['  '.join('%d: %s' % (i + 1, t) for i, t in enumerate(testi)) + ' ' + extra]; gs = [corpo]
+    zone = [(0.23 * W if i < 3 else 0.06 * W, g[0]['box'][1] - 4, 0.985 * W, max(L['box'][3] for L in g) + 4) for i, g in enumerate(gs)]
+    arr = cancella_zone(arr, lab, [tit] + corpo, zone, 110)
+    img = Image.fromarray(arr)
+    tb = tit['box']
+    scrivi(img, (0.08 * W, tb[1] - 8, 0.92 * W, tb[3] + 8), c['nome'], int(tit['h'] * 1.25), 11, (246, 246, 246), 'SemiBold', maiuscolo=True, interl=1.0)
+    for i, (g, t) in enumerate(zip(gs, testi)):
+        gb = unisci([L['box'] for L in g])
+        sopra = gs[i - 1][-1]['box'][3] if i > 0 else gb[1] - 30
+        sotto = gs[i + 1][0]['box'][1] if i < len(gs) - 1 else H - 6
+        y0 = max(gb[1] - 26, (sopra + gb[1]) / 2 + 3)
+        y1 = min(gb[3] + 26, (gb[3] + sotto) / 2 - 3)
+        x0 = 0.26 * W if not (len(gs) == 4 and i == 3) else 0.08 * W
+        scrivi(img, (x0, y0, 0.965 * W, y1), t, 23, 10, (242, 242, 242), 'Medium', interl=1.1)
+    return img
+
+def sang_infezione(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.19 * H]
+    medie = [L for L in linee if 0.45 * H < L['box'][1] < 0.72 * H and L['col'] == 'bianco']
+    if not medie:
+        print('  infezione non riconosciuta', nome); return None
+    tit = max(medie, key=lambda L: L['h'])
+    sotto = [L for L in linee if L['box'][1] > tit['box'][3] + 2]
+    zone = []
+    if alte:
+        ab = unisci([L['box'] for L in alte]); zone.append((0.06 * W, ab[1] - 3, 0.94 * W, ab[3] + 3))
+    if sotto:
+        sb = unisci([L['box'] for L in sotto]); zone.append((0.04 * W, tit['box'][3] + 22, 0.96 * W, min(H - 10, sb[3] + 4)))
+    # il motto in rosso sotto il titolo sparisce: lo si copre scurendo la zona
+    arr = cancella_zone(arr, lab, alte + [tit] + sotto, zone, 95)
+    y_s = int(tit['box'][3] + 26)
+    arr[y_s:int(0.975 * H), int(0.03 * W):int(0.97 * W)] = (arr[y_s:int(0.975 * H), int(0.03 * W):int(0.97 * W)] * 0.55).astype(arr.dtype)
+    img = Image.fromarray(arr)
+    if alte:
+        scrivi(img, (0.08 * W, ab[1] - 8, 0.92 * W, ab[3] + 8), 'Quando Passi: puoi perdere 1 Salute per scartare tutte le Infezioni che hai in mano.', 26, 10, (246, 246, 246), 'SemiBold', interl=1.1)
+    tb = tit['box']
+    scrivi(img, (0.17 * W, tb[1] - 8, 0.83 * W, tb[3] + 8), c['nome'], int(tit['h'] * 1.2), 11, (250, 250, 250), 'Bold', maiuscolo=True, interl=0.95)
+    scrivi(img, (0.07 * W, tb[3] + 34, 0.93 * W, 0.965 * H), c.get('testo', '') + '\nPoi rimetti questa carta nel mazzo Infezioni.', 27, 10, (244, 244, 244), 'Medium', interl=1.12)
+    return img
+
+def sang_sangue(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    alte = [L for L in linee if L['box'][3] < 0.11 * H and L['col'] == 'bianco']
+    corpo = [L for L in linee if 0.6 * H < L['box'][1] < 0.885 * H]
+    piede = [L for L in linee if L['box'][1] >= 0.885 * H]
+    if not alte or not corpo:
+        print('  sangue non riconosciuto', nome); return None
+    tit = max(alte, key=lambda L: L['h'])
+    motto = [L for L in linee if tit['box'][3] < L['box'][1] < 0.3 * H]
+    cb = unisci([L['box'] for L in corpo])
+    zone = [(0.04 * W, cb[1] - 4, 0.96 * W, cb[3] + 4)]
+    if piede:
+        pb = unisci([L['box'] for L in piede]); zone.append((0.1 * W, pb[1] - 3, 0.9 * W, pb[3] + 3))
+    arr = cancella_zone(arr, lab, [tit] + corpo + piede, zone, 105)
+    y0, y1 = int(tit['box'][3] + 10), int(0.215 * H)
+    fascia = cv2.GaussianBlur(arr[y0:y1], (0, 0), 16).astype(float)
+    sf = np.minimum(1.0, np.minimum(np.arange(y1 - y0), np.arange(y1 - y0)[::-1]) / 14.0)[:, None, None]
+    arr[y0:y1] = (arr[y0:y1] * (1 - sf) + fascia * 0.75 * sf).astype(arr.dtype)
+    img = Image.fromarray(arr)
+    tb = tit['box']
+    scrivi(img, (0.06 * W, tb[1] - 8, 0.94 * W, tb[3] + 8), c['nome'], int(tit['h'] * 1.25), 11, (250, 250, 250), 'SemiBold', maiuscolo=True, interl=0.95)
+    scrivi(img, (0.07 * W, cb[1] - 16, 0.93 * W, cb[3] + 12), 'Azione (scarta 1 carta), una volta per Round:\n' + c.get('testo', ''), 26, 10, (244, 244, 244), 'Medium', interl=1.12)
+    if piede:
+        scrivi(img, (0.1 * W, pb[1] - 6, 0.9 * W, pb[3] + 6), 'SANGUE CONTAMINATO', int((pb[3] - pb[1]) * 1.15), 10, (250, 250, 250), 'Bold', interl=1.0)
+    return img
+
+def sang_re(nome, arr, c):
+    H, W = arr.shape[:2]
+    linee, lab = linee_testo(arr)
+    sopra = [L for L in linee if L['box'][3] < 0.2 * H]
+    agg = [L for L in linee if 0.4 * H < L['box'][1] < 0.6 * H]
+    corpo = [L for L in linee if L['box'][1] > 0.62 * H]
+    zone = []
+    for g in (sopra, agg):
+        if g:
+            b = unisci([x['box'] for x in g]); zone.append((b[0] - 14, b[1] - 16, b[2] + 14, b[3] + 12))
+    if corpo:
+        cb = unisci([L['box'] for L in corpo]); zone.append((0.04 * W, cb[1] - 6, 0.96 * W, cb[3] + 6))
+    arr = cancella_zone(arr, lab, sopra + agg + corpo, zone, 100)
+    img = Image.fromarray(arr)
+    for L, t in ((sopra, 'Scarta'), (agg, 'carte in più.')):
+        if L:
+            b = unisci([x['box'] for x in L]); cx = (b[0] + b[2]) / 2
+            scrivi(img, (cx - 0.25 * W, b[1] - 6, cx + 0.25 * W, b[3] + 6), t, int(L[0]['h'] * 1.45), 10, (246, 246, 246), 'Medium', interl=1.0)
+    if corpo:
+        scrivi(img, (0.08 * W, cb[1] - 14, 0.92 * W, cb[3] + 14), c.get('testo', ''), 34, 10, (240, 240, 240), 'Medium')
+    return img
+
+def carta_sang(nome, arr, c):
+    if nome.startswith('sang_attacco'):
+        return sang_attacco(nome, arr, c)
+    if nome.startswith('sang_evento'):
+        return carta_evento(nome, arr, c, 0.14, 0.4 if nome == 'sang_evento_03' else 0.45)
+    if nome.startswith('sang_re_'):
+        return sang_re(nome, arr, c)
+    if nome.startswith('sang_esplorazione'):
+        return carta_esplorazione(nome, arr, c)
+    if nome.startswith('sang_ombra'):
+        return sang_ombra(nome, arr, c)
+    if nome.startswith('sang_infezione'):
+        return sang_infezione(nome, arr, c)
+    if nome.startswith('sang_sangue'):
+        return sang_sangue(nome, arr, c)
+    return None
+
 TIPI = [
+    (re.compile(r'^sang_'), carta_sang),
     (re.compile(r'^xyr_'), carta_xyr),
     (re.compile(r'^neo_'), carta_neo),
     (re.compile(r'^azioni_|^contr_[a-z_]+_\d+$'), carta_azione),
