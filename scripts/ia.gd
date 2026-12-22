@@ -483,12 +483,27 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 		esplora_sez.erase("C")
 	for z in riserva:
 		esplora_sez[z] = true
+	# come i giocatori veri: le uscite si vanno a cercare (Navetta in Sezione C, Ibernatorio dal Controllo C)
+	var cv: int = opz.get("cerca_vie", 0)
+	if cv > 0 and r.round >= cv and r.round <= opz.get("cerca_vie_fino", 7) and _stanza_def(r, "escape_shuttle") == "" and not r.hib_attivo:
+		var pv: Dictionary = r.pg[i]
+		if r.stato_salute(pv) != "pesante" and pv.ferite.size() < 2 and not pv.larva:
+			if _tutte_scoperte(r, "B") or opz.get("cerca_vie_b", 1) == 0:
+				esplora_sez["C"] = true
+			else:
+				esplora_sez["B"] = true
+				esplora_sez["C"] = true
 	# senza lavori per l'obiettivo, nei primi round si esplora comunque (oggetti, stanze utili)
-	if esplora_sez.is_empty() and not solo_fuga and r.round <= opz.get("giro", 3) and r.modo != "coop":
+	if esplora_sez.is_empty() and not solo_fuga and r.round <= opz.get("giro", 0) and r.modo != "coop":
 		var pz: Dictionary = r.pg[i]
 		var gia: int = esplorate.get("%d:%d" % [i, r.round], 0)
 		var carte_ok: bool = r.carte_pagabili(pz).size() >= opz.get("giro_carte", 4)
-		if r.stato_salute(pz) == "sano" and pz.ferite.is_empty() and not pz.larva and gia < opz.get("giro_n", 1) and carte_ok:
+		var giro_n: int = opz.get("giro_n", 1)
+		# il primo round è il più tranquillo (niente Regina nella sacca): i giocatori veri lo usano per esplorare
+		if r.round <= opz.get("r1_fino", 1) and opz.get("r1_n", 0) > 0:
+			giro_n = opz.get("r1_n", 0)
+			carte_ok = r.carte_pagabili(pz).size() >= opz.get("r1_carte", 2)
+		if r.stato_salute(pz) == "sano" and pz.ferite.is_empty() and not pz.larva and gia < giro_n and carte_ok:
 			for z in ["A", "B"]:
 				var e0 := _esplorazione_sez(r, i, z)
 				if not e0.is_empty():
@@ -1458,7 +1473,7 @@ func _scegli_eur(r, i: int, op: Array):
 			troppi = false
 		# lontano dal rifugio non si resta a fare corpo a corpo con la Regina o con troppi Intrusi
 		var fuori: bool = s != Mappa.ATTERRAGGIO and r.stanze[s].sic < 2
-		var fg: int = opz.get("fuggi", 4)
+		var fg: int = opz.get("fuggi", 0)
 		if fg == 4 and fuori and ok.has("muovi") and (troppi or (regina_qui and not arma_pronta) or (not arma_pronta and not nem.all(func(x): return x.t in ["larva", "adulto"]))):
 			var dove4 = _via_di_fuga(r, i)
 			if dove4 != "":
@@ -1485,15 +1500,15 @@ func _scegli_eur(r, i: int, op: Array):
 		var solo_piccoli = nemici.all(func(x): return x.t in ["larva", "adulto"])
 		if ok.has("corpo") and solo_piccoli and nemici.size() == 1 and r.stato_salute(p) == "sano":
 			return {"id": "corpo"}
-		if ok.has("muovi") and opz.get("fuggi", 4) != 0 and (opz.get("fuggi", 4) != 4 or fuori):
+		if ok.has("muovi") and opz.get("fuggi", 0) != 0 and (opz.get("fuggi", 0) != 4 or fuori):
 			var dove = _via_di_fuga(r, i)
 			if dove != "":
 				piano[i] = {"corr": dove}
 				return _mossa(ok, carte)
-		if ok.has("corpo") and (opz.get("corpo_solo_piccoli", 1) == 0 or solo_piccoli):
+		if ok.has("corpo") and (opz.get("corpo_solo_piccoli", 0) == 0 or solo_piccoli):
 			return {"id": "corpo"}
 		# niente corpo a corpo con Regina e Droni: ci si sgancia, se c'è una via libera
-		if ok.has("muovi") and opz.get("corpo_solo_piccoli", 1) == 1:
+		if ok.has("muovi") and opz.get("corpo_solo_piccoli", 0) == 1:
 			var dove9 = _via_di_fuga(r, i)
 			if dove9 != "":
 				piano[i] = {"corr": dove9}
@@ -2189,7 +2204,7 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 				return -1
 			if t.begins_with("Cintura tattica: scegli"):
 				var n = int(t.substr(t.find("segnalino ") + 10, 1))
-				var cint: String = ["OMKO", "MMOK", "MMMO", "MOOK", "MMOO", "MGOK", "MMGO", "MGGO", "GGOO", "MMMM", "MMGG"][int(opz.get("cintura", 8))]
+				var cint: String = ["OMKO", "MMOK", "MMMO", "MOOK", "MMOO", "MGOK", "MMGO", "MGGO", "GGOO", "MMMM", "MMGG", "GGOK", "GOOK", "GGKK", "GOKK"][int(opz.get("cintura", 8))]
 				return cint[n - 1]
 			if t.begins_with("Quale segnalino prendi"):
 				var p: Dictionary = r.pg[i]
