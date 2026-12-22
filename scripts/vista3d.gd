@@ -201,7 +201,7 @@ func _firma_struttura() -> String:
 		parti.append([s, st.def, st.fuoco, st.guasto, st.sic])
 	for k in r.corridoi:
 		var c: Dictionary = r.corridoi[k]
-		parti.append([k, c.porta, c.rinf, c.seg])
+		parti.append([k, c.porta, c.rinf, c.seg, c.get("ombre", 0)])
 	return str(parti)
 
 func _costruisci_struttura() -> void:
@@ -403,7 +403,21 @@ func _corridoio(k: String) -> void:
 		nodo.add_child(tg)
 		scritta("0", m + Vector3(0, 0.035, 0), 64, Color(0.05, 0.05, 0.05), nodo).outline_size = 0
 	# segnalino Rumore
-	if c.seg:
+	if c.seg and int(c.get("ombre", 0)) > 0:
+		# Sangrevores: da 1 a 3 Ombre, piramidi scure dal bordo rosso sangue
+		var no: int = c.ombre
+		for j in no:
+			var so := MeshInstance3D.new()
+			var po := CylinderMesh.new()
+			po.top_radius = 0.0
+			po.bottom_radius = 0.13
+			po.height = 0.2
+			po.radial_segments = 4
+			so.mesh = po
+			so.position = m + lat * meta * 0.6 + dirv * (float(j) - float(no - 1) * 0.5) * 0.3 + Vector3(0, 0.1, 0)
+			so.material_override = mat(Color(0.28, 0.02, 0.05), 0.9, 0.2, 0.5)
+			nodo.add_child(so)
+	elif c.seg:
 		var sg := MeshInstance3D.new()
 		var pr := CylinderMesh.new()
 		pr.top_radius = 0.0
@@ -586,6 +600,43 @@ func _sagoma_xyr(x: Dictionary, p: Vector3, sc: float) -> void:
 	if x.colpi > 0:
 		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
 
+## Intruso Sangrevore: sagoma di cartone sulla sua basetta, ferma (non si gira verso la telecamera)
+func _sagoma_sang(x: Dictionary, p: Vector3, sc: float) -> void:
+	var nome: String = "sang_fig_" + x.t + ("2" if x.t == "adulto" and x.id % 2 == 1 else "")
+	var t: Texture2D = tex("res://assets/segnalini/%s.webp" % nome)
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = sin(float(x.id) * 2.1) * 0.35
+	pedine.add_child(n)
+	var larg: float = {"adulto": 0.44, "drone": 0.4, "regina": 0.95}.get(x.t, 0.44) * sc
+	if t:
+		var q := QuadMesh.new()
+		var asp: float = float(t.get_height()) / float(t.get_width())
+		q.size = Vector2(larg, larg * asp)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position.y = larg * asp * 0.5 + 0.02
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = t
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 0.7
+		m.albedo_color = Color(0.9, 0.9, 0.9)
+		mi.material_override = m
+		n.add_child(mi)
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.18 * sc * (1.7 if x.t == "regina" else 1.0)
+	bm.bottom_radius = bm.top_radius
+	bm.height = 0.03
+	var ba := MeshInstance3D.new()
+	ba.mesh = bm
+	ba.position.y = 0.015
+	ba.material_override = mat(Color(0.8, 0.1, 0.12), 0.8, 0.3, 0.5)
+	n.add_child(ba)
+	if x.colpi > 0:
+		scritta("%d" % x.colpi, p + Vector3(0.18, 0.06, 0.16), 56, Color(1.0, 0.3, 0.3), pedine)
+
 ## Intruso Neoflesh: sagoma di cartone sulla sua basetta, ferma (non si gira verso la telecamera)
 func _sagoma_neo(x: Dictionary, p: Vector3, sc: float) -> void:
 	var t: Texture2D = tex("res://assets/segnalini/neo_fig_%s.webp" % FIG_NEO.get(x.tipo, "slasher"))
@@ -629,6 +680,9 @@ func _intruso(x: Dictionary, p: Vector3, sc: float) -> void:
 		return
 	if x.has("tipo"):
 		_sagoma_neo(x, p, sc)
+		return
+	if r.sang():
+		_sagoma_sang(x, p, sc)
 		return
 	var mesh: Mesh = _modello(x.t)
 	var n := Node3D.new()

@@ -329,6 +329,23 @@ func pesca_da(mazzo: String):
 #  Geometria della partita
 # =====================================================================
 
+## (espansione Sangrevores: ridefinite in sangrevori.gd)
+func sang() -> bool:
+	return false
+
+func schiusa_finale_sang(_p: Dictionary) -> bool:
+	return true
+
+## segnalini Rumore (espansione Sangrevores: diventano Ombre, ridefinite in sangrevori.gd)
+func metti_rumore(k: String) -> void:
+	corridoi[k].seg = true
+
+func togli_rumore(k: String) -> void:
+	corridoi[k].seg = false
+
+func segna_esplorazione(k: String, _carta: Dictionary, _d: String) -> void:
+	corridoi[k].seg = true
+
 func piazza_corridoio(da: String, verso: String) -> String:
 	var k = Mappa.chiave_corr(da, verso)
 	if corridoi.has(k) or pila_corridoi.is_empty():
@@ -1735,7 +1752,7 @@ func esplora(i: int, k: String, da: String, cauto: bool, con_ingresso := true, m
 			nuovi[d] = kk
 	for d in carta.rumore:
 		if nuovi.has(d):
-			corridoi[nuovi[d]].seg = true
+			segna_esplorazione(nuovi[d], carta, d)
 	for t in carta.stanza:
 		if t == "guasto":
 			metti_guasto(s)
@@ -1892,6 +1909,10 @@ func calcola_esito() -> Dictionary:
 	# procedure finali
 	for i in vivi.duplicate():
 		var p: Dictionary = pg[i]
+		if sang():
+			if not schiusa_finale_sang(p):
+				vivi.erase(i)
+			continue
 		if not p.larva:
 			var tutte: Array = p.mazzo + p.scarti + p.mano
 			for c in tutte:
@@ -1942,7 +1963,7 @@ func calcola_esito() -> Dictionary:
 const VARS_VISTA := ["modo", "round", "lander_round", "lander", "auto_round", "auto_rimossa", "aa", "aa_rimossi",
 	"supporto", "supporto_rimosso", "hib_attivo", "hib_scoperto", "reattore_spento", "distrutta", "stanze", "corridoi",
 	"intrusi", "regina_viva", "regina_colpi", "uova", "nido_distrutto", "robot", "obiettivo_track", "compiti",
-	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti", "uav", "lander_stanza"]
+	"primo", "corrente", "fase", "uova_fuori", "dati_fuori", "finita_partita", "esito", "limiti", "uav", "lander_stanza", "razza"]
 
 ## fotografia dello stato che serve per disegnare il tavolo (senza i mazzi nascosti)
 func stato_vista() -> Dictionary:

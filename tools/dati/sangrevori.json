@@ -1,0 +1,1281 @@
+{
+ "attacchi": [
+  {
+   "img": "sang_attacco_00",
+   "nome": "Il marchio del Re",
+   "adulto": "s_infez",
+   "drone": "perdi2",
+   "regina": "s_perdi2_sangue"
+  },
+  {
+   "img": "sang_attacco_01",
+   "nome": "Il marchio del Re",
+   "adulto": "s_infez",
+   "drone": "perdi2",
+   "regina": "s_perdi2_sangue"
+  },
+  {
+   "img": "sang_attacco_02",
+   "nome": "Il marchio del Re",
+   "adulto": "s_infez",
+   "drone": "perdi2",
+   "regina": "s_perdi2_sangue"
+  },
+  {
+   "img": "sang_attacco_03",
+   "nome": "Il marchio del Re",
+   "adulto": "s_infez",
+   "drone": "perdi2",
+   "regina": "s_perdi2_sangue"
+  },
+  {
+   "img": "sang_attacco_04",
+   "nome": "Il dono",
+   "adulto": "s_infez",
+   "drone": "s_sangue_infez",
+   "regina": "s_dono_re"
+  },
+  {
+   "img": "sang_attacco_05",
+   "nome": "Presa alla testa",
+   "adulto": "s_sangue_o_2",
+   "drone": "s_sangue_o_2",
+   "regina": "s_morso_infez"
+  },
+  {
+   "img": "sang_attacco_06",
+   "nome": "Presa alla testa",
+   "adulto": "s_sangue_o_2",
+   "drone": "s_sangue_o_2",
+   "regina": "s_morso_infez"
+  },
+  {
+   "img": "sang_attacco_07",
+   "nome": "Presa alla testa",
+   "adulto": "s_sangue_o_2",
+   "drone": "s_sangue_o_2",
+   "regina": "s_morso_infez"
+  },
+  {
+   "img": "sang_attacco_08",
+   "nome": "Presa alla testa",
+   "adulto": "s_sangue_o_2",
+   "drone": "s_sangue_o_2",
+   "regina": "s_morso_infez"
+  },
+  {
+   "img": "sang_attacco_09",
+   "nome": "Sete di sangue",
+   "adulto": "s_sete",
+   "drone": "s_morso_riserva",
+   "regina": "s_morso"
+  },
+  {
+   "img": "sang_attacco_10",
+   "nome": "Sete di sangue",
+   "adulto": "s_sete",
+   "drone": "s_morso_riserva",
+   "regina": "s_morso"
+  },
+  {
+   "img": "sang_attacco_11",
+   "nome": "Sete di sangue",
+   "adulto": "s_sete",
+   "drone": "s_morso_riserva",
+   "regina": "s_morso"
+  },
+  {
+   "img": "sang_attacco_12",
+   "nome": "Sussurri",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_infez_riserva",
+   "regina": "s_infez2"
+  },
+  {
+   "img": "sang_attacco_13",
+   "nome": "Sussurri",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_infez_riserva",
+   "regina": "s_infez2"
+  },
+  {
+   "img": "sang_attacco_14",
+   "nome": "Morso psichico",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_sangue_infez_riserva",
+   "regina": "s_sangue_infez"
+  },
+  {
+   "img": "sang_attacco_15",
+   "nome": "Morso psichico",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_sangue_infez_riserva",
+   "regina": "s_sangue_infez"
+  },
+  {
+   "img": "sang_attacco_16",
+   "nome": "Morso psichico",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_sangue_infez_riserva",
+   "regina": "s_sangue_infez"
+  },
+  {
+   "img": "sang_attacco_17",
+   "nome": "Morso psichico",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_sangue_infez_riserva",
+   "regina": "s_sangue_infez"
+  },
+  {
+   "img": "sang_attacco_18",
+   "nome": "Morso psichico",
+   "adulto": "s_perdi1_riserva",
+   "drone": "s_sangue_infez_riserva",
+   "regina": "s_sangue_infez"
+  },
+  {
+   "img": "sang_attacco_19",
+   "nome": "Mancato",
+   "adulto": "mancato",
+   "drone": "mancato",
+   "regina": "mancato"
+  }
+ ],
+ "eventi": [
+  {
+   "id": "s_rise_machine",
+   "img": "sang_evento_00",
+   "nome": "La rivolta della macchina",
+   "mov": [
+    "\\"
+   ],
+   "stanze": true,
+   "princ": "Metti un Malfunzionamento sul Robot e uno nella Stanza del Robot. Ogni Personaggio in quella Stanza perde 2 Salute.",
+   "sec": "In ogni Corridoio con almeno 3 Ghoul, sostituisci 1 Ghoul con 1 Spettro.",
+   "ep": "rivolta_robot",
+   "es": "s_ghoul_spettro"
+  },
+  {
+   "id": "s_short_circuit",
+   "img": "sang_evento_01",
+   "nome": "Cortocircuito",
+   "mov": [
+    "\\"
+   ],
+   "stanze": true,
+   "princ": "Nelle Sezioni con Supporto vitale attivo: metti un Incendio in ogni Stanza con Malfunzionamento.",
+   "sec": "Metti 1 Ghoul in ogni Corridoio inesplorato.",
+   "ep": "cortocircuito",
+   "es": "s_ghoul_inesplorati"
+  },
+  {
+   "id": "s_damaging_fire",
+   "img": "sang_evento_02",
+   "nome": "Incendio devastante",
+   "mov": [
+    "/"
+   ],
+   "stanze": true,
+   "princ": "Metti un Malfunzionamento in ogni Stanza con Incendio. Da ogni Stanza con Incendio, l'Incendio si propaga attraverso i Corridoi con il valore di Rumore più basso.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+   "ep": "incendio_devastante",
+   "es": "pericolo_senza_sicurezza"
+  },
+  {
+   "id": "s_headaches",
+   "img": "sang_evento_03",
+   "nome": "Emicranie",
+   "mov": [],
+   "stanze": true,
+   "princ": "Il Personaggio con più carte Azione in mano mette questa carta sulla sua scheda. Finché ce l'ha, Sparo e Raffica gli costano 1 carta in più. A fine Round può darla a un Personaggio nella sua Stanza.",
+   "sec": "Rimescola il mazzo Eventi.",
+   "ep": "s_emicranie",
+   "es": "rimescola_eventi"
+  },
+  {
+   "id": "s_generators_overheat",
+   "img": "sang_evento_04",
+   "nome": "Generatori surriscaldati",
+   "mov": [
+    "\\"
+   ],
+   "stanze": true,
+   "princ": "Nelle Sezioni con Supporto vitale attivo: metti un Incendio nella Stanza Controllo supporto vitale. Nelle Sezioni con Supporto vitale inattivo: metti un Malfunzionamento nella Stanza Controllo supporto vitale.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza mette 1 Ombra in ogni Corridoio adiacente.",
+   "ep": "generatori",
+   "es": "s_ombre_senza_sicurezza"
+  },
+  {
+   "id": "s_landing_explodes",
+   "img": "sang_evento_05",
+   "nome": "Esplode la Zona d'atterraggio",
+   "mov": [
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Metti un Incendio e un Malfunzionamento nella Zona d'atterraggio.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza mette 1 Ombra in ogni Corridoio adiacente.",
+   "ep": "zona_atterraggio_esplode",
+   "es": "s_ombre_senza_sicurezza"
+  },
+  {
+   "id": "s_no_hope",
+   "img": "sang_evento_06",
+   "nome": "Nessuna speranza per i dannati",
+   "mov": [
+    "/"
+   ],
+   "stanze": true,
+   "princ": "Togli 1 segnalino Equipaggiamento tattico di ogni tipo dalla Zona d'atterraggio.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza prende 1 Infezione.",
+   "ep": "s_togli_scorte",
+   "es": "s_infez_senza_sicurezza"
+  },
+  {
+   "id": "s_shadows_awaken",
+   "img": "sang_evento_07",
+   "nome": "Le Ombre si destano",
+   "mov": [
+    "\\"
+   ],
+   "stanze": true,
+   "princ": "Metti 4 Ghoul nel Nido: attaccano subito se c'è un Personaggio. Metti 1 Ghoul in ogni Corridoio della Sezione C.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza mette 1 Ombra in ogni Corridoio adiacente.",
+   "ep": "s_ghoul_nido",
+   "es": "s_ombre_senza_sicurezza"
+  },
+  {
+   "id": "s_life_support_failure",
+   "img": "sang_evento_08",
+   "nome": "Guasto al supporto vitale",
+   "mov": [
+    "/"
+   ],
+   "stanze": true,
+   "princ": "Disattiva tutti i Supporti vitali. Metti un Malfunzionamento in ogni Stanza Controllo supporto vitale.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+   "ep": "guasto_supporto",
+   "es": "pericolo_senza_sicurezza"
+  },
+  {
+   "id": "s_system_failure",
+   "img": "sang_evento_09",
+   "nome": "Guasto ai sistemi",
+   "mov": [
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Metti un Malfunzionamento in ogni Stanza con Computer.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza prende 1 Infezione.",
+   "ep": "guasto_computer",
+   "es": "s_infez_senza_sicurezza"
+  },
+  {
+   "id": "s_king_heals",
+   "img": "sang_evento_10",
+   "nome": "Il Re guarisce il suo esercito",
+   "mov": [
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Togli tutti i Colpi da tutti gli Intrusi.",
+   "sec": "In ogni Corridoio con almeno 3 Ghoul, sostituisci 1 Ghoul con 1 Spettro.",
+   "ep": "s_togli_colpi",
+   "es": "s_ghoul_spettro"
+  },
+  {
+   "id": "s_whispering_darkness",
+   "img": "sang_evento_11",
+   "nome": "Tenebra sussurrante",
+   "mov": [
+    "-"
+   ],
+   "stanze": false,
+   "princ": "Ogni Personaggio con 3 o più Ombre in totale nei Corridoi adiacenti prende 1 Infezione.",
+   "sec": "Metti 1 Ghoul in ogni Corridoio inesplorato.",
+   "ep": "s_ombre3_infez",
+   "es": "s_ghoul_inesplorati"
+  },
+  {
+   "id": "s_thickening_shadows",
+   "img": "sang_evento_12",
+   "nome": "Ombre che si addensano",
+   "mov": [
+    "\\"
+   ],
+   "stanze": true,
+   "princ": "Ogni Personaggio con almeno 1 Sangue contaminato mette 1 Ombra in ogni Corridoio adiacente.",
+   "sec": "In ogni Corridoio con almeno 3 Ghoul, sostituisci 1 Ghoul con 1 Spettro.",
+   "ep": "s_ombre_sangue",
+   "es": "s_ghoul_spettro"
+  },
+  {
+   "id": "s_madness_chaos",
+   "img": "sang_evento_13",
+   "nome": "Follia e caos",
+   "mov": [
+    "/"
+   ],
+   "stanze": true,
+   "princ": "Metti un Malfunzionamento in ogni Stanza adiacente a un Corridoio con almeno 3 Ghoul.",
+   "sec": "In ogni Corridoio con almeno 3 Ghoul, sostituisci 1 Ghoul con 1 Spettro.",
+   "ep": "s_guasto_ghoul3",
+   "es": "s_ghoul_spettro"
+  },
+  {
+   "id": "s_purgatory",
+   "img": "sang_evento_14",
+   "nome": "Purgatorio",
+   "mov": [
+    "\\"
+   ],
+   "stanze": false,
+   "princ": "Metti un Incendio in ogni Stanza con un Intruso.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza risolve un Pericolo.",
+   "ep": "s_fuoco_intrusi",
+   "es": "pericolo_senza_sicurezza"
+  },
+  {
+   "id": "s_fire_breath",
+   "img": "sang_evento_15",
+   "nome": "Soffio di fuoco",
+   "mov": [
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Da ogni Stanza con Incendio, l'Incendio si propaga alle Stanze vicine nelle Sezioni con Supporto vitale attivo.",
+   "sec": "Metti 1 Ghoul in ogni Corridoio inesplorato.",
+   "ep": "soffio_fuoco",
+   "es": "s_ghoul_inesplorati"
+  },
+  {
+   "id": "s_reactor_overheating",
+   "img": "sang_evento_16",
+   "nome": "Reattore surriscaldato",
+   "mov": [
+    "/",
+    "\\",
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Se c'è un Malfunzionamento nella Stanza Sistema di raffreddamento o nel Reattore, attiva la Procedura di Autodistruzione. Poi metti un Malfunzionamento in ciascuna di queste Stanze.",
+   "sec": "Rimescola il mazzo Eventi.",
+   "ep": "reattore",
+   "es": "rimescola_eventi"
+  },
+  {
+   "id": "s_king_claims",
+   "img": "sang_evento_17",
+   "nome": "Il Re reclama ciò che è suo",
+   "mov": [
+    "-"
+   ],
+   "stanze": true,
+   "princ": "Metti 1 Ghoul in ogni Corridoio con almeno 1 Ghoul.",
+   "sec": "In ogni Corridoio con almeno 3 Ghoul, sostituisci 1 Ghoul con 1 Spettro.",
+   "ep": "s_ghoul_dove_ghoul",
+   "es": "s_ghoul_spettro"
+  },
+  {
+   "id": "s_long_live_king",
+   "img": "sang_evento_18",
+   "nome": "Lunga vita al Re",
+   "mov": [
+    "/"
+   ],
+   "stanze": false,
+   "princ": "Se il Re è vivo, aggiungi alla sacca tutti i segnalini Re. Ogni Personaggio con un'Infezione in mano subisce 1 Ferita grave.",
+   "sec": "Ogni Personaggio in una Stanza senza segnalino Sicurezza prende 1 Infezione.",
+   "ep": "s_lunga_vita",
+   "es": "s_infez_senza_sicurezza"
+  },
+  {
+   "id": "s_horror_arrives",
+   "img": "sang_evento_19",
+   "nome": "Arriva l'orrore",
+   "mov": [
+    "/"
+   ],
+   "stanze": true,
+   "princ": "Ogni Personaggio Ferito o Gravemente ferito prende 1 Infezione.",
+   "sec": "Metti 1 Ghoul in ogni Corridoio inesplorato.",
+   "ep": "s_infez_feriti",
+   "es": "s_ghoul_inesplorati"
+  }
+ ],
+ "regina": [
+  {
+   "img": "sang_re_00",
+   "scarta": 0,
+   "eff": "respingi",
+   "testo": "Respingi il Re."
+  },
+  {
+   "img": "sang_re_01",
+   "scarta": 0,
+   "eff": "respingi",
+   "testo": "Respingi il Re."
+  },
+  {
+   "img": "sang_re_02",
+   "scarta": 0,
+   "eff": "s_pesca2",
+   "testo": "Ogni Personaggio con un Sangue contaminato pesca 2 carte Azione."
+  },
+  {
+   "img": "sang_re_03",
+   "scarta": 1,
+   "eff": "s_scarta_o_1",
+   "testo": "Ogni Personaggio con un Sangue contaminato scarta 1 carta Azione o perde 1 Salute."
+  },
+  {
+   "img": "sang_re_04",
+   "scarta": 1,
+   "eff": "s_fuoco_riserva",
+   "testo": "Ogni Personaggio con un Sangue contaminato mette un Incendio nella sua Stanza. Rimetti il Re nella riserva."
+  },
+  {
+   "img": "sang_re_05",
+   "scarta": 1,
+   "eff": "s_ghoul3_respingi",
+   "testo": "Metti 3 Ghoul nella Stanza o nel Corridoio del Re: non attaccano. Respingi il Re."
+  },
+  {
+   "img": "sang_re_06",
+   "scarta": 1,
+   "eff": "s_ombre",
+   "testo": "Ogni Personaggio con un Sangue contaminato mette 1 Ombra in ogni Corridoio adiacente."
+  },
+  {
+   "img": "sang_re_07",
+   "scarta": 2,
+   "eff": "attiva",
+   "testo": "Attiva il Re."
+  },
+  {
+   "img": "sang_re_08",
+   "scarta": 2,
+   "eff": "s_oss_o_1_respingi",
+   "testo": "Ogni Personaggio con un Sangue contaminato spende 1 Ossigeno o perde 1 Salute. Respingi il Re."
+  },
+  {
+   "img": "sang_re_09",
+   "scarta": 3,
+   "eff": "s_togli_colpi",
+   "testo": "Togli tutti i Colpi da tutti i Ghoul e gli Spettri nella Struttura."
+  },
+  {
+   "img": "sang_re_10",
+   "scarta": 3,
+   "eff": "s_infez_per_sangue",
+   "testo": "Ogni Personaggio con un Sangue contaminato prende 1 Infezione per ogni Sangue contaminato che ha."
+  },
+  {
+   "img": "sang_re_11",
+   "scarta": 3,
+   "eff": "s_round",
+   "testo": "Sposta il segnalino Round di 1 casella in avanti."
+  }
+ ],
+ "esplorazione": [
+  {
+   "img": "sang_esplorazione_00",
+   "tipo": "?",
+   "corr": [
+    "NW",
+    "NE",
+    "SE"
+   ],
+   "rumore": [
+    "NW",
+    "NE",
+    "SE"
+   ],
+   "ombre": {
+    "NW": 1,
+    "NE": 3,
+    "SE": 1
+   },
+   "stanza": [
+    "incendio",
+    "guasto"
+   ],
+   "ingresso": [
+    "chiudi_porte",
+    "rimuovi"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_esplorazione_01",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E"
+   ],
+   "rumore": [
+    "NE",
+    "E"
+   ],
+   "ombre": {
+    "NE": 1,
+    "E": 2
+   },
+   "stanza": [
+    "guasto"
+   ],
+   "ingresso": [
+    "chiudi_porte"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza."
+  },
+  {
+   "img": "sang_esplorazione_02",
+   "tipo": "?",
+   "corr": [
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "rumore": [
+    "NE",
+    "SW",
+    "SE"
+   ],
+   "ombre": {
+    "NE": 2,
+    "SW": 1,
+    "SE": 1
+   },
+   "stanza": [],
+   "ingresso": [
+    "pericolo",
+    "rimuovi"
+   ],
+   "testo": "Risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_esplorazione_03",
+   "tipo": "sez",
+   "corr": [
+    "E",
+    "SE"
+   ],
+   "rumore": [
+    "E",
+    "SE"
+   ],
+   "ombre": {
+    "E": 2,
+    "SE": 1
+   },
+   "stanza": [
+    "incendio"
+   ],
+   "ingresso": [
+    "chiudi_porte"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza."
+  },
+  {
+   "img": "sang_esplorazione_04",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "SE"
+   ],
+   "rumore": [
+    "SE"
+   ],
+   "ombre": {
+    "NE": 0,
+    "SE": 3
+   },
+   "stanza": [
+    "incendio"
+   ],
+   "ingresso": [
+    "pericolo"
+   ],
+   "testo": "Risolvi un Pericolo."
+  },
+  {
+   "img": "sang_esplorazione_05",
+   "tipo": "sez",
+   "corr": [
+    "W",
+    "E"
+   ],
+   "rumore": [
+    "W",
+    "E"
+   ],
+   "ombre": {
+    "W": 1,
+    "E": 2
+   },
+   "stanza": [],
+   "ingresso": [
+    "chiudi_porte",
+    "pericolo"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo."
+  },
+  {
+   "img": "sang_esplorazione_06",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SE"
+   ],
+   "rumore": [
+    "NE",
+    "E",
+    "SE"
+   ],
+   "ombre": {
+    "NE": 2,
+    "E": 1,
+    "SE": 2
+   },
+   "stanza": [],
+   "ingresso": [
+    "pericolo"
+   ],
+   "testo": "Risolvi un Pericolo."
+  },
+  {
+   "img": "sang_esplorazione_07",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SW"
+   ],
+   "rumore": [
+    "NE",
+    "E"
+   ],
+   "ombre": {
+    "NE": 2,
+    "E": 2,
+    "SW": 0
+   },
+   "stanza": [],
+   "ingresso": [
+    "adulti4"
+   ],
+   "testo": "Metti 4 Ghoul nel Corridoio che hai appena attraversato."
+  },
+  {
+   "img": "sang_esplorazione_08",
+   "tipo": "sez",
+   "corr": [
+    "NE",
+    "E",
+    "SE"
+   ],
+   "rumore": [
+    "NE",
+    "E",
+    "SE"
+   ],
+   "ombre": {
+    "NE": 3,
+    "E": 1,
+    "SE": 1
+   },
+   "stanza": [
+    "guasto"
+   ],
+   "ingresso": [
+    "chiudi_porte",
+    "pericolo"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo."
+  },
+  {
+   "img": "sang_esplorazione_09",
+   "tipo": "?",
+   "corr": [
+    "NW",
+    "NE",
+    "SE",
+    "SW"
+   ],
+   "rumore": [
+    "NW",
+    "NE",
+    "SE"
+   ],
+   "ombre": {
+    "NW": 1,
+    "NE": 2,
+    "SE": 2,
+    "SW": 0
+   },
+   "stanza": [
+    "guasto"
+   ],
+   "ingresso": [
+    "chiudi_porte",
+    "pericolo",
+    "rimuovi"
+   ],
+   "testo": "Chiudi tutte le Porte attorno a questa Stanza. Risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_esplorazione_10",
+   "tipo": "sez",
+   "corr": [
+    "W",
+    "E"
+   ],
+   "rumore": [
+    "W",
+    "E"
+   ],
+   "ombre": {
+    "W": 1,
+    "E": 3
+   },
+   "stanza": [],
+   "ingresso": [
+    "adulti3"
+   ],
+   "testo": "Metti 3 Ghoul nel Corridoio che hai appena attraversato."
+  },
+  {
+   "img": "sang_esplorazione_11",
+   "tipo": "sez",
+   "corr": [
+    "NW",
+    "E",
+    "SE"
+   ],
+   "rumore": [
+    "NW",
+    "E",
+    "SE"
+   ],
+   "ombre": {
+    "NW": 2,
+    "E": 1,
+    "SE": 2
+   },
+   "stanza": [],
+   "ingresso": [
+    "adulti2"
+   ],
+   "testo": "Metti 2 Ghoul nel Corridoio che hai appena attraversato."
+  }
+ ],
+ "ombra": [
+  {
+   "img": "sang_ombra_00",
+   "nome": "Ghoul",
+   "e": [
+    [
+     "ghoul2"
+    ],
+    [
+     "ghoul4"
+    ],
+    [
+     "ghoul6"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "1: 2 Ghoul nel Corridoio. 2: 4 Ghoul. 3: 6 Ghoul."
+  },
+  {
+   "img": "sang_ombra_01",
+   "nome": "Attacco dall'ombra",
+   "e": [
+    [
+     "ghoul1",
+     "perdi1"
+    ],
+    [
+     "pericolo"
+    ],
+    [
+     "ferita",
+     "pericolo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "1: 1 Ghoul nel Corridoio e perdi 1 Salute. 2: risolvi un Pericolo. 3: subisci 1 Ferita grave e risolvi un Pericolo."
+  },
+  {
+   "img": "sang_ombra_02",
+   "nome": "Nuova ondata",
+   "e": [
+    [
+     "onda_stanza"
+    ],
+    [
+     "onda_sezione"
+    ],
+    [
+     "onda_tutto"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "Metti 1 Ghoul in ogni Corridoio con Ombre: 1: adiacente alla tua Stanza. 2: nella tua Sezione. 3: in tutta la Struttura."
+  },
+  {
+   "img": "sang_ombra_03",
+   "nome": "Crescita",
+   "e": [
+    [
+     "ghoul2"
+    ],
+    [
+     "ghoul2",
+     "sviluppo"
+    ],
+    [
+     "ghoul4",
+     "sviluppo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "1: 2 Ghoul nel Corridoio. 2: 2 Ghoul e uno Sviluppo della sacca. 3: 4 Ghoul e uno Sviluppo della sacca."
+  },
+  {
+   "img": "sang_ombra_04",
+   "nome": "Ghoul",
+   "e": [
+    [
+     "ghoul3"
+    ],
+    [
+     "ghoul4"
+    ],
+    [
+     "ghoul5"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "1: 3 Ghoul nel Corridoio. 2: 4 Ghoul. 3: 5 Ghoul."
+  },
+  {
+   "img": "sang_ombra_05",
+   "nome": "Attacco di panico",
+   "e": [
+    [
+     "carta_o_oss"
+    ],
+    [
+     "carta_o_oss",
+     "ghoul1"
+    ],
+    [
+     "carta_o_oss",
+     "ghoul3"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "Scarta 1 carta Azione o spendi 1 Ossigeno. 2: e 1 Ghoul nel Corridoio. 3: e 3 Ghoul nel Corridoio."
+  },
+  {
+   "img": "sang_ombra_06",
+   "nome": "Caduta",
+   "e": [
+    [
+     "ogg_o_1"
+    ],
+    [
+     "ogg_o_1",
+     "ghoul1"
+    ],
+    [
+     "ogg_o_1",
+     "ghoul2"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "Scarta 1 Oggetto o perdi 1 Salute. 2: e 1 Ghoul nel Corridoio. 3: e 2 Ghoul nel Corridoio."
+  },
+  {
+   "img": "sang_ombra_07",
+   "nome": "Assalto",
+   "e": [
+    [
+     "pericolo"
+    ],
+    [
+     "pericolo",
+     "ghoul1"
+    ],
+    [
+     "pericolo",
+     "ghoul3"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": false,
+   "testo": "Risolvi un Pericolo. 2: e 1 Ghoul nel Corridoio. 3: e 3 Ghoul nel Corridoio."
+  },
+  {
+   "img": "sang_ombra_08",
+   "nome": "Difese automatiche",
+   "e": [
+    [
+     "colpo_adiacenti"
+    ],
+    [
+     "colpo_adiacenti",
+     "ghoul2"
+    ],
+    [
+     "colpo_adiacenti",
+     "pericolo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": true,
+   "testo": "Infliggi 1 Colpo in ogni Corridoio adiacente. 2: e 2 Ghoul nel Corridoio. 3: e risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_ombra_09",
+   "nome": "Invasione",
+   "e": [
+    [
+     "ghoul2"
+    ],
+    [
+     "pericolo"
+    ],
+    [
+     "pericolo"
+    ]
+   ],
+   "sempre": [
+    "infez",
+    "rimescola"
+   ],
+   "rimuovi": false,
+   "testo": "1: 2 Ghoul nel Corridoio. 2 e 3: risolvi un Pericolo. In ogni caso: prendi 1 Infezione e rimescola il mazzo Ombra."
+  },
+  {
+   "img": "sang_ombra_10",
+   "nome": "Un terminale",
+   "e": [
+    [
+     "porta"
+    ],
+    [
+     "porta",
+     "ghoul2"
+    ],
+    [
+     "porta",
+     "pericolo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": true,
+   "testo": "Apri o chiudi 1 Porta nella Struttura. 2: e 2 Ghoul nel Corridoio. 3: e risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_ombra_11",
+   "nome": "Piccola sorpresa",
+   "e": [
+    [
+     "gettone"
+    ],
+    [
+     "gettone",
+     "ghoul2"
+    ],
+    [
+     "gettone",
+     "pericolo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": true,
+   "testo": "Prendi 1 segnalino Equipaggiamento tattico a scelta. 2: e 2 Ghoul nel Corridoio. 3: e risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  },
+  {
+   "img": "sang_ombra_12",
+   "nome": "Scarica di adrenalina",
+   "e": [
+    [
+     "pesca1"
+    ],
+    [
+     "pesca1",
+     "ghoul2"
+    ],
+    [
+     "pesca1",
+     "pericolo"
+    ]
+   ],
+   "sempre": [],
+   "rimuovi": true,
+   "testo": "Pesca 1 carta Azione. 2: e 2 Ghoul nel Corridoio. 3: e risolvi un Pericolo. Rimuovi questa carta dal gioco."
+  }
+ ],
+ "infezioni": [
+  {
+   "img": "sang_infezione_00",
+   "id": "blood_sacrifice",
+   "nome": "Sacrificio di sangue",
+   "testo": "Solo in una Stanza con un altro Personaggio: perdi 1 Salute per mettere questa carta negli scarti dell'altro Personaggio.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_01",
+   "id": "purifying_fire",
+   "nome": "Fuoco purificatore",
+   "testo": "Solo in una Stanza con altri Personaggi e senza Incendio: metti un Incendio nella tua Stanza. Ogni Personaggio nella Stanza scarta 2 carte Azione dalla mano.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_02",
+   "id": "gift_king",
+   "nome": "Dono per un Re",
+   "testo": "Solo in una Stanza con uno Spettro o il Re: un Personaggio a tua scelta perde 2 Salute.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_03",
+   "id": "forced_ceasefire",
+   "nome": "Tregua forzata",
+   "testo": "Solo in una Stanza con un altro Personaggio: spendi 1 Munizione per mettere questa carta negli scarti dell'altro Personaggio.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_04",
+   "id": "gift_king",
+   "nome": "Dono per un Re",
+   "testo": "Solo in una Stanza con uno Spettro o il Re: un Personaggio a tua scelta perde 2 Salute.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_05",
+   "id": "from_darkness",
+   "nome": "Dalle tenebre",
+   "testo": "Scegli un Personaggio nella tua Sezione: metti 1 Ombra in ogni Corridoio adiacente a lui.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_06",
+   "id": "bloodlust",
+   "nome": "Brama di sangue",
+   "testo": "Solo in una Stanza con un Intruso: un Personaggio a tua scelta nella tua Stanza perde 1 Salute. Ogni Intruso nella Stanza subisce 1 Colpo.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_07",
+   "id": "feast",
+   "nome": "Banchetto per gli affamati",
+   "testo": "Solo in una Stanza con un altro Personaggio: metti 2 Ghoul in ogni Corridoio adiacente.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_08",
+   "id": "terrifying_audience",
+   "nome": "Udienza terrificante",
+   "testo": "Un Personaggio a tua scelta nella tua Stanza risolve un Pericolo.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_09",
+   "id": "no_place_hide",
+   "nome": "Nessun posto dove nascondersi",
+   "testo": "Solo nell'Ibernatorio con un Malfunzionamento: metti un Incendio e perdi 1 Salute.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_10",
+   "id": "your_king",
+   "nome": "Il tuo Re",
+   "testo": "Solo in una Stanza con il Re: un Personaggio a tua scelta sceglie se scartare 2 segnalini Equipaggiamento tattico o perdere 2 Salute.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_11",
+   "id": "apocalyptic_vision",
+   "nome": "Visione apocalittica",
+   "testo": "Solo nel Sistema di raffreddamento: attiva la Procedura di Autodistruzione.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_12",
+   "id": "no_retreat",
+   "nome": "Nessuna ritirata",
+   "testo": "Solo nella Zona d'atterraggio con un Malfunzionamento: metti un Incendio e perdi 1 Salute.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_13",
+   "id": "unavoidable_fear",
+   "nome": "Paura inevitabile",
+   "testo": "Solo in una Stanza con almeno 1 segnalino Sicurezza: scarta tutti i segnalini Sicurezza e un Personaggio a tua scelta in quella Stanza scarta tutte le carte Azione dalla mano.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_14",
+   "id": "feast",
+   "nome": "Banchetto per gli affamati",
+   "testo": "Solo in una Stanza con un altro Personaggio: metti 2 Ghoul in ogni Corridoio adiacente.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_15",
+   "id": "suffocation",
+   "nome": "Condanna al soffocamento",
+   "testo": "Solo in una Stanza Controllo supporto vitale in una Sezione con Supporto vitale attivo: disattiva il Supporto vitale della tua Sezione e metti un Malfunzionamento nella tua Stanza.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_16",
+   "id": "breathless",
+   "nome": "Senza fiato",
+   "testo": "Solo in una Stanza con un altro Personaggio: spendi 1 Ossigeno per mettere questa carta negli scarti dell'altro Personaggio.",
+   "infetta": false,
+   "inf": true
+  },
+  {
+   "img": "sang_infezione_17",
+   "id": "hypnotic_rule",
+   "nome": "Dominio ipnotico",
+   "testo": "Solo in una Stanza con un altro Personaggio: ogni Personaggio in quella Stanza scarta tutte le carte Azione dalla mano.",
+   "infetta": false,
+   "inf": true
+  }
+ ],
+ "sangue": [
+  {
+   "img": "sang_sangue_00",
+   "id": "other_knowledge",
+   "nome": "Altra conoscenza",
+   "testo": "Muoviti attraverso un Corridoio inesplorato: pesca 2 carte Esplorazione, scegline una e risolvila; rimescola l'altra nel mazzo."
+  },
+  {
+   "img": "sang_sangue_01",
+   "id": "new_ally",
+   "nome": "Nuovo alleato",
+   "testo": "Muovi 1 Spettro nella tua Sezione."
+  },
+  {
+   "img": "sang_sangue_02",
+   "id": "regeneration",
+   "nome": "Rigenerazione accelerata",
+   "testo": "Recupera 1 Salute."
+  },
+  {
+   "img": "sang_sangue_03",
+   "id": "familiar_scent",
+   "nome": "Odore familiare",
+   "testo": "Muoviti. Durante quel Movimento previeni tutti gli Attacchi dei Ghoul."
+  },
+  {
+   "img": "sang_sangue_04",
+   "id": "deepening_stain",
+   "nome": "La macchia si allarga",
+   "testo": "Infliggi 1 Colpo a un Intruso nella tua Stanza e prendi 1 Infezione."
+  },
+  {
+   "img": "sang_sangue_05",
+   "id": "dark_vision",
+   "nome": "Visione oscura",
+   "testo": "Guarda la prima carta del mazzo Ombra. Poi puoi Muoverti."
+  },
+  {
+   "img": "sang_sangue_06",
+   "id": "command_dark",
+   "nome": "Comando nel buio",
+   "testo": "Togli fino a 2 Ombre dalla tua Sezione e rimettile in Corridoi della tua Sezione (mai una quarta Ombra)."
+  },
+  {
+   "img": "sang_sangue_07",
+   "id": "brotherhood",
+   "nome": "Fratellanza di sangue",
+   "testo": "Solo se c'è un altro Personaggio nella tua Stanza: un altro Personaggio a tua scelta perde 1 Salute. Tu puoi recuperare 2 Salute o scartare 1 Ferita grave."
+  },
+  {
+   "img": "sang_sangue_08",
+   "id": "crowd_control",
+   "nome": "Controllo maledetto della folla",
+   "testo": "Solo in una Stanza con un Intruso: metti 1 Ombra in un Corridoio adiacente. Poi scegli fino a 2 Ghoul nella Struttura e rimettili nella riserva."
+  },
+  {
+   "img": "sang_sangue_09",
+   "id": "only_servant",
+   "nome": "L'unico servitore",
+   "testo": "Aggiungi 2 segnalini Re alla sacca. Poi scegli 1 Ghoul in un Corridoio adiacente e rimettilo nella riserva."
+  },
+  {
+   "img": "sang_sangue_10",
+   "id": "superior_performance",
+   "nome": "Prestazioni superiori",
+   "testo": "Pesca 2 carte Azione."
+  },
+  {
+   "img": "sang_sangue_11",
+   "id": "red_eyes",
+   "nome": "Occhi rossi",
+   "testo": "Solo in una Stanza con un Intruso: infliggi 1 Colpo a ogni Intruso nella Stanza. Ogni altro Personaggio nella tua Stanza perde 1 Salute."
+  },
+  {
+   "img": "sang_sangue_12",
+   "id": "right_passage",
+   "nome": "Diritto di passaggio",
+   "testo": "Apri o chiudi 1 Porta nella tua Sezione."
+  }
+ ],
+ "gettoni": {
+  "ghoul": [
+   4,
+   4,
+   4,
+   4,
+   4,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "spettri": 7,
+  "re": 7
+ }
+}

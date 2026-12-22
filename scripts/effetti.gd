@@ -123,6 +123,7 @@ func rinforza(i: int, filtro: Callable) -> bool:
 		return false
 	corridoi[k].rinf = true
 	corridoi[k].seg = false
+	corridoi[k].ombre = 0
 	info("%s rinforza un Corridoio." % pg[i].nome)
 	return true
 
@@ -316,6 +317,9 @@ func effetto_arma(i: int, a: Dictionary, quale: String, s: String) -> void:
 			metti_fuoco(s)
 
 func effetto_salute_regina(c: Dictionary, i: int) -> void:
+	if sang() and str(c.eff).begins_with("s_"):
+		await effetto_re(c, i)
+		return
 	var q = regina_in_gioco()
 	match c.eff:
 		"respingi":
@@ -676,12 +680,11 @@ func usa_oggetto(i: int, o: Dictionary) -> bool:
 			var k = await scegli_opzione(i, "Quale Rumore?", op, true)
 			if k == null:
 				return false
-			corridoi[k].seg = false
+			togli_rumore(k)
 			var v = DADO_RUMORE[rng.randi_range(0, 9)]
 			dado.emit("rumore", v)
 			if not (v is String) and int(v) == corridoi[k].rumore:
 				info("Il rilevatore individua qualcosa!", "pericolo")
-				corridoi[k].seg = true
 				await risolvi_rumore(k)
 			return true
 		_:
@@ -910,7 +913,7 @@ func usa_stanza(i: int, forza := false) -> bool:
 			if await si_no(i, "Risolverlo (sì) o toglierlo (no)?"):
 				await risolvi_rumore(k)
 			else:
-				corridoi[k].seg = false
+				togli_rumore(k)
 		"door_control":
 			var cambi = 0
 			while true:
@@ -1125,6 +1128,8 @@ func attiva_robot(i: int) -> bool:
 # =====================================================================
 
 func carta_giocabile(i: int, c: Dictionary) -> bool:
+	if c.get("inf", false):
+		return sang() and infezione_giocabile(i, c)
 	if c.k != "azione":
 		return false
 	if c.get("nc", false) and in_combattimento(i):
@@ -1309,6 +1314,8 @@ func azione_muovi(i: int, op := {}, filtro := Callable()) -> bool:
 
 ## gioca la carta c dalla mano. Restituisce false se annullata (la carta torna in mano)
 func gioca_carta(i: int, c: Dictionary) -> bool:
+	if c.get("inf", false):
+		return await gioca_infezione(i, c)
 	var p: Dictionary = pg[i]
 	var ok = true
 	p.mano.erase(c)
@@ -1339,6 +1346,8 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 			else:
 				ok = false
 		"rest":
+			if sang():
+				riposo_sang(i)
 			var inf = false
 			for cc in p.mano:
 				if cc.k == "contam" and cc.infetta:
@@ -1659,7 +1668,10 @@ func gioca_carta(i: int, c: Dictionary) -> bool:
 				if k == null:
 					ok = false
 				else:
-					corridoi[k].seg = sc == "metti"
+					if sc == "metti":
+						await metti_rumore(k)
+					else:
+						togli_rumore(k)
 		"clean_up":
 			var opz = []
 			if stanze[p.pos].guasto:
@@ -2398,6 +2410,9 @@ func esegui_comando(i: int, id: String) -> bool:
 func evento(c: Dictionary) -> void:
 	if neo():
 		await evento_neo(c)
+		return
+	if sang():
+		await evento_sang(c)
 		return
 	info("EVENTO: %s" % c.nome, "evento")
 	carta.emit(c.img, "Evento")

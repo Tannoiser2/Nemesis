@@ -223,12 +223,16 @@ func crea_avvio() -> void:
 	hr.add_child(etichetta("Intrusi:", 20))
 	var bb = bottone("Base (Primeblood)", func(): razza_avvio = "base"; aggiorna_avvio())
 	var bn = bottone("Culto Neoflesh (espansione)", func(): razza_avvio = "neoflesh"; aggiorna_avvio())
+	var bs = bottone("Sangrevores (espansione)", func(): razza_avvio = "sangrevori"; aggiorna_avvio())
 	bb.toggle_mode = true
 	bn.toggle_mode = true
+	bs.toggle_mode = true
 	bb.name = "razza_base"
 	bn.name = "razza_neo"
+	bs.name = "razza_sang"
 	hr.add_child(bb)
 	hr.add_child(bn)
+	hr.add_child(bs)
 	var bx = bottone("+ Xyrian (terza fazione)", func(): xyr_avvio = not xyr_avvio; aggiorna_avvio())
 	bx.toggle_mode = true
 	bx.name = "xyrian"
@@ -264,6 +268,7 @@ func aggiorna_avvio() -> void:
 	(avvio.find_child("coop", true, false) as Button).button_pressed = modo_avvio == "coop"
 	(avvio.find_child("razza_base", true, false) as Button).button_pressed = razza_avvio == "base"
 	(avvio.find_child("razza_neo", true, false) as Button).button_pressed = razza_avvio == "neoflesh"
+	(avvio.find_child("razza_sang", true, false) as Button).button_pressed = razza_avvio == "sangrevori"
 	(avvio.find_child("xyrian", true, false) as Button).button_pressed = xyr_avvio
 	for st in ["ambiziosi", "prudenti"]:
 		(avvio.find_child("ia_" + st, true, false) as Button).button_pressed = stile_ia == st
@@ -549,6 +554,8 @@ func aggiorna_barra() -> void:
 		st.add_child(etichetta("AUTODISTRUZIONE al round %d" % g.auto_round, 16, ROSSO, true))
 	elif g.neo():
 		st.add_child(etichetta("Cervello madre: " + ("colpi %d/%d" % [g.regina_colpi, g.soglia_regina()] if g.regina_viva else "DISTRUTTO") + "   Corpi assorbiti %d" % g.assorbiti, 16, Color(1.0, 0.55, 0.45)))
+	elif g.sang():
+		st.add_child(etichetta("Re: " + ("vivo, colpi %d/5" % g.regina_colpi if g.regina_viva else "MORTO"), 16, Color(1.0, 0.45, 0.45)))
 	else:
 		st.add_child(etichetta("Regina: " + ("viva, colpi %d/5" % g.regina_colpi if g.regina_viva else "MORTA") + "   Uova %d" % g.uova, 16, Color(1.0, 0.55, 0.55)))
 	barra.add_child(st)
@@ -704,6 +711,19 @@ func aggiorna_pannello() -> void:
 		for f in p.ferite:
 			fe.add_child(_miniatura_carta(f.img, f.nome, f.testo, Vector2(62, 90)))
 		pannello_pg.add_child(fe)
+	if not p.get("sangue", []).is_empty() or p.get("emicranie", false):
+		pannello_pg.add_child(_sezione("SANGUE CONTAMINATO" if not p.sangue.is_empty() else "EMICRANIE"))
+		var fs = HFlowContainer.new()
+		fs.add_theme_constant_override("h_separation", 6)
+		for k in p.sangue.size():
+			var sc: Dictionary = p.sangue[k]
+			var m = _miniatura_carta(sc.img, sc.nome + (" (attivo)" if k == 0 else " (inattivo)"), sc.testo + ("\nUna volta per Round: è un'Azione e costa 1 carta." if k == 0 else ""), Vector2(62, 90))
+			if k > 0 or p.get("sangue_usato", false):
+				m.modulate = Color(0.55, 0.55, 0.55)
+			fs.add_child(m)
+		if p.get("emicranie", false):
+			fs.add_child(etichetta("Emicranie: Sparo e Raffica costano 1 carta in più.", 14, Color(1.0, 0.6, 0.5), true))
+		pannello_pg.add_child(fs)
 	if p.get("stato_xyr", "") != "" or g.alleanza_pg == p.i:
 		pannello_pg.add_child(_sezione("XYRIAN"))
 		var fx = HFlowContainer.new()
@@ -1603,10 +1623,10 @@ func _pip_ossigeno(p: Dictionary) -> Control:
 			c.draw_arc(Vector2(k * 18 + 8, 9), 7, 0, TAU, 16, Color(0.4, 0.7, 0.85, 0.7), 1.2))
 	return c
 
-const ICONE_AZIONI := {"xyr_oggetto": "oggetto", "xyr_alleanza": "scambio", "xyr_comanda": "robot", "xyr_libera": "muovi","muovi": "muovi", "cauto": "cauto", "sicurezza": "sicurezza", "sparo": "sparo", "raffica": "raffica",
+const ICONE_AZIONI := {"sang_usa": "altro", "xyr_oggetto": "oggetto", "xyr_alleanza": "scambio", "xyr_comanda": "robot", "xyr_libera": "muovi","muovi": "muovi", "cauto": "cauto", "sicurezza": "sicurezza", "sparo": "sparo", "raffica": "raffica",
 	"corpo": "corpo", "oggetto": "oggetto", "robot": "robot", "scambio": "scambio", "tattico": "tattico", "stanza": "stanza", "passa": "passa"}
 
-const NOMI_AZIONI := {"xyr_oggetto": "Oggetto Xyrian", "xyr_alleanza": "Alleanza", "xyr_comanda": "Guida Xyrian", "xyr_libera": "Liberati","muovi": "Muoviti", "cauto": "Con cautela", "sicurezza": "Sicurezza", "sparo": "Sparo", "raffica": "Raffica",
+const NOMI_AZIONI := {"sang_usa": "Sangue", "xyr_oggetto": "Oggetto Xyrian", "xyr_alleanza": "Alleanza", "xyr_comanda": "Guida Xyrian", "xyr_libera": "Liberati","muovi": "Muoviti", "cauto": "Con cautela", "sicurezza": "Sicurezza", "sparo": "Sparo", "raffica": "Raffica",
 	"corpo": "Corpo a corpo", "oggetto": "Oggetto", "robot": "Robot", "scambio": "Scambia", "tattico": "Tattico", "stanza": "Usa stanza", "passa": "Passa"}
 
 func aggiorna_dock() -> void:

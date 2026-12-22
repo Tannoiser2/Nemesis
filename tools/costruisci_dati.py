@@ -113,6 +113,7 @@ out['corridoi'] = leggi('corridoi.json')
 out['contaminazione'] = leggi('contaminazione.json')
 out['neoflesh'] = leggi('neoflesh.json')
 out['xyrian'] = leggi('xyrian.json')
+out['sangrevori'] = leggi('sangrevori.json')
 json.dump(out, open(os.path.join(R, 'dati', 'carte.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 # immagini usate

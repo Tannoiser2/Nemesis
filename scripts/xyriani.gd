@@ -1,5 +1,5 @@
 class_name Xyriani
-extends Neoflesh
+extends Sangrevori
 ## Espansione «Xyrians»: una terza fazione imprevedibile che si aggiunge agli Intrusi (base o Neoflesh).
 ## Gli Xyrian stanno sempre nelle Stanze (tipo "Y" fra gli intrusi), gli Intrusi li ignorano, i Personaggi li trattano
 ## come Intrusi ma con loro non sono in Combattimento. Si muovono e agiscono con le carte Attivazione.

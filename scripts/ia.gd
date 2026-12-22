@@ -1337,6 +1337,55 @@ func scegli_euristica(r, i: int, op: Array):
 			print("DIAGR adj=%d comb=%s puo=%s mun=%d carte=%d -> %s" % [n0, str(r.in_combattimento(i)), str(puo), _munizioni(r, p0), r.carte_pagabili(p0).size(), str(az.get("id", az.get("tipo", "?"))) if az is Dictionary else "?"])
 	return az
 
+## Sangrevores: liberarsi delle Infezioni (a fine partita uccidono) e usare il Sangue contaminato
+func _sangrevori(r, i: int, ok: Dictionary, carte: int) -> Dictionary:
+	var p: Dictionary = r.pg[i]
+	var soli: bool = r.altri_qui(i).is_empty()
+	var intr: int = r.intrusi_in(p.pos).size()
+	if opz.get("inf_gioca", 1) == 1:
+		for j in p.mano.size():
+			var c: Dictionary = p.mano[j]
+			if not c.get("inf", false) or not r.carta_giocabile(i, c) or _vietata(i, {"tipo": "carta", "carta": j}):
+				continue
+			var gioca := false
+			match c.id:
+				"from_darkness":
+					gioca = r.pg.any(func(q): return q.i != i and q.stato == "attivo" and Mappa.sezione(q.pos) == Mappa.sezione(p.pos)) or intr == 0
+				"blood_sacrifice":
+					gioca = r.modo != "coop" and p.salute < 4
+				"forced_ceasefire":
+					gioca = r.modo != "coop" and _munizioni(r, p) >= 3
+				"breathless":
+					gioca = r.modo != "coop" and p.oss >= 4
+				"gift_king", "terrifying_audience", "unavoidable_fear":
+					gioca = r.modo != "coop" and (not soli or c.id == "gift_king") and r.pg.any(func(q): return q.i != i and q.stato == "attivo")
+				"bloodlust":
+					gioca = (r.modo != "coop" and not soli) or p.salute < 3
+				"hypnotic_rule":
+					gioca = r.modo != "coop" and carte <= 1
+			if gioca:
+				return {"tipo": "carta", "carta": j}
+	if ok.has("sang_usa") and opz.get("sangue", 1) == 1:
+		var usa := false
+		match str(p.sangue[0].id):
+			"regeneration":
+				usa = p.salute >= 2
+			"superior_performance":
+				usa = carte <= 3 and intr == 0
+			"red_eyes":
+				usa = intr > 0 and (soli or r.modo != "coop")
+			"deepening_stain":
+				usa = false
+			"brotherhood":
+				usa = r.modo != "coop" and (p.salute >= 2 or not p.ferite.is_empty())
+			"only_servant":
+				usa = r.corridoi_di(p.pos).any(func(k): return r.ghoul_nel(k) > 0) and not r.regina_viva
+			"crowd_control":
+				usa = r.conta_modelli("adulto") >= 2
+		if usa:
+			return {"id": "sang_usa"}
+	return {}
+
 func _scegli_eur(r, i: int, op: Array):
 	var p: Dictionary = r.pg[i]
 	_cp.clear()
@@ -1365,6 +1414,10 @@ func _scegli_eur(r, i: int, op: Array):
 		var km: int = p.obiettivi.find(mira)
 		if km >= 0:
 			return {"tipo": "obiettivo", "k": km}
+	if r.sang():
+		var sg := _sangrevori(r, i, ok, carte)
+		if not sg.is_empty():
+			return sg
 	if carte == 0:
 		return {"id": "passa"}
 	if prova_carte and randf() < 0.45 and p.get("_prove", 0) < 6:
@@ -1909,6 +1962,9 @@ func _mossa(ok: Dictionary, carte: int) -> Dictionary:
 		var sp := _mossa_speciale(_r, _i, ok, carte, piano[_i].corr)
 		if not sp.is_empty():
 			return sp
+	# Sangrevores: attraversare le Ombre senza cautela fa pescare una carta Ombra
+	if _r != null and _r.sang() and ok.has("cauto") and piano.get(_i, {}).has("corr") and _r.ombre(piano[_i].corr) >= opz.get("ombre_cauto", 1):
+		return {"id": "cauto"}
 	if ok.has("cauto") and carte >= 2 + opz.get("cauto", 0):
 		return {"id": "cauto"}
 	return {"id": "muovi"}
@@ -2054,6 +2110,13 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 			var t: String = dati.testo
 			if t.begins_with("Sostituire"):
 				return false
+			if t.find("perdi 1 Salute per scartarle tutte") >= 0:
+				var ninf: int = r.infezioni_in_mano(r.pg[i]).size()
+				return ninf >= opz.get("inf_scarta", 2) and r.pg[i].salute < 5
+			if t.begins_with("Visione oscura"):
+				return false
+			if t.begins_with("Il tuo Re"):
+				return r.pg[i].salute >= 3
 			if t.begins_with("Sei sul Lander"):
 				return _decolla(r, i)
 			if t.begins_with("Sfondare"):

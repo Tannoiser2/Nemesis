@@ -302,7 +302,11 @@ func _disegna_contenuto_corridoio(k: String) -> void:
 		draw_line(pp - nrm, pp + nrm, Color(0, 0, 0), 16.0)
 		draw_line(pp - nrm, pp + nrm, col, 10.0 if c.porta == "chiusa" else 4.0)
 	# segnalino Rumore
-	if c.seg:
+	if c.seg and int(c.get("ombre", 0)) > 0:
+		var no: int = c.ombre
+		for j in no:
+			_icona_ombra(m + dirv.orthogonal() * 62.0 + dirv * (float(j) - float(no - 1) * 0.5) * 40.0)
+	elif c.seg:
 		var q = m + dirv.orthogonal() * 62.0
 		_icona_rumore(q)
 	# intrusi
@@ -311,6 +315,15 @@ func _disegna_contenuto_corridoio(k: String) -> void:
 		var x: Dictionary = lst[j]
 		var off = dirv * ((j - (lst.size() - 1) * 0.5) * 46.0) - dirv.orthogonal() * 6.0
 		_disegna_intruso(_pos("x%d" % x.id, m + off, k), x, 0.7)
+
+## Sangrevores: un'Ombra (goccia scura dal bordo rosso)
+func _icona_ombra(q: Vector2) -> void:
+	var tri = PackedVector2Array([q + Vector2(0, -22), q + Vector2(17, 6), q + Vector2(0, 20), q + Vector2(-17, 6)])
+	draw_colored_polygon(tri, Color(0.1, 0.0, 0.03, 0.95))
+	var bordo = tri.duplicate()
+	bordo.append(tri[0])
+	draw_polyline(bordo, Color(0.85, 0.1, 0.15), 3.0, true)
+	draw_circle(q + Vector2(0, 2), 4.5, Color(0.85, 0.1, 0.15))
 
 func _icona_rumore(q: Vector2) -> void:
 	var tri = PackedVector2Array([q + Vector2(0, -24), q + Vector2(22, 16), q + Vector2(-22, 16)])
@@ -351,7 +364,10 @@ func _disegna_intruso(p: Vector2, x: Dictionary, sc := 0.8) -> void:
 			_targhetta(p + Vector2(dn * 0.38, -dn * 0.38), str(x.colpi), Color(0.85, 0.1, 0.1), Color(1, 1, 1), 14.0)
 		return
 	var nomi = {"larva": "fig_larva", "adulto": "fig_adulto", "drone": "fig_drone", "regina": "fig_regina"}
-	var tx: Texture2D = t("res://assets/segnalini/%s.webp" % nomi[x.t])
+	var nome_fig: String = nomi[x.t]
+	if r.sang():
+		nome_fig = "sang_" + nome_fig + ("2" if x.t == "adulto" and x.id % 2 == 1 else "")
+	var tx: Texture2D = t("res://assets/segnalini/%s.webp" % nome_fig)
 	var dim = {"larva": 60.0, "adulto": 86.0, "drone": 100.0, "regina": 130.0}[x.t] * sc / 0.8
 	draw_circle(p + Vector2(0, dim * 0.08), dim * 0.42, Color(0, 0, 0, 0.55))
 	if tx:

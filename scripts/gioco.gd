@@ -166,6 +166,8 @@ func costo(i: int, id: String) -> int:
 		c += 1
 	if id == "oggetto" and ha_ferita(p, "hand"):
 		c += 1
+	if id in ["sparo", "raffica"] and p.get("emicranie", false):
+		c += 1
 	if id == "robot" and robot.pos != p.pos:
 		c += 1
 	return c
@@ -207,6 +209,7 @@ func azioni_disponibili(i: int) -> Array:
 			ok = false
 		l.append({"id": a.id, "testo": a.testo, "costo": c, "ok": ok})
 	l.append_array(azioni_xyr(i))
+	l.append_array(azioni_sang(i))
 	return l
 
 func esegui(i: int, scelta) -> bool:
@@ -233,6 +236,8 @@ func esegui(i: int, scelta) -> bool:
 		return true
 	if id.begins_with("xyr_"):
 		return await esegui_xyr(i, id)
+	if id.begins_with("sang_"):
+		return await esegui_sang(i, id)
 	var c = costo(i, id)
 	if id == "robot" and p.dati and robot.pos != p.pos:
 		c = 1
@@ -308,8 +313,9 @@ func passa(i: int) -> void:
 		guadagna_ossigeno(i, 1)
 		info("La tuta NBC dà 1 Ossigeno a %s." % p.nome)
 	# si possono scartare carte (anche Contaminazione) passando
-	if not p.mano.is_empty():
-		var scelte = await chiedi(i, "carte", {"testo": "Passi: scegli le carte da scartare (anche Contaminazioni).", "n": p.mano.size(), "min": 0, "filtro": range(p.mano.size()), "passa": true})
+	var libere: Array = range(p.mano.size()).filter(func(j): return not p.mano[j].get("inf", false))
+	if not libere.is_empty():
+		var scelte = await chiedi(i, "carte", {"testo": "Passi: scegli le carte da scartare" + ("." if sang() else " (anche Contaminazioni)."), "n": libere.size(), "min": 0, "filtro": libere, "passa": true})
 		if scelte != null and not scelte.is_empty():
 			var lst: Array = scelte.duplicate()
 			lst.sort()
@@ -317,6 +323,8 @@ func passa(i: int) -> void:
 			for j in lst:
 				p.scarti.append(p.mano[j])
 				p.mano.remove_at(j)
+	if sang():
+		await passa_sang(i)
 	p.passato = true
 	info("%s passa." % p.nome)
 	await passa_xyr(i)
@@ -547,6 +555,9 @@ func sviluppo_sacca() -> void:
 	if neo():
 		await sviluppo_neo()
 		return
+	if sang():
+		await sviluppo_sang()
+		return
 	var t = await pesca_sacca_xyr()
 	if t.is_empty():
 		return
@@ -585,6 +596,8 @@ func sviluppo_sacca() -> void:
 func fase_pulizia() -> void:
 	fase = "pulizia"
 	primo = (primo + 1) % pg.size()
+	if sang():
+		await fine_round_sang()
 	for p in pg:
 		if p.stato in ["attivo", "lander"]:
 			var manca: int = dimensione_mano(p) - p.mano.size()
