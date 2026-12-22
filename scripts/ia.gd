@@ -487,7 +487,12 @@ func _lavori_resto(r, i: int, l: Array, esplora_sez: Dictionary, tconds: Array) 
 	var cv: int = opz.get("cerca_vie", 0)
 	if cv > 0 and r.round >= cv and r.round <= opz.get("cerca_vie_fino", 7) and _stanza_def(r, "escape_shuttle") == "" and not r.hib_attivo:
 		var pv: Dictionary = r.pg[i]
-		if r.stato_salute(pv) != "pesante" and pv.ferite.size() < 2 and not pv.larva:
+		# non tutti: solo i primi «cerca_vie_n» personaggi vivi vanno a cercare l'uscita
+		var corridori: Array = []
+		for j9 in r.pg.size():
+			if r.pg[j9].stato == "attivo" and corridori.size() < opz.get("cerca_vie_n", 99):
+				corridori.append(j9)
+		if i in corridori and r.stato_salute(pv) != "pesante" and pv.ferite.size() < 2 and not pv.larva:
 			if _tutte_scoperte(r, "B") or opz.get("cerca_vie_b", 1) == 0:
 				esplora_sez["C"] = true
 			else:
