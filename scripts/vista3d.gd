@@ -1058,24 +1058,17 @@ func _fuoco(p: Vector3, rr := 0.6) -> void:
 	f.add_child(luce)
 	_fuochi.append(luce)
 
-## aria del supporto vitale: refoli azzurri leggeri che scorrono nei corridoi e girano nelle stanze
-var refoli := []                # aria del supporto vitale: trattini che scorrono nei corridoi e girano nelle stanze
-var _mat_refolo: StandardMaterial3D
+## aria del supporto vitale: pulviscolo azzurro portato dal vento, che corre nei corridoi e gira nelle stanze
+var refoli := []                # granelli d'aria: ognuno ha il suo percorso (corridoio o giro nella stanza)
+var _mm_aria: MultiMesh
 
 func _costruisci_aria() -> void:
 	for c in aria.get_children():
 		c.queue_free()
 	refoli.clear()
+	_mm_aria = null
 	if r.supporto_rimosso:
 		return
-	if _mat_refolo == null:
-		_mat_refolo = StandardMaterial3D.new()
-		_mat_refolo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_mat_refolo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mat_refolo.albedo_color = Color(0.35, 0.85, 1.0, 0.85)
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.42, 0.012, 0.028)
-	bm.material = _mat_refolo
 	for k in r.corridoi:
 		var e = Mappa.estremi(k)
 		var ok := false
@@ -1087,41 +1080,61 @@ func _costruisci_aria() -> void:
 		var a := centro(e[0])
 		var b := centro(e[1])
 		var dv := (b - a).normalized()
-		var a2 := a + dv * raggio(e[0]) * 0.8 + Vector3(0, 0.1, 0)
-		var b2 := b - dv * raggio(e[1]) * 0.8 + Vector3(0, 0.1, 0)
+		var a2 := a + dv * raggio(e[0]) * 0.8
+		var b2 := b - dv * raggio(e[1]) * 0.8
 		var lat := Vector3(-dv.z, 0, dv.x)
-		for jj in 7:
-			var mi := MeshInstance3D.new()
-			mi.mesh = bm
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.rotation.y = -atan2(dv.z, dv.x)
-			aria.add_child(mi)
-			refoli.append({"n": mi, "tipo": "corr", "a": a2, "b": b2, "lat": lat * ((jj % 4) - 1.5) * 0.12, "u0": jj / 7.0 + randf() * 0.05})
+		for jj in 22:
+			refoli.append({"tipo": "corr", "a": a2, "b": b2, "lat": lat, "off": randf_range(-0.2, 0.2), "h": randf_range(0.05, 0.3), "u0": randf(), "vel": randf_range(0.1, 0.24), "f": randf_range(1.5, 4.0), "g": randf_range(0.6, 1.3)})
 	for s in r.stanze:
 		if not r.supporto_attivo(Mappa.sezione(s)):
 			continue
-		var c := centro(s) + Vector3(0, 0.17, 0)
-		for jj in 6:
-			var mi := MeshInstance3D.new()
-			mi.mesh = bm
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			aria.add_child(mi)
-			refoli.append({"n": mi, "tipo": "giro", "c": c, "rr": raggio(s) * (0.3 + 0.1 * jj), "u0": jj * 1.7 + randf(), "vel": 0.45 + 0.07 * jj})
+		var c := centro(s)
+		for jj in 26:
+			refoli.append({"tipo": "giro", "c": c, "rr": raggio(s) * randf_range(0.15, 0.85), "h": randf_range(0.06, 0.38), "u0": randf() * TAU, "vel": randf_range(0.25, 0.7), "f": randf_range(1.0, 3.0), "g": randf_range(0.6, 1.3)})
+	if refoli.is_empty():
+		return
+	var sm := SphereMesh.new()
+	sm.radius = 0.017
+	sm.height = 0.034
+	sm.radial_segments = 5
+	sm.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(1, 1, 1, 1)
+	sm.material = mat
+	_mm_aria = MultiMesh.new()
+	_mm_aria.transform_format = MultiMesh.TRANSFORM_3D
+	_mm_aria.use_colors = true
+	_mm_aria.mesh = sm
+	_mm_aria.instance_count = refoli.size()
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = _mm_aria
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aria.add_child(mmi)
+	_anima_aria()
 
 func _anima_aria() -> void:
-	for f in refoli:
-		var n: MeshInstance3D = f.n
-		if not is_instance_valid(n):
-			continue
+	if _mm_aria == null or _mm_aria.instance_count != refoli.size():
+		return
+	for j in refoli.size():
+		var f: Dictionary = refoli[j]
+		var pos: Vector3
+		var alfa: float
 		if f.tipo == "corr":
-			var u := fmod(tempo * 0.16 + f.u0, 1.0)
-			n.position = f.a.lerp(f.b, u) + f.lat + f.lat.normalized() * sin(tempo * 2.0 + f.u0 * 9.0) * 0.03
-			n.scale = Vector3(maxf(0.05, sin(u * PI)), 1, 1)
+			var u := fmod(tempo * f.vel + f.u0, 1.0)
+			# il granello ondeggia di lato e in altezza mentre il vento lo porta lungo il corridoio
+			var ond: float = sin(tempo * f.f + f.u0 * 20.0)
+			pos = f.a.lerp(f.b, u) + f.lat * (f.off + ond * 0.035) + Vector3(0, f.h + cos(tempo * f.f * 0.7 + f.u0 * 9.0) * 0.025, 0)
+			alfa = sin(u * PI)
 		else:
 			var ang: float = tempo * f.vel + f.u0
-			n.position = f.c + Vector3(cos(ang), 0, sin(ang)) * f.rr
-			n.rotation.y = -ang - PI * 0.5
-			n.scale = Vector3(0.6 + 0.3 * sin(tempo + f.u0), 1, 1)
+			var rr: float = f.rr * (1.0 + 0.12 * sin(tempo * f.f * 0.5 + f.u0))
+			pos = f.c + Vector3(cos(ang) * rr, f.h + sin(tempo * f.f + f.u0 * 3.0) * 0.03, sin(ang) * rr)
+			alfa = 0.55 + 0.45 * sin(tempo * f.f * 0.8 + f.u0 * 5.0)
+		_mm_aria.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ONE * f.g), pos))
+		_mm_aria.set_instance_color(j, Color(0.6, 0.95, 1.0, clampf(alfa, 0.0, 1.0) * 0.9))
 
 func _pos_pg(i: int, dove: String) -> Vector3:
 	return pos_vista.get("pg%d" % i, centro(dove) if r.stanze.has(dove) else Vector3.ZERO) + Vector3(0, 0.25, 0)
@@ -1172,32 +1185,54 @@ func fx(tipo: String, d: Dictionary) -> void:
 		"comparsa", "regina":
 			_lampo(_pos_x(d.get("id", -1), d.get("dove", "")), Color(0.4, 1.0, 0.5) if tipo == "comparsa" else Color(0.8, 0.4, 1.0), 2.0, 0.5)
 
-## sparo: lampo alla bocca dell'arma, proiettile tracciante, scintille sul bersaglio
+## sparo: lampo alla bocca dell'arma, scia tracciante che resta visibile un attimo, scintille sul bersaglio
 func _colpo(a: Vector3, b: Vector3, forza: float) -> void:
-	var dv := (b - a).normalized()
-	var bocca := a + dv * 0.22
-	_lampo(bocca, Color(1.0, 0.8, 0.4), 2.5 * forza, 0.08)
-	var tr := MeshInstance3D.new()
+	var dv := (b - a)
+	var lung := dv.length()
+	if lung < 0.05:
+		b = a + Vector3(0.35, 0, 0)
+		dv = b - a
+		lung = dv.length()
+	dv = dv.normalized()
+	var bocca := a + dv * minf(0.18, lung * 0.3)
+	lung = bocca.distance_to(b)
+	_lampo(bocca, Color(1.0, 0.8, 0.4), 2.5 * forza, 0.1)
+	# scia: un filo luminoso dalla bocca al bersaglio che si spegne in fretta
+	var scia := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.35, 0.012, 0.012)
-	tr.mesh = bm
+	bm.size = Vector3(0.035, 0.035, lung)
+	scia.mesh = bm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.9, 0.6)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.8, 0.4)
-	m.emission_energy_multiplier = 4.0
-	tr.material_override = m
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.5, 0.08, 1.0)
+	m.no_depth_test = true
+	scia.material_override = m
+	scia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	effetti3d.add_child(scia)
+	scia.look_at_from_position((bocca + b) * 0.5, b, Vector3.UP if absf(dv.y) < 0.95 else Vector3.RIGHT)
+	var ts := create_tween()
+	ts.tween_property(m, "albedo_color:a", 0.0, 0.55).set_delay(0.2)
+	ts.tween_callback(scia.queue_free)
+	# proiettile: una punta più chiara e spessa che corre lungo la scia
+	var tr := MeshInstance3D.new()
+	var bp := BoxMesh.new()
+	bp.size = Vector3(0.06, 0.06, minf(0.25, lung * 0.5))
+	tr.mesh = bp
+	var mp := StandardMaterial3D.new()
+	mp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mp.albedo_color = Color(1.0, 0.85, 0.3)
+	mp.no_depth_test = true
+	tr.material_override = mp
 	tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	effetti3d.add_child(tr)
-	tr.position = bocca
-	tr.look_at_from_position(bocca, b, Vector3.UP)
-	tr.rotate_object_local(Vector3.UP, PI * 0.5)
+	tr.look_at_from_position(bocca, b, Vector3.UP if absf(dv.y) < 0.95 else Vector3.RIGHT)
 	var tw := create_tween()
-	tw.tween_property(tr, "position", b, 0.09)
+	tw.tween_property(tr, "position", b, clampf(lung * 0.25, 0.18, 0.4))
 	tw.tween_callback(func():
 		tr.queue_free()
-		_scintille(b, Color(1.0, 0.8, 0.35), 14))
+		_lampo(b, Color(1.0, 0.75, 0.3), 2.0 * forza, 0.2)
+		_scintille(b, Color(1.0, 0.8, 0.35), 18))
 
 func _lampo(p: Vector3, col: Color, energia: float, durata: float) -> void:
 	var l := OmniLight3D.new()

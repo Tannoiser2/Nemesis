@@ -117,7 +117,7 @@ func _pos(chiave: String, bersaglio: Vector2, luogo: String) -> Vector2:
 
 ## evento grafico dal motore (spari, ferite, morti...)
 func fx(tipo: String, dati: Dictionary) -> void:
-	var dur := {"sparo": 0.35, "raffica": 0.75, "granata": 0.8, "attacco": 0.5, "ferita": 0.8, "morte": 0.9, "comparsa": 1.6, "regina": 0.9, "morte_pg": 1.2, "rumore": 2.4, "segnale": 1.6}.get(tipo, 0.0)
+	var dur := {"sparo": 0.7, "raffica": 1.1, "granata": 0.8, "attacco": 0.5, "ferita": 0.8, "morte": 0.9, "comparsa": 1.6, "regina": 0.9, "morte_pg": 1.2, "rumore": 2.4, "segnale": 1.6}.get(tipo, 0.0)
 	if dur <= 0.0:
 		return
 	var e := {"tipo": tipo, "t0": tempo, "dur": dur, "dati": dati.duplicate(), "seme": randi()}
@@ -642,51 +642,56 @@ func _lingua(b: Vector2, dirv: Vector2, w: float, h: float, sway: float, col_bas
 		cols.append(col_base.lerp(col_punta, t))
 	draw_polygon(pts, cols)
 
-## aria che circola nelle Sezioni con il Supporto vitale attivo: refoli azzurri leggeri lungo corridoi e stanze
+## aria che circola nelle Sezioni con il Supporto vitale attivo: pulviscolo azzurro portato dal vento
 func _disegna_aria() -> void:
+	if r.supporto_rimosso:
+		return
 	for k in r.corridoi:
 		var e = Mappa.estremi(k)
 		var ok := false
 		for x in e:
-			if r.stanze.has(x) and r.supporto_attivo(Mappa.sezione(x)) and not r.supporto_rimosso:
+			if r.stanze.has(x) and r.supporto_attivo(Mappa.sezione(x)):
 				ok = true
 		if not ok:
 			continue
 		var a: Vector2 = Mappa.centro(e[0])
 		var b: Vector2 = Mappa.centro(e[1])
-		var dv := (b - a).normalized()
+		var dist := a.distance_to(b)
+		var dv := (b - a) / dist
 		var nr := dv.orthogonal()
-		var seme := float(hash(k) % 997)
-		for j in 8:
-			var u := fmod(tempo * 0.22 + j * 0.125 + seme * 0.01, 1.0)
-			var lat := (j % 4 - 1.5) * 14.0 + sin(tempo * 1.7 + j + seme) * 8.0
-			var ta: float = Mappa.raggio(e[0]) * 0.8 / a.distance_to(b)
-			var tb: float = 1.0 - Mappa.raggio(e[1]) * 0.8 / a.distance_to(b) - 70.0 / a.distance_to(b)
+		var ta: float = Mappa.raggio(e[0]) * 0.8 / dist
+		var tb: float = 1.0 - Mappa.raggio(e[1]) * 0.8 / dist
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(k)
+		for j in 26:
+			var vel := rng.randf_range(0.12, 0.3)
+			var u := fmod(tempo * vel + rng.randf(), 1.0)
+			var lat := rng.randf_range(-26.0, 26.0) + sin(tempo * rng.randf_range(1.5, 3.5) + j) * 6.0
 			var p0 := a.lerp(b, ta + (tb - ta) * u) + nr * lat
-			var al := sin(u * PI)
-			var coda := dv * 70.0 + nr * sin(tempo * 3.0 + j) * 6.0
-			_refolo(p0, coda, al)
+			_granello(p0, dv * (5.0 + 30.0 * vel), sin(u * PI), rng.randf_range(2.0, 3.4))
 	for s in r.stanze:
-		if not r.supporto_attivo(Mappa.sezione(s)) or r.supporto_rimosso:
+		if not r.supporto_attivo(Mappa.sezione(s)):
 			continue
 		var c: Vector2 = Mappa.centro(s)
 		var rr: float = Mappa.raggio(s)
-		var seme := float(hash(s) % 997)
-		# vortice leggero: archi che girano piano
-		for j in 6:
-			var raggio := rr * (0.3 + j * 0.11)
-			var a0 := tempo * (0.55 + 0.1 * j) + seme + j * 1.7
-			var lung := 0.9 + 0.25 * sin(tempo + j)
-			for g2 in 2:
-				var a1 := a0 + g2 * PI
-				draw_arc(c, raggio, a1, a1 + lung, 16, Color(0.01, 0.1, 0.2, 0.6), 10.0, true)
-				draw_arc(c, raggio, a1, a1 + lung, 16, Color(0.35, 0.85, 1.0, 0.95), 4.0, true)
-				draw_circle(c + Vector2.from_angle(a1 + lung) * raggio, 4.0, Color(0.85, 0.98, 1.0, 0.95))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(s)
+		# vortice leggero: granelli che girano piano attorno al centro
+		for j in 34:
+			var raggio := rr * rng.randf_range(0.15, 0.85)
+			var vel := rng.randf_range(0.25, 0.75)
+			var ang := tempo * vel + rng.randf() * TAU
+			raggio *= 1.0 + 0.1 * sin(tempo * rng.randf_range(0.5, 1.5) + j)
+			var p0 := c + Vector2.from_angle(ang) * raggio
+			var tang := Vector2.from_angle(ang + PI * 0.5)
+			_granello(p0, tang * (4.0 + 14.0 * vel), 0.55 + 0.45 * sin(tempo * rng.randf_range(0.8, 2.0) + j), rng.randf_range(2.0, 3.4))
 
-func _refolo(p0: Vector2, coda: Vector2, al: float) -> void:
-	draw_line(p0, p0 + coda, Color(0.01, 0.1, 0.2, 0.6 * al), 10.0, true)
-	draw_line(p0, p0 + coda, Color(0.4, 0.9, 1.0, 1.0 * al), 4.0, true)
-	draw_circle(p0 + coda, 4.5, Color(0.9, 0.99, 1.0, 1.0 * al))
+## un granello d'aria: puntino chiaro con una codina corta e sottile nella direzione del vento
+func _granello(p0: Vector2, scia: Vector2, al: float, gr: float) -> void:
+	if al <= 0.02:
+		return
+	draw_line(p0 - scia, p0, Color(0.45, 0.88, 1.0, 0.4 * al), gr * 0.8, true)
+	draw_circle(p0, gr, Color(0.75, 0.97, 1.0, 0.95 * al))
 
 func _disegna_effetti() -> void:
 	for e in effetti:
@@ -704,7 +709,7 @@ func _disegna_effetti() -> void:
 				var a: Vector2 = d.get("p_pg", Vector2.ZERO)
 				var b: Vector2 = d.get("p_c", a)
 				for k in 5:
-					var uk := clampf((u - k * 0.12) / 0.4, 0.0, 1.0)
+					var uk := clampf((u - k * 0.1) / 0.55, 0.0, 1.0)
 					if uk > 0.0 and uk < 1.0:
 						var off := Vector2(rng.randf_range(-22, 22), rng.randf_range(-22, 22))
 						_tracciante(a, b + off, uk, 0.8)
@@ -812,12 +817,22 @@ func _tracciante(a: Vector2, b: Vector2, u: float, forza: float) -> void:
 		for k in 4:
 			var ang := dirv.angle() + (k - 1.5) * 0.45
 			draw_line(bocca, bocca + Vector2(cos(ang), sin(ang)) * 28.0 * f * forza, Color(1.0, 0.8, 0.3, 0.8 * f), 3.0, true)
-	# proiettile luminoso che corre verso il bersaglio
-	var t0 := clampf(u * 2.5 - 0.15, 0.0, 1.0)
-	var t1 := clampf(u * 2.5, 0.0, 1.0)
+	# scia tracciante: resta tesa fra arma e bersaglio e si spegne piano, così il colpo si vede
+	var t1 := clampf(u * 3.0, 0.0, 1.0)
+	var t0 := clampf(u * 3.0 - 0.3, 0.0, 1.0)
 	var al := 1.0 - u
-	draw_line(a.lerp(b, t0), a.lerp(b, t1), Color(1.0, 0.75, 0.3, 0.5 * al), 7.0 * forza, true)
-	draw_line(a.lerp(b, t0), a.lerp(b, t1), Color(1.0, 1.0, 0.85, al), 2.5 * forza, true)
+	var testa := a.lerp(b, t1)
+	draw_line(a, testa, Color(1.0, 0.7, 0.25, 0.45 * al), 6.0 * forza, true)
+	draw_line(a, testa, Color(1.0, 0.95, 0.7, 0.9 * al), 2.0 * forza, true)
+	# proiettile luminoso in testa alla scia
+	if t1 < 1.0:
+		draw_line(a.lerp(b, t0), testa, Color(1.0, 1.0, 0.9, 1.0), 4.0 * forza, true)
+		draw_circle(testa, 5.0 * forza, Color(1.0, 1.0, 0.9, 1.0))
+	else:
+		# impatto sul bersaglio
+		var fi := clampf((u * 3.0 - 1.0) / 1.2, 0.0, 1.0)
+		draw_circle(b, (10.0 + 22.0 * fi) * forza, Color(1.0, 0.8, 0.35, 0.6 * (1.0 - fi)))
+		draw_circle(b, 6.0 * forza * (1.0 - fi), Color(1.0, 1.0, 0.9, 1.0 - fi))
 
 func _scintille(c: Vector2, u: float, rng: RandomNumberGenerator, col: Color, n: int) -> void:
 	if u < 0.3:
