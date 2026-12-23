@@ -1745,6 +1745,33 @@ func _scegli_eur(r, i: int, op: Array):
 				cercate[chc] = cercate.get(chc, 0) + 1
 				cercate[str(i) + s] = true
 				return {"tipo": "carta", "carta": c9}
+	# come i giocatori veri: con Perquisizione in mano si va a frugare nella stanza con oggetti più vicina
+	var cv: int = opz.get("cerca_vai", 0)
+	if cv > 0 and r.intrusi_in(s).is_empty() and carte >= opz.get("cerca_vai_carte", 3) and r.round <= opz.get("cerca_vai_fino", 9):
+		var cq = _carta(r, i, ["search"])
+		if cq >= 0:
+			var quieto := true
+			for k9 in r.corridoi_di(s):
+				if not r.porta_chiusa(k9) and not r.intrusi_corr(k9).is_empty():
+					quieto = false
+			if r.icone_oggetto(s) != "":
+				if quieto or opz.get("cerca_vai_quieto", 1) == 0:
+					return {"tipo": "carta", "carta": cq}
+			elif ok.has("muovi") and quieto:
+				var best := ""
+				var bd := 99
+				for s2 in r.stanze.keys():
+					if s2 == s or r.icone_oggetto(s2) == "" or not r.intrusi_in(s2).is_empty() or r.stanze[s2].fuoco:
+						continue
+					var d2: int = _distanza(r, i, s2)
+					if d2 <= cv and d2 < bd:
+						bd = d2
+						best = s2
+				if best != "":
+					var kv = _corr_verso(r, i, best)
+					if kv != "" and r.intrusi_corr(kv).is_empty():
+						piano[i] = {"corr": kv}
+						return _mossa(ok, carte)
 	# 4) piano strategico: lavoro assegnato, oppure fuga
 	var st := _strategia(r, i)
 	# riparazioni: la propria arma, e la stanza dove si aspetta il Lander
