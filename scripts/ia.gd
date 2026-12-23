@@ -5,6 +5,7 @@ extends RefCounted
 
 var piano = {}        # i -> {"corr": chiave del corridoio scelto, "meta": stanza}
 var cercate = {}      # stanze già perquisite da ciascuno
+var tieni_cerca := false   # durante l'apertura la carta Perquisizione non si scarta per pagare
 var livello = 2
 var esplorate = {}
 var prova_carte = false     # solo per le prove automatiche: gioca spesso carte a caso per provarne gli effetti
@@ -1745,6 +1746,33 @@ func _scegli_eur(r, i: int, op: Array):
 				cercate[chc] = cercate.get(chc, 0) + 1
 				cercate[str(i) + s] = true
 				return {"tipo": "carta", "carta": c9}
+	# APERTURA come i giocatori veri: nei primi round il campo base è il Controllo supporto vitale A
+	# (lo si trova, lo si accende, ci si mette la Sicurezza e si perquisisce), poi si parte armati
+	var ap: int = opz.get("apertura", 0)
+	tieni_cerca = ap > 0 and r.round <= ap + 1
+	if ap > 0 and r.round <= ap and r.intrusi_in(s).is_empty() and i < opz.get("apertura_n", 9) and not r.in_combattimento(i):
+		var lsa := _stanza_def(r, "lsc_a")
+		var libero := func(k9): return k9 != "" and r.intrusi_corr(k9).is_empty()
+		if lsa == "":
+			if ok.has("muovi") and not _tutte_scoperte(r, "A"):
+				var e9 := _esplorazione_sez(r, i, "A")
+				if not e9.is_empty() and libero.call(e9.corr):
+					piano[i] = {"corr": e9.corr}
+					return _mossa(ok, carte)
+		elif s != lsa:
+			if ok.has("muovi") and r.intrusi_in(lsa).is_empty() and not r.stanze[lsa].fuoco:
+				var k8 = _corr_verso(r, i, lsa)
+				if libero.call(k8):
+					piano[i] = {"corr": k8}
+					return _mossa(ok, carte)
+		else:
+			if ok.has("stanza") and _stanza_utile(r, i):
+				return {"id": "stanza"}
+			var c8 = _carta(r, i, ["search"])
+			if c8 >= 0 and r.icone_oggetto(s) != "":
+				return {"tipo": "carta", "carta": c8}
+			if opz.get("apertura_resta", 1) == 1:
+				return _passa_o_difendi(r, i, ok, carte)
 	# come i giocatori veri: con Perquisizione in mano si va a frugare nella stanza con oggetti più vicina
 	var cv: int = opz.get("cerca_vai", 0)
 	if cv > 0 and r.intrusi_in(s).is_empty() and carte >= opz.get("cerca_vai_carte", 3) and r.round <= opz.get("cerca_vai_fino", 9):
@@ -2355,6 +2383,8 @@ func decidi(r, i: int, tipo: String, dati: Dictionary):
 	return null
 
 func _valore_carta(c: Dictionary) -> int:
+	if tieni_cerca and c.get("id", "") == "search":
+		return 6
 	match c.get("id", ""):
 		"search", "rest":
 			return 1
